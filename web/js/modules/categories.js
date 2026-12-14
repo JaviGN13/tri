@@ -32,6 +32,8 @@ export default {
         h("button", { class: "btn", onclick: () => downloadCsv("TRI_categorias.csv", [
           { label: "Sección", key: "section" }, { label: "Categoría", key: "category" }, { label: "Productos", key: "count" },
           ...PILLARS.map((x) => ({ label: x.label, value: (r) => fmt(r[x.id]) })),
+          { label: "Trust: valoración media (★ de 5)", value: (r) => r.reviews?.rating == null ? "sin datos" : r.reviews.rating.toFixed(1) },
+          { label: "Trust: nº de opiniones", value: (r) => r.reviews?.count ?? "sin datos" },
           { label: "Overall Score", value: (r) => fmt(r.overall) }, { label: "Pilares con datos", key: "basis" },
         ], rows) }, "Exportar CSV")),
       productFilters(cat, params, (patch, o) => set({ ...keep, ...patch }, o)),
