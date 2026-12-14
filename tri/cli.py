@@ -9,6 +9,7 @@
     python -m tri.cli import-search-links [file.csv]   # links found by web search (source: search)
     python -m tri.cli observe-pages [--retailer Alcampo] [--limit N]   # price, reviews, content per listing
     python -m tri.cli data-gaps        # what each scorecard pillar is missing, per retailer
+    python -m tri.cli monitor-prices [--retailer "Tienda Oficial Tapo"]   # hourly price, stock and promos
     python -m tri.cli export
     python -m tri.cli export-web       # data snapshot for the web platform (web/data/catalogue.json)
     python -m tri.cli export-images    # product thumbnails from the official sites (web/img/products/)
@@ -57,6 +58,8 @@ def main(argv=None) -> int:
     op.add_argument("--retailer")
     op.add_argument("--limit", type=int)
     op.add_argument("--only", help="Comma separated models")
+    mp = sub.add_parser("monitor-prices", help="Price, stock and promotions of the monitored retailers (hourly)")
+    mp.add_argument("--retailer", help="Comma separated retailers (default: all monitored)")
     sub.add_parser("data-gaps", help="Scorecard data coverage per retailer and pillar (CSV + Markdown)")
     sub.add_parser("export")
     sub.add_parser("export-web", help="Data snapshot for the web platform (local mode)")
@@ -171,6 +174,11 @@ def main(argv=None) -> int:
         from tri.modules.retail_pages.pipeline import observe_listings
         only = [x.strip() for x in a.only.split(",")] if a.only else None
         print(json.dumps(observe_listings(retailer=a.retailer, limit=a.limit, only_models=only), indent=2, ensure_ascii=False))
+    elif a.cmd == "monitor-prices":
+        from tri.modules.price_monitor.pipeline import run_monitor
+        res = run_monitor([x.strip() for x in a.retailer.split(",")] if a.retailer else None)
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0 if all(r["status"] in ("ok", "no_source") for r in res["retailers"].values()) else 1
     elif a.cmd == "data-gaps":
         from tri.modules.retail_pages.coverage import export_data_gaps
         print(json.dumps(export_data_gaps(), indent=2, ensure_ascii=False))

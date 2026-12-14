@@ -16,6 +16,8 @@ erDiagram
     retailers ||--o{ retailer_listings : retailer_id
     retailer_listings ||--o{ url_history : listing_id
     retailer_listings ||--o{ listing_observations : listing_id
+    retailers ||--o{ price_observations : retailer_id
+    retailer_listings |o--o{ price_observations : listing_id
     scraping_runs ||--o{ url_history : run_id
     scraping_runs ||--o{ extraction_errors : run_id
     scraping_runs ||--o{ page_checkpoints : run_id
@@ -32,6 +34,7 @@ erDiagram
 | `retailers` | Tiendas, identificadas por dominio. `identified_by` indica si se reconoció por dominio, por icono o es desconocida. | `name`, `domain` |
 | `retailer_listings` | Cada enlace de *Dónde comprar*: URL original (con seguimiento), URL limpia, URL final, ID de producto de la tienda, ASIN, tipo de enlace (`product`, `search`, `category`, `homepage`, `other`), fuente `found_on` (`detail`, `listing`, `both` = web oficial; `manual` = plantilla Excel; `search` = encontrado por búsqueda web, no oficial), evidencia `source_note` (consulta y título del resultado), estado de verificación, fecha. `active=false` cuando desaparece de la web (los enlaces `manual` y `search` nunca se desactivan por un scrape). | `(variant_id, original_url)` |
 | `listing_observations` | Lo que mostraba la ficha de la tienda en cada visita: precio, precio tachado, PVPR, disponibilidad, valoración y nº de opiniones, título, nº de imágenes, longitud de la descripción, viñetas, especificaciones, vídeo, EAN. `status`: `ok`, `partial`, `blocked`, `robots`, `not_found`, `error`, `no_source` (tienda sin fuente permitida), `generic_link`; `status_detail` explica el motivo. Solo se añade (historial); las filas "sin datos" solo se repiten si cambia el motivo. Lo que la ficha no muestra queda en NULL. | — |
+| `price_observations` | Monitor horario de precio, stock y promociones. Una fila por intervalo sin cambios de cada oferta (`offer_key`): precio, precio tachado, `on_promo`, `discount_pct`, `promo_labels`, `availability` (incluye `not_listed`), `first_seen_at`/`last_seen_at`, `checks`. `listing_id` solo si el handle coincide con un enlace oficial. Ver [price_monitor.md](price_monitor.md). | — |
 | `url_history` | Altas, bajas, reapariciones, cambios de URL final y de estado. Nunca se borra historial. | — |
 | `scraping_runs` | Cada ejecución con parámetros, estado y estadísticas. | — |
 | `page_checkpoints` | Páginas procesadas por ejecución (reanudación con `--resume`). | `(run_id, url, stage)` |

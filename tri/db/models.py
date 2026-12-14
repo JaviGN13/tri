@@ -204,6 +204,47 @@ class ListingObservation(Base):
     listing = relationship("RetailerListing")
 
 
+class PriceObservation(Base):
+    """Price, stock and promotion of one retailer offer over time (hourly monitor; any future source too).
+
+    Stored as change intervals: a new row only when price, regular price, availability or promotion changes;
+    while nothing changes the latest row's ``last_seen_at`` and ``checks`` move forward. So the history is
+    complete (each value with the period it was seen) without one row per hour. ``first_seen_at`` /
+    ``last_seen_at`` bound what TRI actually observed: a gap between rows means no reading, not a value.
+
+    ``offer_key`` identifies the offer at the retailer (Shopify ``handle`` + variant id, ASIN, SKU...).
+    ``listing_id`` links it to a Where to Buy listing when the retailer page is one of them; offers the
+    retailer sells that are not linked from the official site keep ``listing_id`` NULL (never guessed).
+    ``availability = 'not_listed'`` records that the offer disappeared from the retailer's catalogue.
+    """
+    __tablename__ = "price_observations"
+    __table_args__ = (Index("ix_price_obs_offer", "retailer_id", "offer_key", "last_seen_at"),
+                      Index("ix_price_obs_listing", "listing_id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    retailer_id: Mapped[int] = mapped_column(ForeignKey("retailers.id"))
+    listing_id: Mapped[Optional[int]] = mapped_column(ForeignKey("retailer_listings.id"))
+    offer_key: Mapped[str] = mapped_column(Text)
+    offer_url: Mapped[Optional[str]] = mapped_column(Text)
+    title: Mapped[Optional[str]] = mapped_column(Text)
+    sku: Mapped[Optional[str]] = mapped_column(Text)
+    gtin: Mapped[Optional[str]] = mapped_column(String(32))
+    currency: Mapped[Optional[str]] = mapped_column(String(8))
+    price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))            # price a shopper pays
+    regular_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))    # struck-through price, if shown
+    on_promo: Mapped[Optional[bool]] = mapped_column(Boolean)
+    discount_pct: Mapped[Optional[float]] = mapped_column(Float)              # vs regular_price, when shown
+    promo_labels: Mapped[Optional[list]] = mapped_column(JSON)               # retailer's own promo tags/labels
+    availability: Mapped[Optional[str]] = mapped_column(String(32))  # in_stock | out_of_stock | preorder | not_listed
+    source: Mapped[str] = mapped_column(String(64))                  # e.g. tapo_store_products_json
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    checks: Mapped[int] = mapped_column(Integer, default=1)          # readings that confirmed these values
+    first_run_id: Mapped[Optional[int]] = mapped_column(ForeignKey("scraping_runs.id"))
+    last_run_id: Mapped[Optional[int]] = mapped_column(ForeignKey("scraping_runs.id"))
+    retailer = relationship("Retailer")
+    listing = relationship("RetailerListing")
+
+
 class ScrapingRun(Base):
     __tablename__ = "scraping_runs"
     id: Mapped[int] = mapped_column(primary_key=True)
