@@ -16,7 +16,8 @@ los principios del proyecto.
 | Fichas de tienda: precio, stock, opiniones y contenido (pilares Price, Trust y Content del scorecard) | ✅ parcial: solo tiendas que permiten la lectura | `tri/modules/retail_pages/` |
 | Cobertura de datos del scorecard (qué falta por tienda y pilar, y por qué) | ✅ | `tri/modules/retail_pages/coverage.py` · web: *Cobertura de datos* |
 | Amazon Vendor (SP-API): ventas, tráfico, inventario, Net PPM, previsión y catálogo por ASIN, mapeado al Product Master | ✅ (requiere Supabase para guardar datos) | `tri/modules/amazon_vendor/` · [guía](docs/amazon_vendor.md) · web: *Amazon Vendor* |
-| Precios, stock y promociones cada hora (hoy: Tienda Oficial Tapo; Amazon, PcComponentes, El Corte Inglés y MediaMarkt pendientes de vía legítima) | ✅ parcial | `tri/modules/price_monitor/` · [guía](docs/price_monitor.md) |
+| Amazon.es fichas: precio, Buy Box, vendedores, stock, contenido, valoraciones y opiniones por ASIN | ✅ se ejecuta en un ordenador en España (Supabase) | `tri/modules/amazon_pages/` · [guía](docs/amazon_pages.md) · web: *Amazon.es: fichas* |
+| Precios, stock y promociones cada hora: Tienda Oficial Tapo (nube) y Amazon, PcComponentes, El Corte Inglés y MediaMarkt (navegador en un PC en España) | ✅ | `tri/modules/price_monitor/` · [guía](docs/price_monitor.md) |
 | Analytics, alertas | pendiente (huecos en la web) | — |
 
 Componentes reutilizables para los siguientes módulos: `tri/core/http.py` (cliente HTTP con ritmo humano,
