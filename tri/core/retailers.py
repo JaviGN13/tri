@@ -46,6 +46,22 @@ KNOWN_RETAILERS: dict[str, tuple[str, bool]] = {
     "eci.es": ("El Corte Inglés", False),
 }
 
+# Retailers removed from the platform (web, exports, page visits, manual template) by the user's decision.
+# Their links are still recorded when they appear on the official site, so history is kept and the
+# retailer can be shown again by removing it from this set (and from EXCLUDED_RETAILERS in web/js/data/model.js).
+EXCLUDED_RETAILERS: frozenset[str] = frozenset({"Worten"})
+
+
+def is_excluded(retailer: str | None) -> bool:
+    return retailer in EXCLUDED_RETAILERS
+
+
+def excluded_sql() -> str:
+    """SQL list literal of the excluded retailer names, for the web views (names are constants above)."""
+    names = sorted(EXCLUDED_RETAILERS) or ["__none__"]
+    return "(" + ", ".join("'" + n.replace("'", "''") + "'" for n in names) + ")"
+
+
 # Icon file name prefixes used on tp-link.com (fallback when the domain is unknown).
 ICON_HINTS = {
     "amazon": "Amazon", "mediamarkt": "MediaMarkt", "pcc": "PcComponentes", "eci": "El Corte Inglés",

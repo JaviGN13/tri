@@ -4,7 +4,7 @@ Incluye fallos de extracción, datos ausentes y URLs que no se pudieron resolver
 
 | Tipo | Severidad | Número |
 |---|---|---|
-| URL no resuelta | warning | 872 |
+| URL no resuelta | warning | 860 |
 | Dato ausente | info | 130 |
 | Extracción | info | 75 |
 | Enlace genérico | warning | 25 |

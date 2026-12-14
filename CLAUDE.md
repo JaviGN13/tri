@@ -25,7 +25,7 @@ TRI is an internal retail intelligence platform designed to centralise, automate
 
 ## Main retailers
 
-Amazon Spain, MediaMarkt, PcComponentes, El Corte Inglés, Carrefour, FNAC, Worten and Alcampo. Support additional retailers without major architectural changes.
+Amazon Spain, MediaMarkt, PcComponentes, El Corte Inglés, Carrefour, FNAC and Alcampo. Worten was removed from the platform at the user's request (2026-12-14): see `EXCLUDED_RETAILERS` in `tri/core/retailers.py`. Support additional retailers without major architectural changes.
 
 ## Data acquisition strategy
 

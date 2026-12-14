@@ -7,7 +7,10 @@ export const OFFICIAL_FOUND_ON = new Set(["detail", "listing", "both"]);
 
 /** Main retailers first (CLAUDE.md), then the official Tapo store, then anything new alphabetically. */
 export const RETAILER_ORDER = ["Amazon", "MediaMarkt", "PcComponentes", "El Corte Inglés", "Carrefour", "FNAC",
-  "Worten", "Alcampo", "Tienda Oficial Tapo"];
+  "Alcampo", "Tienda Oficial Tapo"];
+
+/** Retailers removed from the platform (same list as EXCLUDED_RETAILERS in tri/core/retailers.py). */
+export const EXCLUDED_RETAILERS = new Set(["Worten"]);
 
 export const BRAND_ORDER = ["TP-Link", "Tapo", "Mercusys"];
 
@@ -39,6 +42,7 @@ export function buildCatalogue({ variants = [], listings = [], runs = [], observ
   const obsByListing = new Map(observations.map((o) => [o.listing_id, o]));
   const listingsByVariant = new Map();
   for (const l of listings) {
+    if (EXCLUDED_RETAILERS.has(l.retailer)) continue;
     const row = { ...l, origin: originOf(l.found_on), obs: obsByListing.get(l.listing_id) || null };
     if (!listingsByVariant.has(l.variant_id)) listingsByVariant.set(l.variant_id, []);
     listingsByVariant.get(l.variant_id).push(row);

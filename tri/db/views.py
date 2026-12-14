@@ -2,12 +2,15 @@
 
 The same view definitions run on SQLite (local snapshot export) and PostgreSQL / Supabase (live data),
 so the web app receives identical rows from both sources. Only active, in-scope products and active
-listings are exposed, matching the Excel/CSV exports. On PostgreSQL the views are created with
+listings are exposed, matching the Excel/CSV exports; retailers removed from the platform
+(``EXCLUDED_RETAILERS``) are left out. On PostgreSQL the views are created with
 ``security_invoker`` so the Row Level Security policies of the underlying tables apply to web users.
 """
 from __future__ import annotations
 
 from sqlalchemy import text
+
+from tri.core.retailers import excluded_sql
 
 WEB_VIEWS: dict[str, str] = {
     "web_variants": """
@@ -39,7 +42,7 @@ WEB_VIEWS: dict[str, str] = {
         JOIN retailers r ON r.id = l.retailer_id
         JOIN product_variants v ON v.id = l.variant_id
         JOIN products p ON p.id = v.product_id
-        WHERE l.active = TRUE AND p.status = 'active'
+        WHERE l.active = TRUE AND p.status = 'active' AND r.name NOT IN {EXCLUDED}
     """,
     # Latest state of each listing's retailer page: the last attempt (status, why there is no data) and the
     # values of the last successful read, so one blocked visit does not erase the last known data.
@@ -51,6 +54,7 @@ WEB_VIEWS: dict[str, str] = {
                d.rating, d.review_count, d.title, d.image_count, d.description_chars, d.bullet_count,
                d.has_specs, d.has_video, d.gtin
         FROM retailer_listings l
+        JOIN retailers r ON r.id = l.retailer_id
         JOIN product_variants v ON v.id = l.variant_id
         JOIN products p ON p.id = v.product_id
         JOIN (SELECT listing_id, MAX(id) AS id FROM listing_observations GROUP BY listing_id) la
@@ -59,7 +63,7 @@ WEB_VIEWS: dict[str, str] = {
         LEFT JOIN (SELECT listing_id, MAX(id) AS id FROM listing_observations
                    WHERE status IN ('ok', 'partial') GROUP BY listing_id) ld ON ld.listing_id = l.id
         LEFT JOIN listing_observations d ON d.id = ld.id
-        WHERE l.active = TRUE AND p.status = 'active'
+        WHERE l.active = TRUE AND p.status = 'active' AND r.name NOT IN {EXCLUDED}
     """,
     "web_runs": """
         SELECT id AS run_id, module, status, started_at, finished_at
@@ -138,7 +142,8 @@ def create_views(engine) -> None:
     """(Re)create the web views. Idempotent and non-destructive: views hold no data."""
     pg = engine.dialect.name == "postgresql"
     with engine.begin() as conn:
-        for name, sql in {**WEB_VIEWS, **amazon_views(pg)}.items():
+        web = {k: v.replace("{EXCLUDED}", excluded_sql()) for k, v in WEB_VIEWS.items()}
+        for name, sql in {**web, **amazon_views(pg)}.items():
             if pg:
                 conn.execute(text(f"CREATE OR REPLACE VIEW {name} WITH (security_invoker = on) AS {sql}"))
             else:
