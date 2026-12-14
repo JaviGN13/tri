@@ -10,6 +10,7 @@
     python -m tri.cli observe-pages [--retailer Alcampo] [--limit N]   # price, reviews, content per listing
     python -m tri.cli data-gaps        # what each scorecard pillar is missing, per retailer
     python -m tri.cli monitor-prices [--retailer "Tienda Oficial Tapo"]   # hourly price, stock and promos
+    python -m tri.cli monitor-prices-pc [--minutes 45] [--headed]   # same for Amazon, PCC, ECI, MM (PC in Spain)
     python -m tri.cli export
     python -m tri.cli export-web       # data snapshot for the web platform (web/data/catalogue.json)
     python -m tri.cli export-images    # product thumbnails from the official sites (web/img/products/)
@@ -61,6 +62,16 @@ def main(argv=None) -> int:
     op.add_argument("--only", help="Comma separated models")
     mp = sub.add_parser("monitor-prices", help="Price, stock and promotions of the monitored retailers (hourly)")
     mp.add_argument("--retailer", help="Comma separated retailers (default: all monitored)")
+    mpc = sub.add_parser("monitor-prices-pc", help="Price, stock and promotions of Amazon, PcComponentes, "
+                         "El Corte Inglés and MediaMarkt from a browser on a computer in Spain")
+    mpc.add_argument("--minutes", type=float, default=45, help="run length (default 45, for an hourly task)")
+    mpc.add_argument("--retailer", help="Comma separated retailers (default: the four)")
+    mpc.add_argument("--headed", action="store_true", help="show the browser window")
+    mpc.add_argument("--channel", help="installed browser to drive, e.g. msedge")
+    mpc.add_argument("--min-delay", type=float, default=8)
+    mpc.add_argument("--max-delay", type=float, default=20)
+    mpc.add_argument("--max-pages", type=int, help="stop after N pages (tests)")
+    mpc.add_argument("--allow-local-db", action="store_true", help="development only: write to data/tri.db")
     sub.add_parser("data-gaps", help="Scorecard data coverage per retailer and pillar (CSV + Markdown)")
     sub.add_parser("export")
     sub.add_parser("export-web", help="Data snapshot for the web platform (local mode)")
@@ -200,6 +211,19 @@ def main(argv=None) -> int:
         res = run_monitor([x.strip() for x in a.retailer.split(",")] if a.retailer else None)
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0 if all(r["status"] in ("ok", "no_source") for r in res["retailers"].values()) else 1
+    elif a.cmd == "monitor-prices-pc":
+        from tri.modules.price_monitor.browser import LocalDatabaseRefused, run_browser_monitor
+        try:
+            res = run_browser_monitor(minutes=a.minutes,
+                                      retailers=[x.strip() for x in a.retailer.split(",")] if a.retailer else None,
+                                      headless=not a.headed, channel=a.channel,
+                                      delay=(a.min_delay, max(a.min_delay, a.max_delay)), max_pages=a.max_pages,
+                                      allow_local_db=a.allow_local_db)
+        except LocalDatabaseRefused as exc:
+            print(exc)
+            return 2
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 3 if any(isinstance(v, dict) and v.get("stopped") for v in res["retailers"].values()) else 0
     elif a.cmd == "data-gaps":
         from tri.modules.retail_pages.coverage import export_data_gaps
         print(json.dumps(export_data_gaps(), indent=2, ensure_ascii=False))

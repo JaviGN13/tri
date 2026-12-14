@@ -49,7 +49,8 @@ python -m tri.cli import-search-links
 # Fichas de tienda: precio, stock, opiniones y contenido de cada enlace (Tienda Tapo y Alcampo hoy)
 python -m tri.cli observe-pages               # --retailer Alcampo, --limit 20, --only "Tapo C230"
 # Precio, stock y promociones de las tiendas monitorizadas (lo que corre cada hora)
-python -m tri.cli monitor-prices            # --retailer "Tienda Oficial Tapo"
+python -m tri.cli monitor-prices            # Tienda Oficial Tapo (nube, cada hora)
+python -m tri.cli monitor-prices-pc         # Amazon, PcComponentes, El Corte Inglés, MediaMarkt (PC en España)
 # Qué datos faltan para el scorecard, por tienda y pilar (CSV + Markdown en exports/)
 python -m tri.cli data-gaps
 # Generar Excel, JSON, CSV e informes en exports/

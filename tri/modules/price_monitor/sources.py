@@ -16,6 +16,8 @@ class MonitorSource:
     next_step: Optional[str] = None
 
 
+PC_STEP = "Se lee desde el navegador de un PC en España: python -m tri.cli monitor-prices-pc (docs/price_monitor.md)."
+
 MONITORED_RETAILERS = ("Tienda Oficial Tapo", "Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt")
 
 SOURCES: dict[str, MonitorSource] = {
@@ -24,16 +26,16 @@ SOURCES: dict[str, MonitorSource] = {
     "Tienda Oficial Tapo": MonitorSource("tapo_store_products_json"),
     "Amazon": MonitorSource(
         None, "Amazon.es muestra captcha a las visitas automatizadas desde la nube; no se rodea.",
-        "Monitor de fichas en el PC de J (amazon-pages) o API de Amazon (Creators API / SP-API)."),
+        PC_STEP),
     "PcComponentes": MonitorSource(
         None, "Cloudflare bloquea las visitas automatizadas (403); no se rodea.",
-        "Feed de productos de afiliados (Awin) o informes del KAM."),
+        PC_STEP),
     "El Corte Inglés": MonitorSource(
         None, "Responde 403 a las visitas automatizadas desde la nube; no se rodea.",
-        "Feed de afiliados o informes del KAM."),
+        PC_STEP),
     "MediaMarkt": MonitorSource(
         None, "Bloquea las visitas automatizadas (403); no se rodea.",
-        "Feed de afiliados (Tradedoubler) o informes del KAM."),
+        PC_STEP),
 }
 
 

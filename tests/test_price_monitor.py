@@ -9,7 +9,8 @@ from tri.db.models import PriceObservation, Retailer, ScrapingRun
 from tri.db.session import get_session, init_db
 from tri.modules.price_monitor.pipeline import record_offers
 from tri.modules.price_monitor.sources import MONITORED_RETAILERS, source_for
-from tri.modules.price_monitor.tapo_store import Offer, parse_products_json
+from tri.modules.price_monitor.offers import Offer
+from tri.modules.price_monitor.tapo_store import parse_products_json
 
 FX = Path(__file__).parent / "fixtures"
 
@@ -79,3 +80,58 @@ def test_blocked_retailers_are_not_requested():
     for name in ("Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt"):
         src = source_for(name)
         assert src.method is None and src.reason and src.next_step
+
+
+# ---------------------------------------------------------------- browser pages (read on 2026-12-14 from a PC in Spain)
+import json  # noqa: E402
+
+from tri.modules.price_monitor.browser_parsers import amazon_offer, parse_jsonld_page  # noqa: E402
+from tri.modules.price_monitor.offers import promo_labels  # noqa: E402
+
+
+def page(name):
+    return json.loads((FX / "price_pages" / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def test_mediamarkt_marketplace_offer_with_strike_price():
+    o = parse_jsonld_page(page("mediamarkt"))
+    assert (o.price, o.regular_price, o.recommended_price) == (761.99, 914.39, None)
+    assert o.availability == "in_stock" and o.seller == "MercadoActual" and o.gtin == "4897098686966"
+    assert o.on_promo is True and o.discount_pct == 16.7
+
+
+def test_pccomponentes_offer_without_discount():
+    o = parse_jsonld_page(page("pccomponentes"))
+    assert (o.price, o.regular_price, o.availability, o.seller) == (316.31, None, "in_stock", "VISOTECNIC")
+    assert o.on_promo is False and o.sku == "10954853"
+
+
+def test_el_corte_ingles_struck_pvpr_is_not_a_previous_price():
+    o = parse_jsonld_page(page("elcorteingles"))
+    assert (o.price, o.recommended_price, o.regular_price) == (399.9, 469.9, None)
+    assert o.on_promo is False and o.discount_pct is None
+
+
+def test_page_without_product_gives_nothing():
+    assert parse_jsonld_page({"jsonld": [{"@type": "BreadcrumbList"}]}) is None
+
+
+def test_amazon_fields_map_to_offer():
+    o = amazon_offer({"price": 29.99, "list_price": 39.99, "list_price_type": "previous", "availability_status": "in_stock",
+                      "buybox_seller": "Amazon", "deal_badge": "Oferta por tiempo limitado", "coupon": None},
+                     "B0TEST", "https://www.amazon.es/dp/B0TEST")
+    assert (o.price, o.regular_price, o.recommended_price, o.seller) == (29.99, 39.99, None, "Amazon")
+    assert o.promo_labels == ["Oferta por tiempo limitado"] and o.discount_pct == 25.0
+    rrp = amazon_offer({"price": 29.99, "list_price": 39.99, "list_price_type": "recommended",
+                        "availability_status": "in_stock"}, "B0X", "u")
+    assert rrp.recommended_price == 39.99 and rrp.regular_price is None and rrp.on_promo is False
+
+
+def test_promo_labels_keep_only_promotional_texts():
+    assert promo_labels(["Envío gratis", "-15%", "Oferta", "Oferta", "Blanco", "Cupón de 5 €"]) == ["-15%", "Oferta", "Cupón de 5 €"]
+
+
+def test_mediamarkt_own_offer_ignores_addons_and_non_promo_badges():
+    o = parse_jsonld_page(page("mediamarkt_own"))
+    assert (o.price, o.regular_price, o.seller, o.promo_labels) == (329.75, 399.0, None, [])
+    assert o.on_promo is True and o.discount_pct == 17.4

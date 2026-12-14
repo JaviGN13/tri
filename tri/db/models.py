@@ -231,11 +231,14 @@ class PriceObservation(Base):
     currency: Mapped[Optional[str]] = mapped_column(String(8))
     price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))            # price a shopper pays
     regular_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))    # struck-through price, if shown
+    recommended_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))  # PVPR shown by the retailer
+    seller: Mapped[Optional[str]] = mapped_column(Text)              # seller of the featured offer (marketplaces)
     on_promo: Mapped[Optional[bool]] = mapped_column(Boolean)
     discount_pct: Mapped[Optional[float]] = mapped_column(Float)              # vs regular_price, when shown
     promo_labels: Mapped[Optional[list]] = mapped_column(JSON)               # retailer's own promo tags/labels
     availability: Mapped[Optional[str]] = mapped_column(String(32))  # in_stock | out_of_stock | preorder | not_listed
-    source: Mapped[str] = mapped_column(String(64))                  # e.g. tapo_store_products_json
+    source: Mapped[str] = mapped_column(String(64))                  # e.g. tapo_store_products_json, pc_browser
+    evidence: Mapped[Optional[dict]] = mapped_column(JSON)           # raw values read, to audit the parsing
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     checks: Mapped[int] = mapped_column(Integer, default=1)          # readings that confirmed these values

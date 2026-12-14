@@ -21,7 +21,7 @@ from tri.modules.price_monitor.sources import MONITORED_RETAILERS, source_for
 
 log = logging.getLogger(__name__)
 
-COMPARED = ("price", "regular_price", "availability", "on_promo", "promo_labels")
+COMPARED = ("price", "regular_price", "recommended_price", "availability", "seller", "on_promo", "promo_labels")
 
 
 def _num(v) -> Optional[float]:
@@ -29,7 +29,8 @@ def _num(v) -> Optional[float]:
 
 
 def _values(o) -> tuple:
-    return (_num(o.price), _num(o.regular_price), o.availability, o.on_promo, sorted(o.promo_labels or []))
+    return (_num(o.price), _num(o.regular_price), _num(o.recommended_price), o.availability, o.seller, o.on_promo,
+            sorted(o.promo_labels or []))
 
 
 def latest_by_offer(db, retailer_id: int) -> dict[str, PriceObservation]:
@@ -57,7 +58,7 @@ def record_offers(db, run: ScrapingRun, retailer: Retailer, offers: Iterable, so
             continue
         seen.add(o.offer_key)
         stats["offers"] += 1
-        listing_id = listings.get(o.offer_key) or listings.get(getattr(o, "handle", None))
+        listing_id = o.listing_id or listings.get(o.offer_key) or listings.get(o.handle)
         stats["linked_to_wtb"] += listing_id is not None
         last = latest.get(o.offer_key)
         if last is not None and _values(last) == _values(o):
@@ -76,8 +77,9 @@ def record_offers(db, run: ScrapingRun, retailer: Retailer, offers: Iterable, so
         db.add(PriceObservation(
             retailer_id=retailer.id, listing_id=listing_id, offer_key=o.offer_key, offer_url=o.url, title=o.title,
             sku=o.sku, gtin=o.gtin, currency=o.currency, price=o.price, regular_price=o.regular_price,
-            on_promo=o.on_promo, discount_pct=o.discount_pct, promo_labels=o.promo_labels or None,
-            availability=o.availability, source=source, first_seen_at=now, last_seen_at=now, checks=1,
+            recommended_price=o.recommended_price, seller=o.seller, on_promo=o.on_promo,
+            discount_pct=o.discount_pct, promo_labels=o.promo_labels or None, availability=o.availability,
+            evidence=o.evidence or None, source=source, first_seen_at=now, last_seen_at=now, checks=1,
             first_run_id=run.id, last_run_id=run.id))
     if complete:
         for key, last in latest.items():

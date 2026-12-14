@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass, field
 from typing import Optional
+
+from tri.modules.price_monitor.offers import Offer
 
 STORE = "https://es.store.tapo.com"
 PAGE_SIZE = 250
@@ -17,33 +18,6 @@ SOURCE = "tapo_store_products_json"
 
 # Store tags that the shop uses to mark offers (kept as the shop writes them).
 PROMO_TAG = re.compile(r"\b(oferta|ofertas|promo\w*|descuento|rebajas?|black friday|cyber monday|outlet|chollo)\b", re.I)
-
-
-@dataclass
-class Offer:
-    offer_key: str
-    handle: str
-    url: str
-    title: Optional[str]
-    sku: Optional[str]
-    gtin: Optional[str]
-    price: Optional[float]
-    regular_price: Optional[float]
-    availability: Optional[str]
-    promo_labels: list = field(default_factory=list)
-    currency: str = "EUR"
-
-    @property
-    def on_promo(self) -> Optional[bool]:
-        if self.price is None:
-            return None
-        return bool(self.regular_price is not None and self.regular_price > self.price) or bool(self.promo_labels)
-
-    @property
-    def discount_pct(self) -> Optional[float]:
-        if self.price is None or self.regular_price is None or self.regular_price <= self.price:
-            return None
-        return round((1 - self.price / self.regular_price) * 100, 1)
 
 
 def _money(v) -> Optional[float]:
