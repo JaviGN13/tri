@@ -4,7 +4,8 @@
    - status of a value: green #72E06A good (70+), orange #F68511 so-so (40-69), pink #DE3D82 poor (below 40),
      as score pills, status labels and the ▲/▼ distance to 70;
    - one colour per block (Presencia indigo #4046CA, Precio orange, Reputación pink, Ficha periwinkle #7E84FA,
-     Índice TRI green), in the Índice TRI donut, the stacked bars by retailer, the block bars and dots;
+     Índice TRI green): softly tinted block cards and table group headers, round icon badges, the Índice TRI donut,
+     the stacked bars by retailer and the block bars. KPI cards, page sections and menu icons cycle the palette;
    - TP-Link Teal #4ACBD6 only for brand details (logo text, current menu item, focus, primary button).
    Type: Arial (TP-Link brand fallback). */
 
@@ -68,10 +69,11 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .side-nav { display: grid; gap: 14px; }
 .side-label { font-size: 11.5px; font-weight: 400; color: var(--faint); padding: 0 10px 4px; }
 .side-link { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; color: var(--muted); font-weight: 400; }
-.side-link .ico { display: inline-grid; place-items: center; flex: none; opacity: .8; }
+.side-link .ico { display: inline-grid; place-items: center; flex: none; color: var(--c-ink, currentColor); }
+.side-link.planned .ico { color: inherit; }
 .side-link:hover { background: var(--hover); color: var(--text); text-decoration: none; }
 .side-link.current { background: var(--brand-soft); color: var(--text); font-weight: 700; }
-.side-link.current .ico { opacity: 1; color: var(--brand); }
+
 .side-link.planned { opacity: .55; font-weight: 400; }
 .side-foot { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--line-soft); display: grid; gap: 8px; }
 .source { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
@@ -115,9 +117,10 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .segmented button.on { background: var(--panel); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
 .segmented.lang button { padding: 6px 10px; font-size: 12px; }
 
-.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; padding: 12px;
+  background: var(--panel); border-radius: var(--radius); box-shadow: var(--card-shadow); }
 .filters input, .filters select, .auth-form input {
-  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+  font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 8px; padding: 7px 10px;
 }
 .filters select { max-width: 200px; }
 .filters select.active { border-color: var(--brand); background: var(--brand-soft); }
@@ -174,21 +177,37 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
 /* ---------- Scoreboard ---------- */
 .c-presence { --c: #4046ca; } .c-price { --c: #f68511; } .c-trust { --c: #de3d82; } .c-content { --c: #7e84fa; } .c-overall { --c: #72e06a; }
-[class*="c-"] { --c-fill: var(--c); }
+.t-1 { --c: #4046ca; } .t-2 { --c: #f68511; } .t-3 { --c: #de3d82; } .t-4 { --c: #7e84fa; } .t-5 { --c: #72e06a; }
+[class^="c-"], [class*=" c-"], [class^="t-"], [class*=" t-"] { --c-fill: var(--c); --c-ink: color-mix(in srgb, var(--c) 70%, white); --c-tint: color-mix(in srgb, var(--c) 11%, var(--panel)); }
+[data-theme="light"] :is([class^="c-"], [class*=" c-"], [class^="t-"], [class*=" t-"]) { --c-ink: color-mix(in srgb, var(--c) 80%, black); --c-tint: color-mix(in srgb, var(--c) 7%, var(--panel)); }
+/* Round icon badge tinted with the colour of its block or card. */
+.badge { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; flex: none;
+  background: color-mix(in srgb, var(--c, var(--brand)) 22%, transparent); color: var(--c-ink, var(--brand)); }
+h2 .badge { width: 28px; height: 28px; margin-right: 10px; vertical-align: middle; }
+/* KPI cards on top of the scorecard views */
+.sb-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.kpi-card { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: var(--radius); box-shadow: var(--card-shadow); background: var(--c-tint); }
+.kpi-card .badge { width: 44px; height: 44px; }
+.kpi-card-body { display: grid; gap: 2px; min-width: 0; }
+.kpi-card-label { font-size: 12.5px; color: var(--muted); }
+.kpi-card-value { font-size: 26px; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kpi-card-hint { font-size: 11.5px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi-card.alert .kpi-card-value { color: var(--bad-text); }
 .bdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c-fill, var(--c)); flex: none; }
 .scoreboard { display: grid; gap: 16px; margin-bottom: 22px; }
 .scoreboard.no-main { margin: 0; }
 .sb-top { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 1.5fr); gap: 16px; }
 .sb-blocks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .sb-card, .sb-col { background: var(--panel); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 18px 20px; min-width: 0; }
-.scoreboard.no-main .sb-col { background: var(--panel-2); box-shadow: none; }
+.sb-col, .sb-index { background: var(--c-tint); }
+.scoreboard.no-main .sb-col { box-shadow: none; }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
-.card-head h2 { margin: 0; font-size: 15px; }
+.card-head { align-items: center; }
+.card-head h2 { margin: 0; font-size: 15px; display: flex; align-items: center; }
 .card-sub { font-size: 12px; color: var(--faint); text-align: right; }
 .sb-col { display: flex; flex-direction: column; gap: 10px; }
-.sb-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--text); }
-.sb-partial { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--faint); background: var(--panel-2); border-radius: 999px; padding: 1px 8px; }
-.scoreboard.no-main .sb-partial { background: var(--panel); }
+.sb-head { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; color: var(--c-ink, var(--text)); }
+.sb-partial { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--muted); background: color-mix(in srgb, var(--c) 14%, transparent); border-radius: 999px; padding: 1px 8px; }
 .sb-figure { display: flex; align-items: baseline; gap: 4px; margin-top: 2px; }
 .sb-num { font-size: 36px; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .sb-num.none { color: var(--faint); }
@@ -196,12 +215,13 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .delta { font-size: 12px; font-weight: 700; color: var(--s-text); font-variant-numeric: tabular-nums; }
 .meter.block { height: 6px; border-radius: 3px; }
 .meter.block > span { background: var(--c-fill); border-radius: 3px; }
-.sb-inds { margin: 4px 0 0; display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--line-soft); }
+.sb-inds { margin: 4px 0 0; display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--c, var(--line)) 22%, transparent); }
 .sb-inds > div, .sb-stats > div { display: flex; justify-content: space-between; gap: 10px; font-size: 12.5px; }
 .sb-inds dt, .sb-stats dt { color: var(--muted); }
 .sb-inds dd, .sb-stats dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Índice TRI card: donut + legend + stats */
 .sb-index { display: flex; flex-direction: column; }
+.sb-index .sb-index-body { flex: 1; }
 .sb-index-body { display: flex; gap: 22px; align-items: center; }
 .sb-index-side { flex: 1; min-width: 0; display: grid; gap: 12px; }
 .sb-index-status { display: flex; align-items: center; gap: 12px; }
@@ -214,7 +234,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .sb-stats .alert dd { color: var(--bad-text); }
 .donut { position: relative; flex: none; display: grid; place-items: center; }
 .donut-svg { display: block; }
-.donut-track { fill: none; stroke: var(--panel-2); stroke-width: 11; }
+.donut-track { fill: none; stroke: color-mix(in srgb, var(--text) 8%, transparent); stroke-width: 11; }
 .donut-arc { fill: none; stroke: var(--c-fill); stroke-width: 11; }
 .donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
 .donut-num { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
@@ -270,8 +290,9 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
 /* Scorecard: grouped header, score pills, sticky first column */
 .scorecard th, .scorecard td { white-space: nowrap; vertical-align: middle; }
-.scorecard th.grp { text-align: left; font-size: 12.5px; padding: 10px 10px 4px; border-left: 1px solid var(--line); border-bottom: 0;
-  background: var(--panel); color: var(--text); }
+.scorecard th.grp { text-align: left; font-size: 12.5px; padding: 10px 10px 6px; border-left: 1px solid var(--panel); border-bottom: 0;
+  background: color-mix(in srgb, var(--c) 18%, var(--panel)); color: var(--c-ink); }
+.scorecard .sub-row th[class*="c-"] { background: color-mix(in srgb, var(--c) 8%, var(--panel)); }
 .scorecard th.grp .bdot { margin-right: 7px; vertical-align: 1px; }
 .grp-name { font-weight: 700; }
 .grp-note { margin-left: 6px; font-size: 11px; font-weight: 400; color: var(--faint); }
@@ -297,10 +318,11 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .stars-text { font-variant-numeric: tabular-nums; }
 
 /* Legend */
-.pillars { margin: 0 0 14px; }
+.pillars { margin: 0 0 16px; padding: 12px 16px; background: var(--panel); border-radius: var(--radius); box-shadow: var(--card-shadow); }
 .pillars summary { cursor: pointer; color: var(--link); font-size: 13px; width: max-content; }
 .pillar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-top: 10px; }
-.pillar { background: var(--panel); border: 1px solid var(--card-border); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 12px 14px; }
+.pillar { background: var(--c-tint, var(--panel-2)); border-radius: 10px; padding: 12px 14px; }
+.pillar-head strong { color: var(--c-ink, var(--text)); }
 .pillar p { margin: 6px 0 0; }
 .pillar-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .ind-list { margin: 8px 0 0; padding-left: 16px; display: grid; gap: 4px; }
@@ -345,13 +367,16 @@ td.chips .chip { margin: 0 4px 4px 0; }
 .jump button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 4px; cursor: pointer; }
 .jump button:hover { background: var(--hover); color: var(--text); }
 .product-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; }
-.facts { position: sticky; top: 72px; background: var(--panel); border: 1px solid var(--card-border); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 16px; display: grid; gap: 12px; }
+.facts { position: sticky; top: 72px; display: grid; gap: 16px; }
+.facts-card { background: var(--panel); border-radius: var(--radius); box-shadow: var(--card-shadow); padding: 16px; display: grid; gap: 12px; }
+.facts-card h2 { margin: 0; display: flex; align-items: center; }
+.facts-card .badge { --c: #4046ca; }
 .facts-img { height: 190px; border-radius: 6px; background: var(--thumb-bg); display: grid; place-items: center; overflow: hidden; }
 .facts-img img { max-width: 90%; max-height: 90%; object-fit: contain; }
 .facts-title { font-size: 22px; }
 .facts-title .prod-title strong { font-size: 22px; }
 .facts-name { margin: -4px 0 0; color: var(--muted); }
-.facts-score { display: flex; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.facts-score { display: flex; gap: 16px; align-items: center; background: var(--c-tint); }
 .facts-score .donut-num { font-size: 34px; }
 .facts-score-side { display: grid; gap: 8px; justify-items: start; }
 .facts-score-side .status { margin-left: 0; font-size: 13px; }
@@ -364,6 +389,7 @@ td.chips .chip { margin: 0 4px 4px 0; }
 .facts-list .alert dd { color: var(--bad-text); }
 .product-main { min-width: 0; }
 .product-main .panel { scroll-margin-top: 70px; }
+.panel-head h2 { display: flex; align-items: center; }
 .product-main .table-wrap { box-shadow: none; border: 1px solid var(--line-soft); }
 .offers td { vertical-align: middle; }
 .offers tr.no-data td { color: var(--muted); }
@@ -383,6 +409,7 @@ td.chips .chip { margin: 0 4px 4px 0; }
 /* ---------- Responsive ---------- */
 @media (max-width: 1280px) {
   .sb-top { grid-template-columns: 1fr; }
+  .sb-kpis { grid-template-columns: repeat(2, 1fr); }
   .sb-blocks { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 1000px) {
@@ -400,7 +427,7 @@ td.chips .chip { margin: 0 4px 4px 0; }
   .menu-btn { display: block; }
   .content { padding: 16px 16px 40px; }
   .filters select { flex: 1 1 140px; max-width: none; }
-  .sb-blocks { grid-template-columns: 1fr; }
+  .sb-blocks, .sb-kpis { grid-template-columns: 1fr; }
   .sb-index-body { flex-direction: column; align-items: stretch; }
   .sb-index-body .donut { align-self: center; }
   .bar-row, .bar-axis { grid-template-columns: 96px 1fr 30px; }
