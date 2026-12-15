@@ -149,6 +149,8 @@ function prefsView(auth, cat, box) {
             h("select", { onchange: (e) => { s.digest_weekday = Number(e.target.value); } },
               WEEKDAYS.map((d, i) => h("option", { value: i, selected: Number(s.digest_weekday) === i }, d)))),
           h("label", { class: "check" }, toggle(!!s.paused, (v) => { s.paused = v; }, "Pausar todos los avisos"), "Pausar todos los avisos")),
+        h("p", { class: "notice warn" }, "El envío por email aún no está activado: de momento los avisos solo llegan a la plataforma. " +
+          "Si marcas Email, se enviarán cuando se active (los de más de 3 días no se envían)."),
         h("p", { class: "muted small" }, "«Al momento» llega en la siguiente comprobación (cada hora). Los resúmenes agrupan " +
           "todos los avisos del día o de la semana en un solo email y aparecen en Avisos a esa hora.")),
       GROUPS.map((g) => h("section", { class: "card" },

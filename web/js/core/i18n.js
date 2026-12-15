@@ -178,6 +178,8 @@ const EXACT = {
   "Preferencias guardadas.": "Preferences saved.", "No se pudieron guardar: ": "Could not save: ",
   "No se pudieron cargar los avisos: ": "Could not load notifications: ",
   "No se pudieron cargar tus preferencias: ": "Could not load your preferences: ",
+  "El envío por email aún no está activado: de momento los avisos solo llegan a la plataforma. Si marcas Email, se enviarán cuando se active (los de más de 3 días no se envían).":
+    "Email sending is not switched on yet: for now notifications only reach the platform. If you tick Email, they will be sent once it is on (those older than 3 days are not sent).",
   "Lunes": "Monday", "Martes": "Tuesday", "Miércoles": "Wednesday", "Jueves": "Thursday", "Viernes": "Friday",
   "Sábado": "Saturday", "Domingo": "Sunday",
   "No hay avisos con estos filtros.": "No notifications match these filters.",
