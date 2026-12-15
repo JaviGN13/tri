@@ -84,7 +84,7 @@ test("coverage: data per pillar and why it is missing", () => {
   assert.equal(rows.MediaMarkt.price, 0);
   assert.match(rows.MediaMarkt.mainGap, /Bloquea/);
   assert.equal(rows.FNAC.statuses.blocked, 1);
-  const noObs = buildCatalogue({ variants: [variant({ variant_id: 1 })], listings: [listing(9, "Worten")] }).listings[0];
+  const noObs = buildCatalogue({ variants: [variant({ variant_id: 1 })], listings: [listing(9, "Carrefour")] }).listings[0];
   assert.equal(hasData(noObs, "price"), false);
   assert.match(reasonOf(noObs), /no visitada/i);
 });

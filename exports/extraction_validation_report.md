@@ -16,12 +16,12 @@
 
 | Sección | Productos | Variantes | Enlaces | Productos sin enlaces |
 |---|---|---|---|---|
-| Redes | 267 | 305 | 605 | 2 |
+| Redes | 267 | 305 | 593 | 2 |
 | Smart Home | 153 | 175 | 389 | 8 |
 
-Tipos de enlace: product: 969, search: 25
+Tipos de enlace: product: 957, search: 25
 
-Estado de verificación de enlaces: No verificable (bloqueo tienda): 860, Verificado: 121, No verificable (robots.txt): 12, Roto (404): 1
+Estado de verificación de enlaces: No verificable (bloqueo tienda): 860, Verificado: 121, Roto (404): 1
 
 Incidencias registradas: 0 errores, 10 avisos, 84 notas.
 

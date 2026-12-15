@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildCatalogue, filterProducts, originOf } from "../js/data/model.js";
+import { buildCatalogue, filterProducts, originOf, RETAILER_ORDER } from "../js/data/model.js";
 
 const snapshot = JSON.parse(readFileSync(new URL("../data/catalogue.json", import.meta.url)));
 
@@ -74,11 +74,11 @@ test("scorecard: presence points, brand-only retailers and partial overall", asy
     ],
   });
   const p = cat.products[0];
-  const retailers = ["Amazon", "MediaMarkt", "FNAC", "Worten", "Tienda Oficial Tapo"];
+  const retailers = ["Amazon", "MediaMarkt", "FNAC", "Carrefour", "Tienda Oficial Tapo"];
   assert.equal(presenceFor(p, "Amazon"), PRESENCE_POINTS.officialProduct);
   assert.equal(presenceFor(p, "MediaMarkt"), PRESENCE_POINTS.unofficialProduct);
   assert.equal(presenceFor(p, "FNAC"), PRESENCE_POINTS.generic);
-  assert.equal(presenceFor(p, "Worten"), 0);
+  assert.equal(presenceFor(p, "Carrefour"), 0);
   const s = productScore(p, retailers);
   assert.equal(s.presence, (100 + 75 + 30 + 0) / 4, "Tapo store does not count for a TP-Link product");
   assert.equal(s.price, null);
@@ -87,4 +87,17 @@ test("scorecard: presence points, brand-only retailers and partial overall", asy
   const tapo = retailerScores(cat.products, retailers).find((r) => r.retailer === "Tienda Oficial Tapo");
   assert.equal(tapo.products, 0);
   assert.equal(tapo.presence, null);
+});
+
+test("retailers removed from the platform (Worten) are left out of listings and retailer lists", () => {
+  const cat = buildCatalogue({
+    variants: [{ variant_id: 1, product_id: 1, canonical_product_id: 1, brand: "TP-Link", model: "RE450" }],
+    listings: [
+      { listing_id: 1, variant_id: 1, retailer: "Amazon", found_on: "both", link_type: "product", original_url: "https://a" },
+      { listing_id: 2, variant_id: 1, retailer: "Worten", found_on: "both", link_type: "product", original_url: "https://w" },
+    ],
+  });
+  assert.deepEqual(cat.retailers, ["Amazon"]);
+  assert.deepEqual(cat.listings.map((l) => l.retailer), ["Amazon"]);
+  assert.ok(!RETAILER_ORDER.includes("Worten"));
 });

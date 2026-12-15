@@ -69,3 +69,23 @@ def test_web_observations_keep_last_data_after_a_blocked_visit(tmp_path):
     assert rows[id1]["last_status"] == "blocked" and rows[id1]["last_status_detail"] == "HTTP 202"
     assert float(rows[id1]["price"]) == 59.89 and rows[id1]["data_status"] == "ok"   # last data kept
     assert rows[id2]["last_status"] == "no_source" and rows[id2]["price"] is None
+
+
+def test_web_views_leave_out_excluded_retailers(tmp_path):
+    eng = create_engine(f"sqlite:///{tmp_path / 'x.db'}")
+    Base.metadata.create_all(eng)
+    create_views(eng)
+    with Session(eng) as db:
+        amazon = Retailer(name="Amazon", domain="amazon.es")
+        worten = Retailer(name="Worten", domain="worten.es")
+        p = Product(source="t", product_key="/re450/", model="RE450", official_url="u", status="active")
+        db.add_all([amazon, worten, p]); db.flush()
+        v = ProductVariant(product=p, variant_key="default"); db.add(v); db.flush()
+        db.add_all([
+            RetailerListing(variant_id=v.id, retailer_id=amazon.id, original_url="a", link_type="product", found_on="both"),
+            RetailerListing(variant_id=v.id, retailer_id=worten.id, original_url="w", link_type="product", found_on="both"),
+        ])
+        db.commit()
+    with eng.connect() as c:
+        rows = c.execute(text("SELECT retailer FROM web_listings")).scalars().all()
+    assert rows == ["Amazon"]
