@@ -48,6 +48,8 @@ export default {
           { label: "Tienda", key: "retailer" }, { label: "Productos aplicables", key: "products" },
           { label: "Con algún enlace", key: "listed" }, { label: "Con ficha de producto", key: "direct" },
           ...PILLARS.map((x) => ({ label: x.label, value: (r) => fmt(r[x.id]) })),
+          { label: "Trust: valoración media (★ de 5)", value: (r) => r.reviews?.rating == null ? "sin datos" : r.reviews.rating.toFixed(1) },
+          { label: "Trust: nº de opiniones", value: (r) => r.reviews?.count ?? "sin datos" },
           ...PILLARS.filter((x) => x.status === "partial").map((x) => ({ label: `${x.short}: productos con datos`, value: (r) => r.withData[x.id] })),
           { label: "Overall Score", value: (r) => fmt(r.overall) }, { label: "Pilares con datos", key: "basis" },
         ], rows) }, "Exportar CSV")),

@@ -208,6 +208,30 @@ export function scoreCell(value, pillar) {
     h("span", { class: "score-bar" }, h("span", { style: `width:${Math.max(2, v)}%` })));
 }
 
+const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** Five stars filled to `rating` (0-5), as Amazon and MediaMarkt show them. */
+export function stars(rating) {
+  const r = Math.min(5, Math.max(0, rating));
+  return h("span", { class: "stars", role: "img", "aria-label": `${dec1.format(r)} de 5 estrellas` },
+    h("span", { class: "stars-fill", style: `width:${(r / 5) * 100}%` }));
+}
+
+/** Trust: score out of 100 plus the average star rating and number of reviews behind it. */
+export function trustCell(value, reviews, pillar) {
+  if (value === null || value === undefined) return scoreCell(null, pillar);
+  const v = Math.round(value);
+  const td = h("td", { class: `score trust ${tone(v)}`, title: pillar?.how || "" },
+    h("span", { class: "score-num" }, v), h("span", { class: "score-of" }, "/100"));
+  if (reviews && reviews.count > 0 && reviews.rating !== null) {
+    td.append(h("span", { class: "score-stars" }, stars(reviews.rating),
+      h("span", { class: "stars-text" }, `${dec1.format(reviews.rating)} (${num(reviews.count)})`)));
+  } else if (reviews) {
+    td.append(h("span", { class: "score-stars muted" }, "Sin opiniones"));
+  }
+  return td;
+}
+
 export function overallCell(row) {
   if (row.overall === null || row.overall === undefined) return scoreCell(null, { how: "Sin pilares con datos" });
   const td = scoreCell(row.overall, { how: `Media ponderada de los pilares con datos (${row.basis} de ${PILLARS.length}).` });
@@ -241,7 +265,7 @@ export function sortRows(rows, sort, accessors) {
 /** The four pillars + overall as sortable headers. */
 export function pillarHeaders(params, set) {
   return [...PILLARS.map((p) => {
-    const th = sortHeader(p.short, p.id, params, set, `score-h ${p.status}`);
+    const th = sortHeader(p.short, p.id, params, set, `score-h ${p.id} ${p.status}`);
     th.title = p.how;
     if (p.status !== "live") th.append(h("span", { class: "th-note" }, p.status === "partial" ? "parcial" : "pendiente"));
     return th;
@@ -253,6 +277,7 @@ export function pillarCells(row, hints = {}) {
   return [...PILLARS.map((p) => {
     const value = row[p.id];
     if ((value === null || value === undefined) && hints[p.id]) return scoreCell(null, { how: hints[p.id] });
+    if (p.id === "trust") return trustCell(value, row.reviews, p);
     return scoreCell(value, p);
   }), overallCell(row)];
 }

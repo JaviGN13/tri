@@ -24,6 +24,8 @@ function csvColumns() {
     { label: "Tiendas (no oficial)", value: (r) => r.p.otherRetailers },
     { label: "Estado enlaces", value: (r) => LINK_STATUS_ES[r.p.linkStatus] },
     ...PILLARS.map((x) => ({ label: x.label, value: (r) => fmt(r.s[x.id]) })),
+          { label: "Trust: valoración media (★ de 5)", value: (r) => r.s.reviews?.rating == null ? "sin datos" : r.s.reviews.rating.toFixed(1) },
+          { label: "Trust: nº de opiniones", value: (r) => r.s.reviews?.count ?? "sin datos" },
     { label: "Overall Score", value: (r) => fmt(r.s.overall) }, { label: "Pilares con datos", value: (r) => r.s.basis },
     { label: "URL oficial", value: (r) => r.p.officialUrl },
   ];

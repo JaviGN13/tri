@@ -3,11 +3,11 @@
 import { h, clear } from "./core/dom.js";
 import { dateTime, num } from "./core/format.js";
 import { parseHash, buildHash, setParams } from "./core/router.js";
-import { closeDrawer } from "./core/ui.js";
+import { closeDrawer, stars } from "./core/ui.js";
 import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
 import { modules, moduleById, DEFAULT_MODULE, RAIL } from "./modules/registry.js";
-import { PILLARS, productScore } from "./data/scoring.js";
+import { PILLARS, productScore, reviewStats, retailerApplies } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
 
@@ -62,6 +62,8 @@ function summary(cat, params) {
   const avg = (k) => { const v = per.map((x) => x[k]).filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
   const scores = Object.fromEntries([...PILLARS.map((p) => [p.id, avg(p.id)]), ["overall", avg("overall")]]);
   const basis = per[0]?.basis ?? 0;
+  const reviews = reviewStats(products.flatMap((p) => p.variants.flatMap((v) => v.listings)
+    .filter((l) => retailerApplies(l.retailer, p) && (!params.retailer || l.retailer === params.retailer))));
   const without = products.flatMap((p) => p.variants).filter((v) => !v.listings.length).length;
   const scope = [params.retailer || "Todas las tiendas", params.brand, params.category || params.section].filter(Boolean).join(" · ");
   return h("section", { class: "summary", "aria-label": "Resumen" },
@@ -71,8 +73,12 @@ function summary(cat, params) {
       h("div", { class: "sum-hint" }, `${scope} · ${basis} de ${PILLARS.length} pilares`)),
     PILLARS.map((p) => h("div", { class: `sum-item ${p.status}`, title: p.how },
       h("div", { class: "sum-label" }, p.label),
-      h("div", { class: "sum-num" }, fmtScore(scores[p.id])),
-      h("div", { class: "sum-hint" }, p.status === "live" ? "con datos" : p.status === "partial" ? "datos parciales" : "pendiente"))),
+      h("div", { class: "sum-num" }, fmtScore(scores[p.id]),
+        p.id === "trust" && scores.trust !== null && h("span", { class: "sum-of" }, "/100")),
+      p.id === "trust" && reviews?.count > 0 && reviews.rating !== null
+        ? h("div", { class: "sum-hint sum-stars" }, stars(reviews.rating),
+          ` ${reviews.rating.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} · ${num(reviews.count)} opiniones`)
+        : h("div", { class: "sum-hint" }, p.status === "live" ? "con datos" : p.status === "partial" ? "datos parciales" : "pendiente"))),
     h("div", { class: "sum-item" }, h("div", { class: "sum-label" }, "Productos"), h("div", { class: "sum-num plain" }, num(products.length)),
       h("div", { class: "sum-hint" }, `${num(retailers.length)} tiendas`)),
     h("div", { class: "sum-item" }, h("div", { class: "sum-label" }, "Sin enlaces"), h("div", { class: `sum-num ${without ? "alert" : "plain"}` }, num(without)),

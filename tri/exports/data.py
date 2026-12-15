@@ -6,6 +6,7 @@ from typing import Optional
 
 from sqlalchemy import select
 
+from tri.core.retailers import is_excluded
 from tri.db.models import (Brand, Category, ExtractionError, Product, ProductVariant, Retailer,
                            RetailerListing, ScrapingRun)
 
@@ -69,7 +70,7 @@ def load(db, module: str = "catalogue_tplink_es"):
             "product_id": p.id,
         }
         for v in sorted(p.variants, key=lambda x: (x.pack_size or 0, x.id)):
-            active = [l for l in v.listings if l.active]
+            active = [l for l in v.listings if l.active and not is_excluded(rets[l.retailer_id].name)]
             vrow = dict(base, variant=variant_label(v), pack_size=v.pack_size or 1, hardware_version=v.hardware_version,
                         variant_official_url=v.official_url, variant_image_url=v.image_url or p.image_url,
                         source_variant_id=v.source_variant_id, wtb_status=v.wtb_status,

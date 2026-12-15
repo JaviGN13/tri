@@ -8,16 +8,16 @@ Cada categoría y subcategoría del menú y lo que se extrajo de ella.
 | Redes | Accesorios | — | 9 | 9 | 9 | 0 | 9 |
 | Redes | Adaptadores | Adaptador USB Bluetooth | 9 | 9 | 9 | 0 | 16 |
 | Redes | Adaptadores | Adaptador USB a Ethernet | 7 | 7 | 7 | 0 | 14 |
-| Redes | Adaptadores | Adaptador Wi-Fi USB Mini | 4 | 4 | 4 | 0 | 12 |
-| Redes | Adaptadores | Adaptador Wi-Fi USB Nano | 7 | 8 | 8 | 0 | 17 |
-| Redes | Adaptadores | Adaptador de Alta Potencia | 12 | 12 | 12 | 0 | 27 |
+| Redes | Adaptadores | Adaptador Wi-Fi USB Mini | 4 | 4 | 4 | 0 | 11 |
+| Redes | Adaptadores | Adaptador Wi-Fi USB Nano | 7 | 8 | 8 | 0 | 16 |
+| Redes | Adaptadores | Adaptador de Alta Potencia | 12 | 12 | 12 | 0 | 26 |
 | Redes | Adaptadores | Adaptadores PCIe | 8 | 8 | 8 | 0 | 13 |
 | Redes | Adaptadores | — | 8 | 8 | 8 | 0 | 14 |
 | Redes | Adaptadores Powerline | — | 2 | 2 | 2 | 0 | 3 |
-| Redes | Deco Wi-Fi Mesh IA | — | 30 | 58 | 57 | 1 | 124 |
-| Redes | Extensión de Red | Adaptadores PLC | 24 | 24 | 24 | 0 | 56 |
+| Redes | Deco Wi-Fi Mesh IA | — | 30 | 58 | 57 | 1 | 122 |
+| Redes | Extensión de Red | Adaptadores PLC | 24 | 24 | 24 | 0 | 52 |
 | Redes | Extensión de Red | Puntos de Acceso | 4 | 4 | 4 | 0 | 8 |
-| Redes | Extensión de Red | Repetidores Wi-Fi | 27 | 27 | 26 | 1 | 61 |
+| Redes | Extensión de Red | Repetidores Wi-Fi | 27 | 27 | 26 | 1 | 58 |
 | Redes | Repetidores y Amplificador Wi-Fi | — | 5 | 5 | 5 | 0 | 10 |
 | Redes | Routers | Router Wi-Fi 4 | 1 | 1 | 1 | 0 | 1 |
 | Redes | Routers | Router Wi-Fi 5 | 2 | 2 | 2 | 0 | 2 |

@@ -29,7 +29,6 @@ RETAILER_SOURCES: dict[str, RetailerSource] = {
     "El Corte Inglés": RetailerSource("schema_org_jsonld"),
     "FNAC": RetailerSource("schema_org_jsonld"),
     "Carrefour": RetailerSource("schema_org_jsonld"),
-    "Worten": RetailerSource("schema_org_jsonld"),
     "MediaMarkt": RetailerSource(None, NO_SOURCE_BLOCKS,
                                  "Informes del KAM o feed de afiliados (Tradedoubler)."),
     "PcComponentes": RetailerSource(None, NO_SOURCE_BLOCKS,

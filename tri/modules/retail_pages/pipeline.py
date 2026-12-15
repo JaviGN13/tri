@@ -13,6 +13,7 @@ from urllib.parse import urlsplit, urlunsplit
 from sqlalchemy import func, select
 
 from tri.core.http import PoliteClient
+from tri.core.retailers import EXCLUDED_RETAILERS
 from tri.db.models import ListingObservation, Retailer, RetailerListing, ScrapingRun, utcnow
 from tri.db.session import get_session, init_db
 from tri.modules.retail_pages.parsers import PARSERS, PageData
@@ -89,7 +90,8 @@ def observe_listings(retailer: Optional[str] = None, limit: Optional[int] = None
     db.commit()
     http = PoliteClient(cache=False, host_min_delay=host_min_delays())
 
-    q = select(RetailerListing).join(Retailer).where(RetailerListing.active.is_(True))
+    q = (select(RetailerListing).join(Retailer).where(RetailerListing.active.is_(True))
+         .where(Retailer.name.not_in(EXCLUDED_RETAILERS)))
     if retailer:
         q = q.where(Retailer.name == retailer)
     rows = db.scalars(q.order_by(RetailerListing.id)).all()
