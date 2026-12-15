@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+import time
 from pathlib import Path
 
 from sqlalchemy import create_engine, event, inspect, text
@@ -8,8 +10,11 @@ from sqlalchemy.orm import sessionmaker
 from tri.config import settings
 from tri.db.models import Base
 
+log = logging.getLogger(__name__)
+
 _engine = None
 _Session = None
+_initialised: set[str] = set()  # engine URLs already set up by init_db in this process
 
 
 def get_engine(url: str | None = None):
@@ -56,26 +61,61 @@ def _migrate(eng) -> None:
 
 
 def init_db(url: str | None = None):
+    """Create/migrate tables, views and Supabase access rules. A long job calls this from many steps; the setup
+    runs once per database per process, so later steps never wait for locks held by the job's own connections."""
     eng = get_engine(url)
+    key = eng.url.render_as_string(hide_password=True)
+    if key in _initialised:
+        return eng
     Base.metadata.create_all(eng)
     _migrate(eng)
     from tri.db.views import create_views
     create_views(eng)
     _apply_supabase_access(eng)
+    _initialised.add(key)
     return eng
+
+
+_ACCESS_ATTEMPTS = 3
 
 
 def _apply_supabase_access(eng) -> None:
     """On Supabase (PostgreSQL with the `authenticated` role), apply supabase/web_access.sql: read-only for
-    signed-in users, nothing for the anonymous key. Runs on every init-db so new tables are never exposed."""
+    signed-in users, nothing for the anonymous key. Runs on every init-db so new tables are never exposed.
+
+    If the script cannot get its locks (lock_timeout/statement_timeout, e.g. a long read holds the table), it is
+    retried. If it still fails, the job carries on only when every public table already has RLS enabled (the
+    rules were applied by an earlier run); an unprotected table is never left behind silently."""
     if eng.dialect.name != "postgresql":
         return
     with eng.connect() as conn:
         if not conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = 'authenticated'")).first():
             return
+    from psycopg.errors import LockNotAvailable, QueryCanceled
+
     from tri.config import ROOT
     from tri.db.copy import apply_sql_file
-    apply_sql_file(eng, ROOT / "supabase" / "web_access.sql")
+    for attempt in range(1, _ACCESS_ATTEMPTS + 1):
+        try:
+            apply_sql_file(eng, ROOT / "supabase" / "web_access.sql")
+            return
+        except (LockNotAvailable, QueryCanceled) as exc:
+            log.warning("web_access.sql attempt %d/%d could not get its locks: %s",
+                        attempt, _ACCESS_ATTEMPTS, str(exc).splitlines()[0])
+            if attempt < _ACCESS_ATTEMPTS:
+                time.sleep(10 * attempt)
+    unprotected = _tables_without_rls(eng)
+    if unprotected:
+        raise RuntimeError("Supabase access rules could not be applied and these tables have no Row Level "
+                           f"Security yet: {', '.join(unprotected)}. Re-run init-db when the database is idle.")
+    log.warning("web_access.sql skipped this run (database busy); all tables already have RLS from earlier runs")
+
+
+def _tables_without_rls(eng) -> list[str]:
+    with eng.connect() as conn:
+        return [r[0] for r in conn.execute(text(
+            "SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+            "WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity ORDER BY 1"))]
 
 
 def get_session():
