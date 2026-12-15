@@ -78,16 +78,15 @@ conservan los filtros al pasar de una a otra), *Datos* (Enlaces de compra, Cober
 *Próximamente*. Arriba a la derecha, el idioma (ES / EN) y el modo claro / oscuro; las dos opciones se guardan
 en el navegador.
 
-Cada vista del scorecard empieza con un marcador que sigue los filtros: el Índice TRI con una barra que muestra
-cuánto aporta cada bloque (en el color del bloque) y una tarjeta por bloque con su nota, su estado, una barra fina e
-indicadores. Las tablas tienen una cabecera agrupada por bloque y las notas son pastillas con tres colores de estado
-(paleta de J): verde #72E06A bien (70+), naranja #F68511 mejorable (40-69) y rosa #DE3D82 crítico (menos de 40),
-los mismos umbrales en todas partes. Cada bloque tiene su color de la paleta, usado solo como punto junto a su
-nombre y en la barra de aporte: Presencia índigo #4046CA, Precio naranja #F68511, Reputación rosa #DE3D82, Ficha
-lavanda #7E84FA e Índice TRI verde #72E06A. El teal de TP-Link solo para detalles de marca. Estilo (2026-12-15):
-superficies neutras con borde de 1 px, menú lateral más discreto que el contenido, iconos monocromos, cifras grandes;
-sin degradados, brillos, franjas de color ni iconos en cuadros de color. Sin preferencia guardada, el tema sigue al
-del sistema. «Solo notas» (`?view=notas`) deja
+Cada vista del scorecard empieza con un marcador que sigue los filtros. Arriba, el Índice TRI como donut (cada
+arco es lo que aporta un bloque, en su color) con datos rápidos, y un gráfico de barras apiladas con el Índice TRI
+por tienda (cada segmento es lo que aporta un bloque). Debajo, una tarjeta por bloque con su nota, la distancia a 70
+(▲ verde por encima, ▼ en color de estado por debajo), una barra en el color del bloque e indicadores. Las tablas
+tienen una cabecera agrupada por bloque y las notas son pastillas con tres colores de estado (paleta de J): verde
+#72E06A bien (70+), naranja #F68511 mejorable (40-69) y rosa #DE3D82 crítico (menos de 40). Colores de bloque:
+Presencia índigo #4046CA, Precio naranja #F68511, Reputación rosa #DE3D82, Ficha lavanda #7E84FA e Índice TRI verde
+#72E06A. El teal de TP-Link solo para detalles de marca. Estilo (2026-12-15): bloques elevados claramente separados
+del fondo, sin franjas de color, degradados ni brillos. Sin preferencia guardada, el tema sigue al del sistema. «Solo notas» (`?view=notas`) deja
 solo las cinco notas. Al pulsar un producto se abre su propia página (`#/product?id=…`): a la izquierda la ficha
 (imagen, Índice TRI y datos del producto, fija al bajar); a la derecha Resumen, Por tienda, Precio y stock, y
 Enlaces de compra, con accesos rápidos arriba. «Volver a la lista» regresa a la lista y filtros de antes.

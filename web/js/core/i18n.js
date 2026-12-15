@@ -70,7 +70,7 @@ const EXACT = {
   // Scorecard
   "Presencia": "Presence", "Precio": "Price", "Reputación": "Reputation", "Ficha y conversión": "Page & conversion", "Ficha": "Page",
   "Índice TRI": "TRI Index", "Nota": "Score", "parcial": "partial", "datos parciales": "partial data", "pendiente": "pending",
-  "de 100": "of 100", "Bien": "Good", "Mejorable": "Fair", "Crítico": "Poor", "Aporte de cada bloque al Índice TRI": "What each block adds to the TRI Index", "Productos aplicables": "Applicable products", "Con ficha": "With page", "Con ficha de producto": "With product page",
+  "de 100": "of 100", "Bien": "Good", "Índice TRI por tienda": "TRI Index by retailer", "Cada color es lo que aporta un bloque": "Each colour is what a block adds", "Diferencia con 70, donde empieza «Bien»": "Distance to 70, where «Good» starts", "Mejorable": "Fair", "Crítico": "Poor", "Aporte de cada bloque al Índice TRI": "What each block adds to the TRI Index", "Productos aplicables": "Applicable products", "Con ficha": "With page", "Con ficha de producto": "With product page",
   "Con algún enlace": "With any link", "Todas las tiendas": "All retailers", "Sin datos todavía": "No data yet",
   "Sin bloques con datos": "No blocks with data", "Solo hay datos en algunas tiendas": "Data only at some retailers",
   "Cómo se puntúa cada bloque": "How each block is scored", "Con datos": "With data", "Datos parciales": "Partial data",
@@ -165,6 +165,7 @@ const PATTERNS = [
   [/^(.+) categorías · (.+) productos$/, "$1 categories · $2 products"],
   [/^ · (\d+) de (\d+) bloques con datos$/, " · $1 of $2 blocks with data"],
   [/^(\d+) de (\d+) bloques con datos$/, "$1 of $2 blocks with data"],
+  [/^▲ (\d+) sobre 70$/, "▲ $1 above 70"], [/^▼ (\d+) bajo 70$/, "▼ $1 below 70"],
   [/^(\d+)\/(\d+) bloques$/, "$1/$2 blocks"],
   [/^Media ponderada de los bloques con datos \((\d+) de (\d+)\)\.$/, "Weighted average of the blocks with data ($1 of $2)."],
   [/^Página (\d+) de (\d+)$/, "Page $1 of $2"],

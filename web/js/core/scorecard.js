@@ -7,7 +7,7 @@ import { h } from "./dom.js";
 import { num } from "./format.js";
 import { chip } from "./ui.js";
 
-/** Small dot in the block colour: the only place a block shows its own colour besides the composition bar. */
+/** Small dot in the block colour, by the block name in tables, cards and chart legends. */
 const dot = () => h("span", { class: "bdot", "aria-hidden": "true" });
 import { PILLARS, INDICATORS, indicatorsOf } from "../data/scoring.js";
 
@@ -179,42 +179,98 @@ export function gauge(value) {
 const STATUS_TEXT = { good: "Bien", mid: "Mejorable", bad: "Crítico" };
 export const status = (v) => isVal(v) && h("span", { class: `status b-${band(v)}` }, STATUS_TEXT[band(v)]);
 
+const contributions = (row) => {
+  const live = PILLARS.filter((p) => isVal(row[p.id]));
+  return live.map((p) => ({ p, pts: row[p.id] / live.length }));   // equal weights: the points add up to the index
+};
+
 /**
- * How much each block adds to the Índice TRI (equal weights over the blocks with data), as one bar split
- * in the block colours. Widths are points out of 100, so the bar ends where the index does.
+ * Donut of the Índice TRI: one arc per block, as long as the points it adds (equal weights over the blocks with
+ * data), so the coloured part ends where the index does. The number sits in the middle.
  */
-function composition(s) {
-  const live = PILLARS.filter((p) => isVal(s[p.id]));
-  if (!live.length) return null;
-  return h("div", { class: "comp" },
-    h("div", { class: "comp-bar", role: "img", "aria-label": "Aporte de cada bloque al Índice TRI" },
-      live.map((p) => h("span", { class: `c-${p.color}`, style: `width:${s[p.id] / live.length}%`,
-        title: `${p.label}: ${Math.round(s[p.id] / live.length)} puntos` }))),
-    h("ul", { class: "comp-key" }, PILLARS.map((p) => h("li", { class: `c-${p.color} ${isVal(s[p.id]) ? "" : "off"}` },
-      dot(), p.label, h("strong", {}, isVal(s[p.id]) ? Math.round(s[p.id] / live.length) : "—")))));
+export function donut(row, size = 168) {
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+  const r = 42, c = 2 * Math.PI * r, gap = 1.2;
+  const svg = el("svg", { viewBox: "0 0 100 100", width: size, height: size, class: "donut-svg", "aria-hidden": "true" });
+  svg.append(el("circle", { cx: 50, cy: 50, r, class: "donut-track" }));
+  let at = 0;
+  for (const { p, pts } of contributions(row)) {
+    const len = (pts / 100) * c;
+    const arc = el("circle", { cx: 50, cy: 50, r, class: `donut-arc c-${p.color}`,
+      "stroke-dasharray": `${Math.max(0, len - gap)} ${c}`, "stroke-dashoffset": String(-at), transform: "rotate(-90 50 50)" });
+    const t = document.createElementNS(NS, "title"); t.textContent = `${p.label}: ${Math.round(pts)} puntos`; arc.append(t);
+    svg.append(arc);
+    at += len;
+  }
+  return h("div", { class: "donut", role: "img", "aria-label": isVal(row.overall) ? `Índice TRI ${Math.round(row.overall)} de 100` : "Sin datos" },
+    svg, h("div", { class: "donut-center" },
+      h("span", { class: "donut-num" }, isVal(row.overall) ? Math.round(row.overall) : "—"), h("span", { class: "donut-of" }, "de 100")));
+}
+
+/** Legend of the donut: each block with the points it adds. */
+function donutKey(row) {
+  const pts = Object.fromEntries(contributions(row).map(({ p, pts: v }) => [p.id, v]));
+  return h("ul", { class: "donut-key" }, PILLARS.map((p) => h("li", { class: `c-${p.color} ${p.id in pts ? "" : "off"}` },
+    dot(), h("span", {}, p.label), h("strong", {}, p.id in pts ? `+${Math.round(pts[p.id])}` : "—"))));
 }
 
 /**
- * Scoreboard: the Índice TRI first (number, status, composition by block, scope and small stats), then one
- * card per block with its score, a bar and its indicators. `main: false` leaves out the first card.
+ * Stacked bars, one per retailer: each segment is what a block adds to that retailer's Índice TRI, in the block
+ * colours, so the bar ends at the retailer's index. `current` highlights the filtered retailer.
  */
-export function scoreboard(s, { scope = "", extra = [], main = true } = {}) {
+export function retailerBars(rows, current = "") {
+  const sorted = [...rows].filter((r) => isVal(r.overall)).sort((a, b) => b.overall - a.overall);
+  if (!sorted.length) return null;
+  return h("div", { class: "bars" },
+    sorted.map((r) => h("div", { class: `bar-row ${current && r.retailer === current ? "on" : ""} ${current && r.retailer !== current ? "dim" : ""}` },
+      h("span", { class: "bar-label", title: r.retailer }, r.retailer),
+      h("div", { class: "bar-track" }, contributions(r).map(({ p, pts }) =>
+        h("span", { class: `c-${p.color}`, style: `width:${pts}%`, title: `${p.label}: ${Math.round(pts)} puntos` }))),
+      h("span", { class: "bar-val" }, Math.round(r.overall)))),
+    h("div", { class: "bar-axis", "aria-hidden": "true" }, h("span"), h("div", {}, [0, 25, 50, 75, 100].map((t) => h("span", {}, t))), h("span")));
+}
+
+/** Distance to 70 (where «Bien» starts): ▲ in green above it, ▼ in the status colour below it. */
+function target(v) {
+  if (!isVal(v)) return null;
+  const d = Math.round(v) - 70;
+  return h("span", { class: `delta b-${band(v)}`, title: "Diferencia con 70, donde empieza «Bien»" },
+    d >= 0 ? `▲ ${d} sobre 70` : `▼ ${-d} bajo 70`);
+}
+
+/**
+ * Scoreboard. With `main` (the scorecard views): a top row with the Índice TRI donut and small stats, and a chart
+ * of the Índice TRI by retailer (`bars` = retailerScores rows), then one card per block with its score, the distance
+ * to 70, a bar in the block colour and its indicators. Without `main`: only the block cards.
+ */
+export function scoreboard(s, { scope = "", extra = [], main = true, bars = null, current = "" } = {}) {
   const big = (v) => isVal(v) ? h("span", { class: "sb-num" }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
-  return h("section", { class: `scoreboard ${main ? "" : "no-main"}`, "aria-label": "Resumen del scorecard" },
-    main && h("div", { class: "sb-col sb-main c-overall", title: OVERALL.how },
-      h("div", { class: "sb-head" }, OVERALL.label, h("span", { class: "sb-scope" }, scope)),
-      h("div", { class: "sb-figure" }, big(s.overall), h("span", { class: "sb-of" }, "/100"), status(s.overall)),
-      composition(s),
-      h("p", { class: "sb-basis" }, `${s.basis ?? 0} de ${PILLARS.length} bloques con datos`),
-      extra.length > 0 && h("dl", { class: "sb-stats" }, extra.map(([label, value, cls]) =>
-        h("div", { class: cls || "" }, h("dt", {}, label), h("dd", {}, value))))),
-    PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
-      h("div", { class: "sb-head" }, dot(), p.label,
-        p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
-      h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100"), status(s[p.id])),
-      gauge(s[p.id]),
-      h("dl", { class: "sb-inds" }, indicatorsOf(p.id).map((k) => h("div", { title: INDICATORS[k].how },
-        h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
+  const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
+    h("div", { class: "sb-head" }, dot(), p.label,
+      p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
+    h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100")),
+    target(s[p.id]),
+    h("div", { class: "meter block" }, h("span", { style: `width:${isVal(s[p.id]) ? Math.round(s[p.id]) : 0}%` })),
+    h("dl", { class: "sb-inds" }, indicatorsOf(p.id).map((k) => h("div", { title: INDICATORS[k].how },
+      h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
+  if (!main) return h("section", { class: "scoreboard no-main", "aria-label": "Resumen del scorecard" }, blocks);
+  const chart = bars && retailerBars(bars, current);
+  return h("section", { class: "scoreboard", "aria-label": "Resumen del scorecard" },
+    h("div", { class: "sb-top" },
+      h("div", { class: "sb-card sb-index", title: OVERALL.how },
+        h("div", { class: "card-head" }, h("h2", {}, OVERALL.label), h("span", { class: "card-sub" }, scope)),
+        h("div", { class: "sb-index-body" }, donut(s), h("div", { class: "sb-index-side" },
+          h("div", { class: "sb-index-status" }, status(s.overall), target(s.overall)),
+          donutKey(s),
+          h("p", { class: "sb-basis" }, `${s.basis ?? 0} de ${PILLARS.length} bloques con datos`))),
+        extra.length > 0 && h("dl", { class: "sb-stats" }, extra.map(([label, value, cls]) =>
+          h("div", { class: cls || "" }, h("dt", {}, label), h("dd", {}, value))))),
+      chart && h("div", { class: "sb-card sb-chart" },
+        h("div", { class: "card-head" }, h("h2", {}, "Índice TRI por tienda"),
+          h("span", { class: "card-sub" }, "Cada color es lo que aporta un bloque")),
+        chart)),
+    blocks);
 }
 
 /** Legend explaining each block, its indicators and whether it has data. */

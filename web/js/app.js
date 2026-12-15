@@ -7,7 +7,7 @@ import { scoreboard } from "./core/scorecard.js";
 import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
 import { moduleById, DEFAULT_MODULE, NAV } from "./modules/registry.js";
-import { summaryScores } from "./data/scoring.js";
+import { summaryScores, retailerScores } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
 import { getLang, setLang, watch } from "./core/i18n.js";
@@ -86,7 +86,8 @@ function summary(cat, params) {
   const s = summaryScores(products, cat.retailers, params.retailer);
   const without = products.flatMap((p) => p.variants).filter((v) => !v.listings.length).length;
   const scope = [params.retailer || "Todas las tiendas", params.brand, params.category || params.section].filter(Boolean).join(" · ");
-  return scoreboard(s, { scope, extra: [
+  const bars = retailerScores(products, cat.retailers);
+  return scoreboard(s, { scope, bars, current: params.retailer, extra: [
     ["Productos", num(products.length)], ["Tiendas", num(retailers.length)],
     ["Variantes sin enlaces", num(without), without ? "alert" : ""],
   ] });
