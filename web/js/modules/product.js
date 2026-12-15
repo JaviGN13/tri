@@ -5,7 +5,7 @@ import { h, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
 import { productTitle, chip, emptyState, variantLinks, gapHints } from "../core/ui.js";
-import { scoreboard, scoreHead, scoreCells, viewToggle, gauge, stars } from "../core/scorecard.js";
+import { scoreboard, scoreHead, scoreCells, viewToggle, gauge, stars, band } from "../core/scorecard.js";
 import { productScore, retailerApplies, referencePrice, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
 import { OBS_STATUS, statusOf, reasonOf } from "../data/coverage.js";
@@ -34,7 +34,7 @@ function factSheet(p, s) {
     h("p", { class: "facts-name" }, p.name || h("span", { class: "muted" }, "Sin nombre en la web oficial")),
     h("div", { class: "facts-score", title: "Índice TRI: media de los bloques con datos" },
       h("span", { class: "muted small" }, "Índice TRI"),
-      h("div", { class: "facts-num heat-text", style: s.overall == null ? null : `--v:${Math.round(s.overall)}` },
+      h("div", { class: `facts-num heat-text ${s.overall == null ? "" : `b-${band(s.overall)}`}` },
         s.overall == null ? "—" : Math.round(s.overall), h("span", { class: "sb-of" }, "de 100")),
       gauge(s.overall),
       h("span", { class: "muted small" }, `${s.basis} de 4 bloques con datos`)),
@@ -117,7 +117,7 @@ function offers(p) {
           o.regular_price != null && h("div", {}, h("s", { class: "muted small" }, eur.format(o.regular_price)))),
         h("td", { class: "small" }, ref ? [eur.format(ref.value), h("div", { class: "muted" }, ref.basis)] : h("span", { class: "muted" }, "sin referencia")),
         h("td", { class: "num ind" }, idx == null ? "—"
-          : h("span", { class: `ind-val ${idx <= 100 ? "high" : idx <= 110 ? "mid" : "low"}`, title: ps != null ? `Nota de precio ${Math.round(ps)}` : "" }, Math.round(idx))),
+          : h("span", { class: `ind-val tint b-${idx <= 100 ? "good" : idx <= 110 ? "mid" : "bad"}`, title: ps != null ? `Nota de precio ${Math.round(ps)}` : "" }, Math.round(idx))),
         h("td", {}, av ? chip(av[0], `status ${av[1]}`) : "—"),
         h("td", {}, buyboxCell(l)),
         h("td", { class: "nowrap" }, o.review_count == null ? "—" : o.review_count === 0 ? h("span", { class: "muted small" }, "Sin opiniones")
