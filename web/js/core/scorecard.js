@@ -6,11 +6,9 @@
 import { h } from "./dom.js";
 import { num } from "./format.js";
 import { chip } from "./ui.js";
-import { icon } from "./icons.js";
 
-/** Icon of each block (shown in a tile of the block colour). */
-const BLOCK_ICON = { presence: "links", price: "promos", trust: "star", content: "shelf", overall: "scorecard" };
-const tile = (id, size = 16) => h("span", { class: "tile" }, icon(BLOCK_ICON[id], size));
+/** Small dot in the block colour: the only place a block shows its own colour besides the composition bar. */
+const dot = () => h("span", { class: "bdot", "aria-hidden": "true" });
 import { PILLARS, INDICATORS, indicatorsOf } from "../data/scoring.js";
 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -30,11 +28,11 @@ export function stars(rating) {
 /** Status band of a 0-100 value: good (70+), mid (40-69), bad (below 40). Same thresholds everywhere. */
 export const band = (v) => (v >= 70 ? "good" : v >= 40 ? "mid" : "bad");
 
-/** A 0-100 score as a coloured cell in its status band. */
+/** A 0-100 score as a small pill in its status colour (good / so-so / poor). */
 export function scoreCell(value, how = "", cls = "") {
   if (!isVal(value)) return h("td", { class: `score empty ${cls}`, title: how || "Sin datos todavía" }, "—");
   const v = Math.round(value);
-  return h("td", { class: `score heat b-${band(v)} ${cls}`, title: how }, v);
+  return h("td", { class: `score ${cls}`, title: how }, h("span", { class: `pill b-${band(v)}` }, v));
 }
 
 /** How good an indicator value is, 0-100, to colour it on the same red-to-green scale. null = not colourable. */
@@ -126,9 +124,9 @@ export function scoreHead(lead, params, set) {
   lead.forEach((th) => th.setAttribute("rowspan", "2"));
   const top = h("tr", { class: "grp-row" }, lead,
     PILLARS.map((p) => h("th", { class: `grp c-${p.color}`, colspan: d ? 1 + indicatorsOf(p.id).length : 1, title: p.how },
-      tile(p.id, 13), h("span", { class: "grp-name" }, p.label),
+      dot(), h("span", { class: "grp-name" }, p.label),
       p.status !== "live" && h("span", { class: "grp-note" }, "datos parciales"))),
-    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how }, tile("overall", 13), h("span", { class: "grp-name" }, OVERALL.label)));
+    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how }, dot(), h("span", { class: "grp-name" }, OVERALL.label)));
   const sub = h("tr", { class: "sub-row" },
     PILLARS.map((p) => [
       (() => { const th = sortHeader("Nota", p.id, params, set, `score-h c-${p.color} first`); th.title = p.how; return th; })(),
@@ -171,31 +169,50 @@ export function overallCell(row) {
   return td;
 }
 
-/** Índice TRI as a ten-segment gauge; lit segments take the status colour of the value. */
+/** A 0-100 value as a thin bar in its status colour. */
 export function gauge(value) {
   const v = isVal(value) ? Math.round(value) : null;
-  return h("div", { class: `gauge ${v === null ? "" : `b-${band(v)}`}`, role: "img", "aria-label": v === null ? "Sin datos" : `${v} de 100` },
-    Array.from({ length: 10 }, (_, i) => h("span", { class: v !== null && v >= (i + 1) * 10 - 5 ? "on" : "" })));
+  return h("div", { class: `meter ${v === null ? "" : `b-${band(v)}`}`, role: "img", "aria-label": v === null ? "Sin datos" : `${v} de 100` },
+    h("span", { style: `width:${v ?? 0}%` }));
+}
+
+const STATUS_TEXT = { good: "Bien", mid: "Mejorable", bad: "Crítico" };
+export const status = (v) => isVal(v) && h("span", { class: `status b-${band(v)}` }, STATUS_TEXT[band(v)]);
+
+/**
+ * How much each block adds to the Índice TRI (equal weights over the blocks with data), as one bar split
+ * in the block colours. Widths are points out of 100, so the bar ends where the index does.
+ */
+function composition(s) {
+  const live = PILLARS.filter((p) => isVal(s[p.id]));
+  if (!live.length) return null;
+  return h("div", { class: "comp" },
+    h("div", { class: "comp-bar", role: "img", "aria-label": "Aporte de cada bloque al Índice TRI" },
+      live.map((p) => h("span", { class: `c-${p.color}`, style: `width:${s[p.id] / live.length}%`,
+        title: `${p.label}: ${Math.round(s[p.id] / live.length)} puntos` }))),
+    h("ul", { class: "comp-key" }, PILLARS.map((p) => h("li", { class: `c-${p.color} ${isVal(s[p.id]) ? "" : "off"}` },
+      dot(), p.label, h("strong", {}, isVal(s[p.id]) ? Math.round(s[p.id] / live.length) : "—")))));
 }
 
 /**
- * Scoreboard: one panel split in columns. First the Índice TRI (number, gauge, scope and small stats),
- * then one column per block with its score and indicators. `main: false` leaves out the first column.
+ * Scoreboard: the Índice TRI first (number, status, composition by block, scope and small stats), then one
+ * card per block with its score, a bar and its indicators. `main: false` leaves out the first card.
  */
 export function scoreboard(s, { scope = "", extra = [], main = true } = {}) {
-  const big = (v) => isVal(v) ? h("span", { class: `sb-num heat-text b-${band(v)}` }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
+  const big = (v) => isVal(v) ? h("span", { class: "sb-num" }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
   return h("section", { class: `scoreboard ${main ? "" : "no-main"}`, "aria-label": "Resumen del scorecard" },
     main && h("div", { class: "sb-col sb-main c-overall", title: OVERALL.how },
-      h("div", { class: "sb-head" }, tile("overall"), OVERALL.label),
-      h("div", { class: "sb-figure" }, big(s.overall), h("span", { class: "sb-of" }, "de 100")),
-      gauge(s.overall),
-      h("div", { class: "sb-scope" }, scope, h("span", { class: "muted" }, ` · ${s.basis ?? 0} de ${PILLARS.length} bloques con datos`)),
+      h("div", { class: "sb-head" }, OVERALL.label, h("span", { class: "sb-scope" }, scope)),
+      h("div", { class: "sb-figure" }, big(s.overall), h("span", { class: "sb-of" }, "/100"), status(s.overall)),
+      composition(s),
+      h("p", { class: "sb-basis" }, `${s.basis ?? 0} de ${PILLARS.length} bloques con datos`),
       extra.length > 0 && h("dl", { class: "sb-stats" }, extra.map(([label, value, cls]) =>
         h("div", { class: cls || "" }, h("dt", {}, label), h("dd", {}, value))))),
     PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
-      h("div", { class: "sb-head" }, tile(p.id), p.label,
+      h("div", { class: "sb-head" }, dot(), p.label,
         p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
-      h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "de 100")),
+      h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100"), status(s[p.id])),
+      gauge(s[p.id]),
       h("dl", { class: "sb-inds" }, indicatorsOf(p.id).map((k) => h("div", { title: INDICATORS[k].how },
         h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
 }

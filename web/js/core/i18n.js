@@ -70,7 +70,7 @@ const EXACT = {
   // Scorecard
   "Presencia": "Presence", "Precio": "Price", "Reputación": "Reputation", "Ficha y conversión": "Page & conversion", "Ficha": "Page",
   "Índice TRI": "TRI Index", "Nota": "Score", "parcial": "partial", "datos parciales": "partial data", "pendiente": "pending",
-  "de 100": "of 100", "Productos aplicables": "Applicable products", "Con ficha": "With page", "Con ficha de producto": "With product page",
+  "de 100": "of 100", "Bien": "Good", "Mejorable": "Fair", "Crítico": "Poor", "Aporte de cada bloque al Índice TRI": "What each block adds to the TRI Index", "Productos aplicables": "Applicable products", "Con ficha": "With page", "Con ficha de producto": "With product page",
   "Con algún enlace": "With any link", "Todas las tiendas": "All retailers", "Sin datos todavía": "No data yet",
   "Sin bloques con datos": "No blocks with data", "Solo hay datos en algunas tiendas": "Data only at some retailers",
   "Cómo se puntúa cada bloque": "How each block is scored", "Con datos": "With data", "Datos parciales": "Partial data",

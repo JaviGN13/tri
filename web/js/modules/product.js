@@ -5,7 +5,7 @@ import { h, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
 import { productTitle, chip, emptyState, variantLinks, gapHints } from "../core/ui.js";
-import { scoreboard, scoreHead, scoreCells, viewToggle, gauge, stars, band } from "../core/scorecard.js";
+import { scoreboard, scoreHead, scoreCells, viewToggle, gauge, stars, status } from "../core/scorecard.js";
 import { productScore, retailerApplies, referencePrice, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
 import { OBS_STATUS, statusOf, reasonOf } from "../data/coverage.js";
@@ -34,8 +34,8 @@ function factSheet(p, s) {
     h("p", { class: "facts-name" }, p.name || h("span", { class: "muted" }, "Sin nombre en la web oficial")),
     h("div", { class: "facts-score", title: "Índice TRI: media de los bloques con datos" },
       h("span", { class: "muted small" }, "Índice TRI"),
-      h("div", { class: `facts-num heat-text ${s.overall == null ? "" : `b-${band(s.overall)}`}` },
-        s.overall == null ? "—" : Math.round(s.overall), h("span", { class: "sb-of" }, "de 100")),
+      h("div", { class: "facts-figure" }, h("span", { class: "facts-num" }, s.overall == null ? "—" : Math.round(s.overall)),
+        h("span", { class: "sb-of" }, "/100"), status(s.overall)),
       gauge(s.overall),
       h("span", { class: "muted small" }, `${s.basis} de 4 bloques con datos`)),
     h("dl", { class: "facts-list" },
