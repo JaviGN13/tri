@@ -1,5 +1,5 @@
 // Scorecard UI: four blocks (Presencia, Precio, Reputación, Ficha y conversión) plus the Índice TRI.
-// Scores are shown as a heat map (red → amber → green) so a table reads at a glance; tables have a grouped
+// Scores are shown in three status colours (good / so-so / poor, J's palette) so a table reads at a glance; tables have a grouped
 // header (block → its score and indicators); the scoreboard sums up the current filter. Values come from
 // data/scoring.js; nothing here computes a score.
 
@@ -22,11 +22,14 @@ export function stars(rating) {
     h("span", { class: "stars-fill", style: `width:${(r / 5) * 100}%` }));
 }
 
-/** A 0-100 score as a heat-map cell: the colour runs from red (0) through amber to green (100). */
+/** Status band of a 0-100 value: good (70+), mid (40-69), bad (below 40). Same thresholds everywhere. */
+export const band = (v) => (v >= 70 ? "good" : v >= 40 ? "mid" : "bad");
+
+/** A 0-100 score as a coloured cell in its status band. */
 export function scoreCell(value, how = "", cls = "") {
   if (!isVal(value)) return h("td", { class: `score empty ${cls}`, title: how || "Sin datos todavía" }, "—");
   const v = Math.round(value);
-  return h("td", { class: `score heat ${cls}`, style: `--v:${v}`, title: how }, v);
+  return h("td", { class: `score heat b-${band(v)} ${cls}`, title: how }, v);
 }
 
 /** How good an indicator value is, 0-100, to colour it on the same red-to-green scale. null = not colourable. */
@@ -55,7 +58,7 @@ export function indicatorValue(id, m) {
   const v = m?.[id];
   if (!isVal(v)) return h("span", { class: `ind-val ${INDICATORS[id].pending ? "pending" : "none"}` }, indicatorText(id, v));
   const g = goodness(id, v);
-  const attrs = { class: `ind-val ${g === null ? "plain" : "tint"}`, style: g === null ? null : `--v:${Math.round(g)}` };
+  const attrs = { class: `ind-val ${g === null ? "plain" : `tint b-${band(g)}`}` };
   if (id === "rating") return h("span", attrs, stars(v), " ", dec1.format(v));
   return h("span", attrs, indicatorText(id, v));
 }
@@ -163,10 +166,10 @@ export function overallCell(row) {
   return td;
 }
 
-/** Índice TRI as a ten-segment gauge; lit segments take the heat colour of the value. */
+/** Índice TRI as a ten-segment gauge; lit segments take the status colour of the value. */
 export function gauge(value) {
   const v = isVal(value) ? Math.round(value) : null;
-  return h("div", { class: "gauge", style: v === null ? null : `--v:${v}`, role: "img", "aria-label": v === null ? "Sin datos" : `${v} de 100` },
+  return h("div", { class: `gauge ${v === null ? "" : `b-${band(v)}`}`, role: "img", "aria-label": v === null ? "Sin datos" : `${v} de 100` },
     Array.from({ length: 10 }, (_, i) => h("span", { class: v !== null && v >= (i + 1) * 10 - 5 ? "on" : "" })));
 }
 
@@ -175,7 +178,7 @@ export function gauge(value) {
  * then one column per block with its score and indicators. `main: false` leaves out the first column.
  */
 export function scoreboard(s, { scope = "", extra = [], main = true } = {}) {
-  const big = (v) => isVal(v) ? h("span", { class: "sb-num heat-text", style: `--v:${Math.round(v)}` }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
+  const big = (v) => isVal(v) ? h("span", { class: `sb-num heat-text b-${band(v)}` }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
   return h("section", { class: `scoreboard ${main ? "" : "no-main"}`, "aria-label": "Resumen del scorecard" },
     main && h("div", { class: "sb-col sb-main", title: OVERALL.how },
       h("div", { class: "sb-head" }, OVERALL.label),
