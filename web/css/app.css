@@ -387,6 +387,16 @@ td.score { white-space: nowrap; }
 td.score.high .score-num { color: var(--teal); } td.score.high .score-bar > span { background: var(--teal); }
 td.score.mid .score-num { color: var(--blue-text); } td.score.mid .score-bar > span { background: var(--blue); }
 td.score.low .score-num { color: var(--warn); } td.score.low .score-bar > span { background: var(--warn); }
+.table th.score-h.trust, .table td.score.trust { width: 132px; min-width: 124px; }
+td.score.trust .score-num { min-width: 0; }
+.sum-stars .stars { font-size: 14px; margin-right: 4px; vertical-align: -1px; }
+.score-of { font-size: 11px; color: var(--muted); margin-left: 1px; font-variant-numeric: tabular-nums; }
+.score-stars { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; color: var(--muted); }
+.stars { position: relative; display: inline-block; font-size: 13px; line-height: 1; letter-spacing: 1px; color: var(--border); }
+.stars::before { content: "★★★★★"; }
+.stars-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; white-space: nowrap; color: #ffa41c; }
+.stars-fill::before { content: "★★★★★"; }
+.stars-text { font-variant-numeric: tabular-nums; }
 .score-pending { color: var(--border); font-weight: 600; }
 .th-note { display: block; font-size: 9.5px; letter-spacing: .04em; text-transform: none; color: var(--muted); font-weight: 400; opacity: .8; }
 .score-basis { display: block; font-size: 10.5px; color: var(--muted); margin-top: 2px; }

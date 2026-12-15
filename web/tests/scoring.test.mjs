@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildCatalogue } from "../js/data/model.js";
-import { productScore, retailerScores, priceScore, trustScore, contentScore, referencePrice, titleHasModel } from "../js/data/scoring.js";
+import { productScore, retailerScores, reviewStats, priceScore, trustScore, contentScore, referencePrice, titleHasModel } from "../js/data/scoring.js";
 import { coverageByRetailer, hasData, reasonOf } from "../js/data/coverage.js";
 
 const variant = (o) => ({ brand: "Tapo", section: "Smart Home", category: "Cámaras", pack_size: 1, wtb_status: "has_links",
@@ -87,4 +87,22 @@ test("coverage: data per pillar and why it is missing", () => {
   const noObs = buildCatalogue({ variants: [variant({ variant_id: 1 })], listings: [listing(9, "Carrefour")] }).listings[0];
   assert.equal(hasData(noObs, "price"), false);
   assert.match(reasonOf(noObs), /no visitada/i);
+});
+
+test("trust stars: rating weighted by reviews, total reviews, a page counted once, null without reviews", () => {
+  const l = (id, url, rating, review_count) => ({ listing_id: id, obs: { page_url: url, rating, review_count } });
+  const s = reviewStats([l(1, "a", 5, 10), l(2, "b", 4, 30), l(3, "a", 5, 10), l(4, "c", null, 0)]);
+  assert.equal(s.count, 40);
+  assert.ok(Math.abs(s.rating - 4.25) < 1e-9);
+  assert.deepEqual(reviewStats([l(1, "a", null, 0)]), { rating: null, count: 0 });
+  assert.equal(reviewStats([{ listing_id: 1, obs: null }]), null);
+
+  const cat = catalogue(OBS);
+  const p = cat.products[0];
+  const tapo = productScore(p, cat.retailers, "Tienda Oficial Tapo").reviews;
+  assert.deepEqual(tapo, { rating: 4.67, count: 12 });
+  const fnac = productScore(p, cat.retailers, "FNAC").reviews;
+  assert.equal(fnac, null, "blocked page: no stars, not zero");
+  const rows = retailerScores(cat.products, cat.retailers);
+  assert.deepEqual(rows.find((r) => r.retailer === "Alcampo").reviews, { rating: null, count: 0 });
 });

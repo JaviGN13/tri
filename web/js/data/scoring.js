@@ -24,7 +24,8 @@ export const PILLARS = [
   {
     id: "trust", label: "Trust & Social Proof", short: "Trust", status: "partial",
     how: "Provisional. 60 % valoración media (3★ o menos = 0, 5★ = 100) y 40 % número de opiniones " +
-      "(escala logarítmica, 100 opiniones o más = 100). Ficha sin opiniones = 0. Si la tienda no muestra opiniones: sin datos.",
+      "(escala logarítmica, 100 opiniones o más = 100). Ficha sin opiniones = 0. Si la tienda no muestra opiniones: sin datos. " +
+      "Debajo de la nota: estrellas y valoración media de las fichas (ponderada por nº de opiniones) y total de opiniones.",
   },
   {
     id: "content", label: "Content & Conversion", short: "Content", status: "partial",
@@ -108,6 +109,26 @@ export function trustScore(listing) {
   return 100 * (TRUST_RULES.ratingWeight * r + TRUST_RULES.volumeWeight * vol);
 }
 
+/**
+ * Star rating shown next to the Trust score, like Amazon or MediaMarkt: average rating (weighted by number of
+ * reviews) and total reviews over the given listings. A page linked from several variants counts once.
+ * null when no listing shows reviews.
+ */
+export function reviewStats(listings) {
+  const pages = new Map();
+  for (const l of listings) {
+    const o = l.obs;
+    if (o && isNum(o.review_count)) pages.set(o.page_url || l.clean_url || l.listing_id, o);
+  }
+  if (!pages.size) return null;
+  let count = 0, rated = 0, sum = 0;
+  for (const o of pages.values()) {
+    count += o.review_count;
+    if (o.review_count > 0 && isNum(o.rating)) { rated += o.review_count; sum += o.rating * o.review_count; }
+  }
+  return { rating: rated ? sum / rated : null, count };
+}
+
 // ---------------------------------------------------------------- Content
 
 /** Last token of the model (C230, BE65, AX55…) appears in the retailer's title. */
@@ -163,12 +184,18 @@ function cellsFor(product, retailer) {
   };
 }
 
+/** Listings of a product at the retailers that apply to it (or only at `retailer`). */
+function scopeListings(product, retailers, retailer = "") {
+  return (retailer ? [retailer] : retailers).filter((r) => retailerApplies(r, product)).flatMap((r) => listingsAt(product, r));
+}
+
 /** Scores of one product, optionally restricted to one retailer. */
 export function productScore(product, retailers, retailer = "") {
   const rs = (retailer ? [retailer] : retailers).filter((r) => retailerApplies(r, product));
   if (!rs.length) return card({});
   const cells = rs.map((r) => cellsFor(product, r));
-  return card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))])));
+  return { ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))]))),
+    reviews: reviewStats(rs.flatMap((r) => listingsAt(product, r))) };
 }
 
 /** One row per retailer, over the given products. `withData` counts products with a value per pillar. */
@@ -183,6 +210,7 @@ export function retailerScores(products, retailers) {
       listed: values.filter((v) => v > 0).length,
       direct: values.filter((v) => v >= PRESENCE_POINTS.unofficialProduct).length,
       withData: Object.fromEntries(DATA_PILLARS.map((k) => [k, cells.filter((c) => c[k] !== null).length])),
+      reviews: reviewStats(ps.flatMap((p) => listingsAt(p, r))),
       ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))]))),
     };
   });
@@ -199,11 +227,13 @@ export function categoryScores(products, retailers, retailer = "") {
   return [...groups.values()].map((g) => {
     const per = g.products.map((p) => productScore(p, retailers, retailer));
     return { ...g, count: g.products.length,
-      ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))]))) };
+      ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))]))),
+      reviews: reviewStats(g.products.flatMap((p) => scopeListings(p, retailers, retailer))) };
   });
 }
 
 export function summaryScores(products, retailers) {
   const per = products.map((p) => productScore(p, retailers));
-  return card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))])));
+  return { ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))]))),
+    reviews: reviewStats(products.flatMap((p) => scopeListings(p, retailers))) };
 }
