@@ -25,7 +25,7 @@ export const plannedModules = [
     ["Amazon Product Advertising API", "Fichas de las tiendas, respetando sus políticas de acceso", "Importación manual"]),
   planned("promos", "Promociones", "promos", "Descuentos y campañas activas.",
     ["Descuentos activos y su duración", "Campañas por tienda", "Precios promocionales incoherentes entre tiendas"],
-    ["Histórico de precios (pilar Price)", "Calendario de campañas (manual)"]),
+    ["Histórico de precios (bloque Precio)", "Calendario de campañas (manual)"]),
   planned("analytics", "Analytics", "analytics", "Ventas y rendimiento de marketing.",
     ["Sell-out y sell-in por tienda", "Resultados de campañas, KPI y ROI"],
     ["Importación de informes Excel / CSV", "APIs de plataformas cuando haya acceso"]),

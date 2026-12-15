@@ -8,7 +8,7 @@ import { filterProducts } from "../data/model.js";
 import { coverageByRetailer, hasData, reasonOf, statusOf, OBS_STATUS, DATA_PILLAR_IDS } from "../data/coverage.js";
 import { pageHeader, productFilters, emptyState, chip, kpi } from "../core/ui.js";
 
-const PILLAR_LABEL = { price: "Price", trust: "Trust", content: "Content" };
+const PILLAR_LABEL = { price: "Precio", trust: "Reputación", content: "Ficha" };
 
 function ratioCell(n, total) {
   const tone = !total || !n ? "low" : n / total >= 0.7 ? "high" : "mid";
@@ -42,7 +42,7 @@ export default {
   id: "coverage",
   title: "Cobertura de datos",
   status: "ready",
-  description: "Qué datos faltan para Price, Trust y Content, por tienda, y por qué.",
+  description: "Qué datos faltan para Precio, Reputación y Ficha, por tienda, y por qué.",
   render({ cat, params, set }) {
     const products = filterProducts(cat.products, params);
     const ids = new Set(products.map((p) => p.id));
@@ -55,7 +55,7 @@ export default {
 
     return [
       pageHeader("Cobertura de datos",
-        "Fichas de tienda (enlaces de Dónde comprar) con datos para cada pilar. Presence se calcula con los enlaces y " +
+        "Fichas de tienda (enlaces de Dónde comprar) con datos para cada pilar. Presencia se calcula con los enlaces y " +
         "siempre tiene dato. Sin datos no es una puntuación baja: el pilar queda sin calcular en esa tienda.",
         h("button", { class: "btn", onclick: () => downloadCsv("TRI_cobertura_datos.csv", GAP_CSV, listings) }, "Exportar CSV")),
       productFilters(cat, params, set),

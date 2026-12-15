@@ -3,11 +3,11 @@
 import { h, clear } from "./core/dom.js";
 import { dateTime, num } from "./core/format.js";
 import { parseHash, buildHash, setParams } from "./core/router.js";
-import { closeDrawer, stars } from "./core/ui.js";
+import { blockCards } from "./core/scorecard.js";
 import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
 import { modules, moduleById, DEFAULT_MODULE, RAIL } from "./modules/registry.js";
-import { PILLARS, productScore, reviewStats, retailerApplies } from "./data/scoring.js";
+import { summaryScores } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
 
@@ -26,7 +26,6 @@ function fatal(err) {
 }
 
 const LOGO = () => h("img", { class: "brand-logo", src: "img/tplink-logo-dark.png", alt: "TP-Link", width: 640, height: 241 });
-const fmtScore = (v) => (v === null || v === undefined ? "—" : Math.round(v));
 
 /** Narrow left rail: one icon per section, name on hover. */
 function rail(auth, cat) {
@@ -54,47 +53,32 @@ function shell(auth, cat) {
   return main;
 }
 
-/** Small summary on top of the scorecard: follows the current filters and retailer. */
+/** Block cards on top of the scorecard: follow the current filters and retailer. */
 function summary(cat, params) {
   const products = filterProducts(cat.products, { ...params, retailer: "" });
   const retailers = params.retailer ? [params.retailer] : cat.retailers;
-  const per = products.map((p) => productScore(p, cat.retailers, params.retailer));
-  const avg = (k) => { const v = per.map((x) => x[k]).filter((x) => x !== null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const scores = Object.fromEntries([...PILLARS.map((p) => [p.id, avg(p.id)]), ["overall", avg("overall")]]);
-  const basis = per[0]?.basis ?? 0;
-  const reviews = reviewStats(products.flatMap((p) => p.variants.flatMap((v) => v.listings)
-    .filter((l) => retailerApplies(l.retailer, p) && (!params.retailer || l.retailer === params.retailer))));
+  const s = summaryScores(products, cat.retailers, params.retailer);
   const without = products.flatMap((p) => p.variants).filter((v) => !v.listings.length).length;
   const scope = [params.retailer || "Todas las tiendas", params.brand, params.category || params.section].filter(Boolean).join(" · ");
-  return h("section", { class: "summary", "aria-label": "Resumen" },
-    h("div", { class: "sum-main" },
-      h("div", { class: "sum-label" }, "Overall Score"),
-      h("div", { class: "sum-value" }, fmtScore(scores.overall), h("span", { class: "sum-of" }, "/100")),
-      h("div", { class: "sum-hint" }, `${scope} · ${basis} de ${PILLARS.length} pilares`)),
-    PILLARS.map((p) => h("div", { class: `sum-item ${p.status}`, title: p.how },
-      h("div", { class: "sum-label" }, p.label),
-      h("div", { class: "sum-num" }, fmtScore(scores[p.id]),
-        p.id === "trust" && scores.trust !== null && h("span", { class: "sum-of" }, "/100")),
-      p.id === "trust" && reviews?.count > 0 && reviews.rating !== null
-        ? h("div", { class: "sum-hint sum-stars" }, stars(reviews.rating),
-          ` ${reviews.rating.toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} · ${num(reviews.count)} opiniones`)
-        : h("div", { class: "sum-hint" }, p.status === "live" ? "con datos" : p.status === "partial" ? "datos parciales" : "pendiente"))),
-    h("div", { class: "sum-item" }, h("div", { class: "sum-label" }, "Productos"), h("div", { class: "sum-num plain" }, num(products.length)),
-      h("div", { class: "sum-hint" }, `${num(retailers.length)} tiendas`)),
-    h("div", { class: "sum-item" }, h("div", { class: "sum-label" }, "Sin enlaces"), h("div", { class: `sum-num ${without ? "alert" : "plain"}` }, num(without)),
-      h("div", { class: "sum-hint" }, "variantes")));
+  return blockCards(s, { scope, extra: [
+    ["productos", num(products.length)], ["tiendas", num(retailers.length)],
+    ["variantes sin enlaces", num(without), without ? "alert" : ""],
+  ] });
 }
+
+const TAB_ICONS = { retailers: "store", products: "box", categories: "grid" };
 
 function tabs(mod, params) {
   const keep = { ...params, page: "", sort: "" };
   return h("nav", { class: "tabs", "aria-label": "Ver por" },
     modules.filter((m) => m.group === "scorecard").map((m) => h("a", {
       href: buildHash(m.id, keep), class: `tab ${m.id === mod.id ? "on" : ""}`, "aria-current": m.id === mod.id ? "page" : null,
-    }, m.tab)));
+    }, icon(TAB_ICONS[m.id] || "scorecard", 16), m.tab)));
 }
 
+let previousHash = "";   // last in-app address, so the product page can go back to the exact list and filters
+
 function render(main, cat, focus) {
-  closeDrawer();
   const { route, params } = parseHash();
   const mod = moduleById(route) || moduleById(DEFAULT_MODULE);
   const railItem = RAIL.find((r) => r.match(mod));
@@ -105,7 +89,8 @@ function render(main, cat, focus) {
     render(main, cat, opts.keepFocus);
   };
   const head = mod.group === "scorecard" ? [summary(cat, params), tabs(mod, params)] : [];
-  clear(main).append(...[head, mod.render({ cat, params, set })].flat(Infinity).filter(Boolean));
+  const back = mod.group === "page" && previousHash && !previousHash.startsWith("#/product?") ? previousHash : "";
+  clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
   if (focus) {
     const el = main.querySelector(`[data-focus-key="${focus}"]`);
     if (el) { el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); }
@@ -124,7 +109,11 @@ async function boot() {
     const cat = await loadCatalogue(auth);
     const main = shell(auth, cat);
     if (!location.hash.startsWith("#/")) history.replaceState(null, "", "#/");
-    window.addEventListener("hashchange", () => { render(main, cat); main.scrollTo?.(0, 0); });
+    window.addEventListener("hashchange", (e) => {
+      previousHash = new URL(e.oldURL).hash;
+      render(main, cat);
+      window.scrollTo(0, 0);
+    });
     render(main, cat);
   } catch (err) {
     fatal(err);
