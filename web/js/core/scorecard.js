@@ -6,9 +6,14 @@
 import { h } from "./dom.js";
 import { num } from "./format.js";
 import { chip } from "./ui.js";
+import { icon } from "./icons.js";
 
 /** Small dot in the block colour, by the block name in tables, cards and chart legends. */
 const dot = () => h("span", { class: "bdot", "aria-hidden": "true" });
+
+/** Icon of each block, in a round badge tinted with the block colour. */
+const BLOCK_ICON = { presence: "links", price: "promos", trust: "star", content: "shelf", overall: "scorecard" };
+export const badge = (name, size = 16) => h("span", { class: "badge", "aria-hidden": "true" }, icon(name, size));
 import { PILLARS, INDICATORS, indicatorsOf } from "../data/scoring.js";
 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -244,10 +249,10 @@ function target(v) {
  * of the Índice TRI by retailer (`bars` = retailerScores rows), then one card per block with its score, the distance
  * to 70, a bar in the block colour and its indicators. Without `main`: only the block cards.
  */
-export function scoreboard(s, { scope = "", extra = [], main = true, bars = null, current = "" } = {}) {
+export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, bars = null, current = "" } = {}) {
   const big = (v) => isVal(v) ? h("span", { class: "sb-num" }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
   const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
-    h("div", { class: "sb-head" }, dot(), p.label,
+    h("div", { class: "sb-head" }, badge(BLOCK_ICON[p.id]), p.label,
       p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
     h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100")),
     target(s[p.id]),
@@ -257,9 +262,14 @@ export function scoreboard(s, { scope = "", extra = [], main = true, bars = null
   if (!main) return h("section", { class: "scoreboard no-main", "aria-label": "Resumen del scorecard" }, blocks);
   const chart = bars && retailerBars(bars, current);
   return h("section", { class: "scoreboard", "aria-label": "Resumen del scorecard" },
+    kpis.length > 0 && h("div", { class: "sb-kpis" }, kpis.map((k, i) =>
+      h("div", { class: `kpi-card t-${(i % 5) + 1} ${k.alert ? "alert" : ""}` },
+        badge(k.icon, 18),
+        h("div", { class: "kpi-card-body" }, h("span", { class: "kpi-card-label" }, k.label),
+          h("strong", { class: "kpi-card-value" }, k.value), k.hint && h("span", { class: "kpi-card-hint" }, k.hint))))),
     h("div", { class: "sb-top" },
-      h("div", { class: "sb-card sb-index", title: OVERALL.how },
-        h("div", { class: "card-head" }, h("h2", {}, OVERALL.label), h("span", { class: "card-sub" }, scope)),
+      h("div", { class: "sb-card sb-index c-overall", title: OVERALL.how },
+        h("div", { class: "card-head" }, h("h2", {}, badge("scorecard"), OVERALL.label), h("span", { class: "card-sub" }, scope)),
         h("div", { class: "sb-index-body" }, donut(s), h("div", { class: "sb-index-side" },
           h("div", { class: "sb-index-status" }, status(s.overall), target(s.overall)),
           donutKey(s),
@@ -267,7 +277,7 @@ export function scoreboard(s, { scope = "", extra = [], main = true, bars = null
         extra.length > 0 && h("dl", { class: "sb-stats" }, extra.map(([label, value, cls]) =>
           h("div", { class: cls || "" }, h("dt", {}, label), h("dd", {}, value))))),
       chart && h("div", { class: "sb-card sb-chart" },
-        h("div", { class: "card-head" }, h("h2", {}, "Índice TRI por tienda"),
+        h("div", { class: "card-head" }, h("h2", {}, badge("store"), "Índice TRI por tienda"),
           h("span", { class: "card-sub" }, "Cada color es lo que aporta un bloque")),
         chart)),
     blocks);

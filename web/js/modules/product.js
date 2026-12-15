@@ -5,7 +5,7 @@ import { h, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
 import { productTitle, chip, emptyState, variantLinks, gapHints } from "../core/ui.js";
-import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status } from "../core/scorecard.js";
+import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status, badge } from "../core/scorecard.js";
 import { productScore, retailerApplies, referencePrice, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
 import { OBS_STATUS, statusOf, reasonOf } from "../data/coverage.js";
@@ -14,9 +14,12 @@ const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const AVAIL = { in_stock: ["En stock", "ok"], out_of_stock: ["Agotado", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
 
+const SECTION_LOOK = { resumen: ["scorecard", 1], tiendas: ["store", 2], fichas: ["promos", 3], enlaces: ["links", 4] };
+
 function section(id, title, subtitle, ...body) {
-  return h("section", { class: "panel", id: `sec-${id}` },
-    h("header", { class: "panel-head" }, h("h2", {}, title), subtitle && h("p", { class: "muted small" }, subtitle)),
+  const [ico, tone] = SECTION_LOOK[id] || ["box", 5];
+  return h("section", { class: `panel t-${tone}`, id: `sec-${id}` },
+    h("header", { class: "panel-head" }, h("h2", {}, badge(ico), title), subtitle && h("p", { class: "muted small" }, subtitle)),
     ...body);
 }
 
@@ -29,15 +32,17 @@ function factSheet(p, s) {
   const img = h("img", { src: p.imageUrl, alt: p.model, referrerpolicy: "no-referrer" });
   img.addEventListener("error", () => { img.style.display = "none"; });
   return h("aside", { class: "facts" },
-    h("div", { class: "facts-img" }, p.imageUrl ? img : h("span", { class: "muted small" }, "Sin imagen")),
-    h("h1", { class: "facts-title" }, productTitle(p)),
-    h("p", { class: "facts-name" }, p.name || h("span", { class: "muted" }, "Sin nombre en la web oficial")),
-    h("div", { class: "facts-score", title: "Índice TRI: media de los bloques con datos" },
+    h("div", { class: "facts-card" },
+      h("div", { class: "facts-img" }, p.imageUrl ? img : h("span", { class: "muted small" }, "Sin imagen")),
+      h("h1", { class: "facts-title" }, productTitle(p)),
+      h("p", { class: "facts-name" }, p.name || h("span", { class: "muted" }, "Sin nombre en la web oficial")),
+      p.officialUrl && extLink(p.officialUrl, "Ver en tp-link.com ↗", "btn block")),
+    h("div", { class: "facts-card facts-score c-overall", title: "Índice TRI: media de los bloques con datos" },
       donut(s, 132),
       h("div", { class: "facts-score-side" },
         h("span", { class: "muted small" }, "Índice TRI"), status(s.overall),
         h("span", { class: "muted small" }, `${s.basis} de 4 bloques con datos`))),
-    h("dl", { class: "facts-list" },
+    h("div", { class: "facts-card" }, h("h2", {}, badge("box"), "Datos del producto"), h("dl", { class: "facts-list" },
       fact("Marca", p.brand && crumb(p.brand, { brand: p.brand })),
       fact("Sección", p.section && crumb(p.section, { section: p.section })),
       fact("Categoría", p.category && crumb(p.category, { category: p.category })),
@@ -47,10 +52,9 @@ function factSheet(p, s) {
       fact("Tiendas con ficha", num(withPage)),
       fact("Opiniones", s.m.reviews == null ? "—" : num(s.m.reviews)),
       fact("Variantes sin enlaces", num(without), without ? "alert" : ""),
-      fact("Extraído", dateTime(p.extractedAt))),
+      fact("Extraído", dateTime(p.extractedAt)))),
     p.aliases.length > 0 && h("p", { class: "notice info small" },
-      `Incluye ${p.aliases.join(", ")}: modelo${p.aliases.length > 1 ? "s" : ""} retail equivalente${p.aliases.length > 1 ? "s" : ""} con su propia ficha y enlaces.`),
-    p.officialUrl && extLink(p.officialUrl, "Ver en tp-link.com ↗", "btn block"));
+      `Incluye ${p.aliases.join(", ")}: modelo${p.aliases.length > 1 ? "s" : ""} retail equivalente${p.aliases.length > 1 ? "s" : ""} con su propia ficha y enlaces.`));
 }
 
 const SECTIONS = [["resumen", "Resumen"], ["tiendas", "Por tienda"], ["fichas", "Precio y stock"], ["enlaces", "Enlaces de compra"]];

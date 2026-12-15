@@ -34,11 +34,12 @@ const SHARED = ["q", "brand", "section", "category", "retailer", "links", "view"
 
 /** Labelled sidebar: sections by group, data status and session at the bottom. */
 function sidebar(auth, cat) {
+  let tone = 0;   // each menu icon takes the next palette colour
   return h("aside", { class: "side", "aria-label": "Secciones" },
     h("a", { class: "side-brand", href: "#/" }, LOGO(), h("span", { class: "side-product" }, "Retail Intelligence")),
     h("nav", { class: "side-nav" }, NAV.map((g) => h("div", { class: "side-group" },
       h("div", { class: "side-label" }, g.label),
-      g.items.map((m) => h("a", { href: buildHash(m.id), class: `side-link ${m.status === "planned" ? "planned" : ""}`,
+      g.items.map((m) => h("a", { href: buildHash(m.id), class: `side-link t-${(tone++ % 5) + 1} ${m.status === "planned" ? "planned" : ""}`,
         dataset: { id: m.id, keep: g.keep ? "1" : "" } }, h("span", { class: "ico" }, icon(m.icon || "scorecard", 16)), h("span", {}, m.title)))))),
     h("div", { class: "side-foot" },
       h("div", { class: `source ${cat.mode}` }, cat.mode === "supabase" ? "Datos en vivo" : "Copia local de datos"),
@@ -84,12 +85,16 @@ function summary(cat, params) {
   const products = filterProducts(cat.products, { ...params, retailer: "" });
   const retailers = params.retailer ? [params.retailer] : cat.retailers;
   const s = summaryScores(products, cat.retailers, params.retailer);
-  const without = products.flatMap((p) => p.variants).filter((v) => !v.listings.length).length;
+  const variants = products.flatMap((p) => p.variants);
+  const without = variants.filter((v) => !v.listings.length).length;
+  const links = variants.flatMap((v) => v.listings).filter((l) => !params.retailer || l.retailer === params.retailer).length;
   const scope = [params.retailer || "Todas las tiendas", params.brand, params.category || params.section].filter(Boolean).join(" · ");
   const bars = retailerScores(products, cat.retailers);
-  return scoreboard(s, { scope, bars, current: params.retailer, extra: [
-    ["Productos", num(products.length)], ["Tiendas", num(retailers.length)],
-    ["Variantes sin enlaces", num(without), without ? "alert" : ""],
+  return scoreboard(s, { scope, bars, current: params.retailer, kpis: [
+    { label: "Productos", value: num(products.length), hint: `${num(variants.length)} variantes`, icon: "box" },
+    { label: "Tiendas", value: num(retailers.length), hint: params.retailer ? "filtrada" : "en seguimiento", icon: "store" },
+    { label: "Enlaces de compra", value: num(links), hint: "de la web oficial y otros", icon: "links" },
+    { label: "Variantes sin enlaces", value: num(without), hint: without ? "revisar en Enlaces de compra" : "todas tienen enlace", icon: "alerts", alert: without > 0 },
   ] });
 }
 
