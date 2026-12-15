@@ -41,14 +41,16 @@ web/
   js/data/model.js          construye el catálogo: fusiona modelos TC con su Tapo, separa enlaces oficiales y no oficiales
   js/data/{local,supabase,source}.js
   js/core/                  DOM seguro (sin innerHTML), router por hash, formato es-ES, CSV
-  js/data/scoring.js        puntuaciones: Presence & Discoverability, Price, Trust & Social Proof,
-                            Content & Conversion y Overall Score (pesos y reglas en un solo sitio)
+  js/data/scoring.js        puntuaciones de los bloques Presencia, Precio, Reputación, Ficha y conversión, el
+                            Índice TRI y los indicadores de cada bloque (pesos y reglas en un solo sitio)
+  js/core/scorecard.js      tablas con cabecera agrupada por bloque, tarjetas de bloque, anillo del Índice TRI
   js/modules/registry.js    pestañas del scorecard y barra de iconos (RAIL)
   js/core/icons.js          iconos de la barra (SVG propios)
   js/modules/planned.js     Stock, Promociones, Analytics, Alertas (pendientes)
   js/modules/retailers.js   puntuación por tienda
   js/modules/products.js    puntuación por producto (con filtro de tienda, puntúa solo en esa tienda)
   js/modules/categories.js  puntuación por categoría
+  js/modules/product.js     página propia de cada producto (#/product?id=…)
   js/modules/wtb.js         enlaces de compra (cobertura y lista)
   js/data/coverage.js       qué fichas de tienda tienen datos por pilar y por qué faltan
   js/modules/coverage.js    Cobertura de datos: tracking de lo que falta para el scorecard
@@ -59,24 +61,45 @@ y añadirlo en `registry.js`. `ctx` trae el catálogo (`cat`), los filtros de la
 
 ## Puntuaciones
 
-Arriba, un resumen pequeño (Overall Score, los cuatro pilares, productos y variantes sin enlace) que sigue los
-filtros; debajo, pestañas por tienda, producto y categoría, cada una con los filtros y las cinco columnas de
-puntuación (0-100). A la izquierda, una barra estrecha de iconos para las demás secciones (Enlaces de compra,
-Cobertura de datos y, pendientes, Stock, Promociones, Analytics y Alertas).
+El scorecard se organiza en cuatro **bloques** con color propio y el **Índice TRI**:
 
-- **Presence & Discoverability** (con datos): por producto y tienda, ficha enlazada desde la web oficial = 100,
+| Bloque | Color | Nota (0-100) | Indicadores |
+|---|---|---|---|
+| Presencia | teal | enlaces de compra | Surtido, Buscador (pendiente) |
+| Precio | azul | precio vs referencia | Índice precio, Buy Box |
+| Reputación | ámbar | valoración + nº opiniones | Valoración (★), Opiniones |
+| Ficha y conversión | violeta | contenido + stock | Imágenes, Vídeo, Ficha completa, En stock |
+| Índice TRI | verde | media de los bloques con datos | — |
+
+Arriba, una tarjeta por bloque (nota, barra e indicadores) que sigue los filtros; debajo, pestañas Por tienda,
+Por producto y Por categoría. Cada tabla tiene una cabecera agrupada por bloque: la nota del bloque y sus
+indicadores. «Solo notas» (`?view=notas`) deja solo las cinco notas. Al pulsar un producto se abre su propia
+página (`#/product?id=…`, con «Volver» a la lista y filtros de antes): cabecera con imagen y datos, tarjetas de
+bloque, puntuación por tienda, precio / stock / Buy Box de cada ficha, y variantes con sus enlaces de compra.
+
+Los colores de un valor son siempre los mismos: verde = bien, ámbar = regular, coral = mal. Los indicadores
+son hechos medidos (porcentajes, recuentos, un índice) y no cambian la nota de su bloque.
+
+- **Presencia** (con datos): por producto y tienda, ficha enlazada desde la web oficial = 100,
   ficha encontrada por búsqueda web o manual = 75, solo enlace genérico = 30, sin enlace = 0. La Tienda Oficial
-  Tapo solo cuenta para productos Tapo. La posición en el buscador de cada tienda aún no se mide.
-- **Price**, **Trust & Social Proof** y **Content & Conversion** (datos parciales, reglas provisionales en
+  Tapo solo cuenta para productos Tapo. *Surtido* = parte de los pares producto × tienda con ficha de producto.
+  *Buscador* (posición en el buscador de cada tienda) aún no se mide: se muestra «pendiente».
+- **Precio**, **Reputación** y **Ficha y conversión** (datos parciales, reglas provisionales en
   `scoring.js`): se calculan con la última lectura de cada ficha de tienda (`web_observations`). Solo hay datos
-  donde la tienda permite leer la ficha (hoy Tienda Oficial Tapo y Alcampo). Donde no, la celda queda «—» y el
+  donde la tienda permite leer la ficha (hoy Tienda Oficial Tapo y Alcampo) y, para Amazon, donde el lector de
+  fichas de Amazon.es (PC en España) ya ha leído el ASIN. Donde no, la celda queda «—» y el
   tooltip dice por qué; la sección *Cobertura de datos* resume por tienda cuántas fichas tienen dato y el motivo
   de cada hueco, con CSV de todas las fichas.
-  - Price: precio frente al PVPR (o precio de la tienda oficial, o el más bajo en otra tienda). ≤ referencia = 100;
-    −4 puntos por cada 1 % por encima.
-  - Trust: 60 % valoración (3★ = 0, 5★ = 100) + 40 % nº de opiniones (log, 100+ = 100). Sin opiniones = 0.
-  - Content: título con el modelo 15, imágenes 25, descripción 20, especificaciones 15, vídeo 10, en stock 15.
-- **Overall Score**: media ponderada (25 % cada pilar) de los pilares con datos; indica en cuántos se basa.
+  - Precio: precio frente al PVPR (o precio de la tienda oficial, o el más bajo en otra tienda). ≤ referencia = 100;
+    −4 puntos por cada 1 % por encima. *Índice precio* = precio / referencia × 100 (100 = en referencia).
+    *Buy Box* = fichas de Amazon.es en las que la oferta destacada la tiene Amazon o la tienda oficial de la marca.
+  - Reputación: 60 % valoración (3★ = 0, 5★ = 100) + 40 % nº de opiniones (log, 100+ = 100). Sin opiniones = 0.
+  - Ficha: título con el modelo 15, imágenes 25, descripción 20, especificaciones 15, vídeo 10, en stock 15.
+    *Ficha completa* = modelo en el título, 6+ imágenes, 500+ caracteres de descripción y especificaciones
+    (o 5+ viñetas en Amazon).
+- **Índice TRI**: media ponderada (25 % cada bloque) de los bloques con datos; indica en cuántos se basa.
+- Amazon: la lectura de la ficha de Amazon.es (módulo `amazon_pages`) se une al enlace de Amazon del mismo ASIN.
+  Si el lector genérico no tiene datos de esa ficha, se usan los del lector de Amazon (se indica en la ficha).
 
 ## Reglas de datos en la interfaz
 

@@ -111,3 +111,37 @@ export function pageTotals(rows) {
       && v.review_date && Date.parse(v.review_date) >= since).length, 0),
   };
 }
+
+const AMAZON_STOCK = { in_stock: "in_stock", limited: "in_stock", preorder: "preorder", out_of_stock: "out_of_stock" };
+
+/**
+ * Links each Amazon Where to Buy listing to the last read of its ASIN page (`listing.amazon`), so the scorecard
+ * can show the Buy Box. When the generic page reader has no data for that listing (Amazon blocks it from the
+ * cloud), the values read on the PC in Spain fill its observation: same page, real data, source kept in `method`.
+ */
+export function attachAmazonPages(listings, pages) {
+  if (!pages?.rows?.length) return 0;
+  const byAsin = new Map(pages.rows.map((p) => [String(p.asin).toUpperCase(), p]));
+  let n = 0;
+  for (const l of listings) {
+    if (l.retailer !== "Amazon" || !l.asin) continue;
+    const p = byAsin.get(String(l.asin).toUpperCase());
+    if (!p) continue;
+    l.amazon = p;
+    n++;
+    const o = l.obs;
+    const hasOwn = o && (o.price != null || o.review_count != null || o.title != null);
+    if (hasOwn || !p.dataAt) continue;
+    l.obs = {
+      ...(o || {}), listing_id: l.listing_id, last_status: "ok", last_status_detail: null, method: "amazon_pages",
+      last_attempt_at: p.last_attempt_at, data_observed_at: p.data_observed_at, data_status: "ok",
+      page_url: p.page_url || l.clean_url, currency: "EUR", price: p.price, regular_price: p.list_price_type === "recommended" ? null : p.list_price,
+      recommended_price: p.list_price_type === "recommended" ? p.list_price : null,
+      availability: AMAZON_STOCK[p.availability_status] || (p.availability_status ? "unknown" : null),
+      rating: p.rating ?? null, review_count: p.rating_count ?? null, title: p.title ?? null, image_count: p.image_count ?? null,
+      description_chars: p.description_chars ?? null, bullet_count: p.bullet_count ?? null, has_specs: null,
+      has_video: p.has_video ?? null, gtin: null,
+    };
+  }
+  return n;
+}

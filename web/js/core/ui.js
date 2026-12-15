@@ -1,9 +1,10 @@
-// Shared UI pieces: KPI tiles, chips, filter bar, product detail drawer.
+// Shared UI pieces: KPI tiles, chips, filter bar, links and listing tables. Scorecard pieces are in scorecard.js.
 
 import { h, clear, extLink, select, debounce } from "./dom.js";
 import { num, dateTime, VERIFICATION_ES, LINK_TYPE_ES, ORIGIN_ES } from "./format.js";
 import { LINK_STATUS_ES } from "../data/model.js";
 import { OBS_STATUS, statusOf, reasonOf, hasData } from "../data/coverage.js";
+import { buildHash } from "./router.js";
 
 export function kpi(label, value, hint, tone = "") {
   return h("div", { class: `kpi ${tone}` },
@@ -123,16 +124,8 @@ export function variantLinks(v) {
       listingTable(search)));
 }
 
-let drawerEl = null;
-
-export function closeDrawer() {
-  if (drawerEl) { drawerEl.remove(); drawerEl = null; }
-  document.removeEventListener("keydown", escClose);
-}
-function escClose(e) { if (e.key === "Escape") closeDrawer(); }
-
-/** Tooltips for pillars without data at one retailer: the reason recorded for that product's page. */
-function gapHints(p, retailer) {
+/** Tooltips for blocks without data at one retailer: the reason recorded for that product's page. */
+export function gapHints(p, retailer) {
   const ls = p.variants.flatMap((v) => v.listings).filter((l) => l.retailer === retailer);
   if (!ls.length) return {};
   return Object.fromEntries(["price", "trust", "content"].map((k) => {
@@ -141,47 +134,12 @@ function gapHints(p, retailer) {
   }));
 }
 
-function scoreBreakdown(p, retailers) {
-  const rows = retailers.filter((r) => retailerApplies(r, p)).map((r) => ({ retailer: r, ...productScore(p, retailers, r) }));
-  if (!rows.length) return null;
-  const total = productScore(p, retailers);
-  return h("div", { class: "table-scroll breakdown" }, h("table", { class: "table compact" },
-    h("thead", {}, h("tr", {}, h("th", {}, "Tienda"), PILLARS.map((x) => h("th", { class: "score-h" }, x.short)), h("th", { class: "score-h" }, "Overall"))),
-    h("tbody", {},
-      rows.map((r) => h("tr", {}, h("td", {}, r.retailer), pillarCells(r, gapHints(p, r.retailer)))),
-      h("tr", { class: "total" }, h("td", {}, h("strong", {}, "Todas las tiendas")), pillarCells(total)))));
-}
+/** Address of a product's own page. */
+export const productHref = (p) => buildHash("product", { id: p.id });
 
-export function openProduct(p, retailers = []) {
-  closeDrawer();
-  const body = h("div", { class: "drawer-body" },
-    h("div", { class: "drawer-head" },
-      thumb(p.imageUrl, p.model),
-      h("div", {},
-        productTitle(p),
-        h("p", {}, p.name || h("span", { class: "muted" }, "Sin nombre en la web oficial")),
-        h("p", { class: "muted small" }, [p.brand, p.section, p.category, p.subcategory].filter(Boolean).join(" · ")),
-        p.officialUrl && extLink(p.officialUrl, "Ficha oficial en tp-link.com ↗", "btn small"))),
-    p.aliases.length > 0 && h("p", { class: "notice info" },
-      `Incluye ${p.aliases.join(", ")}: modelo${p.aliases.length > 1 ? "s" : ""} retail equivalente${p.aliases.length > 1 ? "s" : ""} con su propia ficha y enlaces.`),
-    retailers.length > 0 && h("h3", {}, "Puntuación por tienda"),
-    retailers.length > 0 && scoreBreakdown(p, retailers),
-    h("h3", {}, `Variantes (${p.variants.length})`),
-    p.variants.map((v) => h("section", { class: "variant" },
-      h("div", { class: "variant-head" },
-        h("strong", {}, v.retailModel ? `${v.retailModel} (retail)` : p.model),
-        v.label && chip(v.label), v.hardwareVersion && chip(v.hardwareVersion, "muted"),
-        v.sourceVariantId && h("span", { class: "muted small mono" }, `ID web ${v.sourceVariantId}`),
-        v.url && extLink(v.url, "ficha ↗", "small")),
-      variantLinks(v))),
-    h("p", { class: "muted small" }, "Extraído: ", dateTime(p.extractedAt)));
-  drawerEl = h("div", { class: "drawer-backdrop", onclick: (e) => { if (e.target === drawerEl) closeDrawer(); } },
-    h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-label": p.model },
-      h("button", { class: "drawer-close", "aria-label": "Cerrar", onclick: closeDrawer }, "×"),
-      body));
-  document.body.append(drawerEl);
-  document.addEventListener("keydown", escClose);
-  drawerEl.querySelector(".drawer-close").focus();
+/** Opens the product's own page (not a panel over the list). */
+export function openProduct(p) {
+  location.hash = productHref(p);
 }
 
 export function emptyState(text) {
@@ -190,113 +148,3 @@ export function emptyState(text) {
 
 export { clear };
 
-// ---------- Scorecard ----------
-import { PILLARS, productScore, retailerApplies } from "../data/scoring.js";
-
-function tone(v) {
-  return v >= 70 ? "high" : v >= 40 ? "mid" : "low";
-}
-
-/** A 0-100 score with a small bar; null renders as pending. */
-export function scoreCell(value, pillar) {
-  if (value === null || value === undefined) {
-    return h("td", { class: "score pending", title: pillar?.how || "Sin datos todavía" }, h("span", { class: "score-pending" }, "—"));
-  }
-  const v = Math.round(value);
-  return h("td", { class: `score ${tone(v)}`, title: pillar?.how || "" },
-    h("span", { class: "score-num" }, v),
-    h("span", { class: "score-bar" }, h("span", { style: `width:${Math.max(2, v)}%` })));
-}
-
-const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** Five stars filled to `rating` (0-5), as Amazon and MediaMarkt show them. */
-export function stars(rating) {
-  const r = Math.min(5, Math.max(0, rating));
-  return h("span", { class: "stars", role: "img", "aria-label": `${dec1.format(r)} de 5 estrellas` },
-    h("span", { class: "stars-fill", style: `width:${(r / 5) * 100}%` }));
-}
-
-/** Trust: score out of 100 plus the average star rating and number of reviews behind it. */
-export function trustCell(value, reviews, pillar) {
-  if (value === null || value === undefined) return scoreCell(null, pillar);
-  const v = Math.round(value);
-  const td = h("td", { class: `score trust ${tone(v)}`, title: pillar?.how || "" },
-    h("span", { class: "score-num" }, v), h("span", { class: "score-of" }, "/100"));
-  if (reviews && reviews.count > 0 && reviews.rating !== null) {
-    td.append(h("span", { class: "score-stars" }, stars(reviews.rating),
-      h("span", { class: "stars-text" }, `${dec1.format(reviews.rating)} (${num(reviews.count)})`)));
-  } else if (reviews) {
-    td.append(h("span", { class: "score-stars muted" }, "Sin opiniones"));
-  }
-  return td;
-}
-
-export function overallCell(row) {
-  if (row.overall === null || row.overall === undefined) return scoreCell(null, { how: "Sin pilares con datos" });
-  const td = scoreCell(row.overall, { how: `Media ponderada de los pilares con datos (${row.basis} de ${PILLARS.length}).` });
-  if (row.basis < PILLARS.length) td.append(h("span", { class: "score-basis" }, `${row.basis}/${PILLARS.length} pilares`));
-  return td;
-}
-
-/** Sortable header: params.sort = "key" or "-key" (descending). */
-export function sortHeader(label, key, params, set, cls = "") {
-  const cur = params.sort || "";
-  const active = cur === key || cur === `-${key}`;
-  const next = cur === `-${key}` ? key : `-${key}`;
-  return h("th", { class: `sortable ${cls} ${active ? "sorted" : ""}`, onclick: () => set({ sort: next }), title: "Ordenar" },
-    label, active ? (cur.startsWith("-") ? " ↓" : " ↑") : "");
-}
-
-export function sortRows(rows, sort, accessors) {
-  if (!sort) return rows;
-  const desc = sort.startsWith("-");
-  const get = accessors[desc ? sort.slice(1) : sort];
-  if (!get) return rows;
-  return [...rows].sort((a, b) => {
-    const x = get(a), y = get(b);
-    if (x === null || x === undefined) return 1;
-    if (y === null || y === undefined) return -1;
-    const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "es", { numeric: true });
-    return desc ? -c : c;
-  });
-}
-
-/** The four pillars + overall as sortable headers. */
-export function pillarHeaders(params, set) {
-  return [...PILLARS.map((p) => {
-    const th = sortHeader(p.short, p.id, params, set, `score-h ${p.id} ${p.status}`);
-    th.title = p.how;
-    if (p.status !== "live") th.append(h("span", { class: "th-note" }, p.status === "partial" ? "parcial" : "pendiente"));
-    return th;
-  }), sortHeader("Overall", "overall", params, set, "score-h")];
-}
-
-/** hints: optional { pillarId: text } shown as tooltip when that pillar has no data in this row. */
-export function pillarCells(row, hints = {}) {
-  return [...PILLARS.map((p) => {
-    const value = row[p.id];
-    if ((value === null || value === undefined) && hints[p.id]) return scoreCell(null, { how: hints[p.id] });
-    if (p.id === "trust") return trustCell(value, row.reviews, p);
-    return scoreCell(value, p);
-  }), overallCell(row)];
-}
-
-export const PILLAR_STATUS_ES = { live: "Con datos", partial: "Datos parciales", pending: "Pendiente" };
-
-export const SCORE_ACCESSORS = Object.fromEntries([...PILLARS.map((p) => [p.id, (r) => r[p.id]]), ["overall", (r) => r.overall]]);
-
-/** Legend explaining each pillar and whether it has data. */
-export function pillarLegend() {
-  return h("details", { class: "pillars" },
-    h("summary", {}, "Cómo se puntúa"),
-    h("div", { class: "pillar-grid" }, PILLARS.map((p) => h("div", { class: "pillar" },
-      h("div", { class: "pillar-head" }, h("strong", {}, p.label),
-        chip(PILLAR_STATUS_ES[p.status], p.status === "live" ? "status ok" : p.status === "partial" ? "status warn" : "status neutral")),
-      h("p", { class: "muted small" }, p.how))),
-      h("div", { class: "pillar" }, h("div", { class: "pillar-head" }, h("strong", {}, "¿Qué falta?")),
-        h("p", { class: "muted small" }, "Price, Trust y Content solo tienen datos en las tiendas cuyas fichas se pueden leer. ",
-          h("a", { href: "#/coverage" }, "Ver cobertura de datos por tienda"), ".")),
-      h("div", { class: "pillar" }, h("div", { class: "pillar-head" }, h("strong", {}, "Overall Score")),
-        h("p", { class: "muted small" }, "Media ponderada (25 % cada pilar) de los pilares que ya tienen datos. Indica en cuántos se basa."))));
-}

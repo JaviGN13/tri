@@ -106,3 +106,47 @@ test("trust stars: rating weighted by reviews, total reviews, a page counted onc
   const rows = retailerScores(cat.products, cat.retailers);
   assert.deepEqual(rows.find((r) => r.retailer === "Alcampo").reviews, { rating: null, count: 0 });
 });
+
+test("indicators: assortment, price index, stock, content, reviews per scope; search stays pending", async () => {
+  const { productIndicators, retailerIndicators, isCompletePage } = await import("../js/data/scoring.js");
+  const cat = catalogue(OBS);
+  const p = cat.products[0];
+  const m = productIndicators(p, cat.retailers);
+  assert.equal(m.assortment, 1, "every retailer has a product page");
+  assert.equal(m.search, null);
+  // Tapo at PVPR reference: 32.99/46.99; Alcampo 51.7/46.99
+  assert.ok(Math.abs(m.priceIndex - ((32.99 / 46.99 + 51.7 / 46.99) / 2) * 100) < 1e-9);
+  assert.equal(m.stock, 0.5);
+  assert.equal(m.video, 0);
+  assert.equal(m.complete, 0.5, "Tapo page complete, Alcampo too few images");
+  assert.equal(m.reviews, 12);
+  assert.equal(m.buybox, null, "no Amazon page read = no Buy Box value");
+  assert.ok(isCompletePage(at(cat, "Tienda Oficial Tapo")));
+  const mm = retailerIndicators(cat.products, "MediaMarkt");
+  assert.equal(mm.priceIndex, null);
+  assert.equal(mm.stock, null);
+  assert.equal(mm.assortment, 1);
+});
+
+test("Amazon page reads attach to Amazon listings: Buy Box and, when the page reader had nothing, its values", async () => {
+  const { attachAmazonPages, normalisePages } = await import("../js/data/amazonPages.js");
+  const { productIndicators, priceScore } = await import("../js/data/scoring.js");
+  const cat = buildCatalogue({
+    variants: [variant({ variant_id: 1 })],
+    listings: [listing(1, "Tienda Oficial Tapo"), listing(5, "Amazon", { asin: "B0TEST" })],
+    observations: [OBS[0], { listing_id: 5, last_status: "no_source", last_status_detail: "captcha" }],
+  });
+  const pages = normalisePages({ pages: [{ asin: "B0TEST", data_observed_at: "2026-12-10 10:00:00", has_buybox: true,
+    sold_by_amazon: false, buybox_seller: "Otra Tienda SL", price: 40, rating: 4.5, rating_count: 300, image_count: 8,
+    has_video: true, availability_status: "in_stock", title: "TP-Link Tapo C230" }] });
+  assert.equal(attachAmazonPages(cat.listings, pages), 1);
+  const az = cat.listings.find((l) => l.retailer === "Amazon");
+  assert.equal(az.amazon.buybox, "third_party");
+  assert.equal(az.obs.price, 40);
+  assert.equal(az.obs.method, "amazon_pages");
+  assert.notEqual(priceScore(az), null);
+  const m = productIndicators(cat.products[0], cat.retailers);
+  assert.equal(m.buybox, 0);
+  assert.equal(m.buyboxBase, 1);
+  assert.equal(m.reviews, 312);
+});

@@ -4,7 +4,7 @@ import { buildCatalogue } from "./model.js";
 import { loadLocal } from "./local.js";
 import { loadSupabase, loadAmazonSupabase } from "./supabase.js";
 import { normaliseAmazon } from "./amazon.js";
-import { normalisePages } from "./amazonPages.js";
+import { normalisePages, attachAmazonPages } from "./amazonPages.js";
 
 const THUMBS = "img/products/";
 
@@ -54,5 +54,6 @@ export async function loadCatalogue(auth) {
   cat.mode = auth.mode;
   cat.amazon = normaliseAmazon(amazon);
   cat.amazonPages = normalisePages(amazon);
+  attachAmazonPages(cat.listings, cat.amazonPages);
   return cat;
 }

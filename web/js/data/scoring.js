@@ -9,26 +9,26 @@ import { fold } from "../core/format.js";
 
 export const PILLARS = [
   {
-    id: "presence", label: "Presence & Discoverability", short: "Presence", status: "live",
+    id: "presence", label: "Presencia", short: "Presencia", status: "live", color: "presence",
     how: "Presencia de cada producto en cada tienda según los enlaces de compra: ficha de producto enlazada " +
       "desde la web oficial = 100; ficha encontrada por búsqueda web o añadida a mano = 75; solo enlace genérico " +
       "(búsqueda o categoría de la tienda) = 30; sin enlace = 0. La posición en el buscador de cada tienda aún no se mide.",
   },
   {
-    id: "price", label: "Price", short: "Price", status: "partial",
+    id: "price", label: "Precio", short: "Precio", status: "partial", color: "price",
     how: "Provisional. Precio actual frente a un precio de referencia de la misma variante: el PVPR que muestra la " +
       "Tienda Oficial Tapo o, si no hay, el precio normal de esa tienda; si tampoco, el precio más bajo visto en otra " +
       "tienda. Igual o por debajo de la referencia = 100; cada 1 % por encima resta 4 puntos (25 % o más = 0). " +
       "Sin precio de referencia o sin precio leído: sin datos.",
   },
   {
-    id: "trust", label: "Trust & Social Proof", short: "Trust", status: "partial",
+    id: "trust", label: "Reputación", short: "Reputación", status: "partial", color: "trust",
     how: "Provisional. 60 % valoración media (3★ o menos = 0, 5★ = 100) y 40 % número de opiniones " +
       "(escala logarítmica, 100 opiniones o más = 100). Ficha sin opiniones = 0. Si la tienda no muestra opiniones: sin datos. " +
       "Debajo de la nota: estrellas y valoración media de las fichas (ponderada por nº de opiniones) y total de opiniones.",
   },
   {
-    id: "content", label: "Content & Conversion", short: "Content", status: "partial",
+    id: "content", label: "Ficha y conversión", short: "Ficha", status: "partial", color: "content",
     how: "Provisional. Título con el modelo 15; imágenes 25 (6 o más = 25); descripción 20 (500+ caracteres = 20, " +
       "150+ = 10); especificaciones 15; vídeo 10; en stock 15 (reserva 7).",
   },
@@ -192,10 +192,10 @@ function scopeListings(product, retailers, retailer = "") {
 /** Scores of one product, optionally restricted to one retailer. */
 export function productScore(product, retailers, retailer = "") {
   const rs = (retailer ? [retailer] : retailers).filter((r) => retailerApplies(r, product));
-  if (!rs.length) return card({});
+  if (!rs.length) return { ...card({}), reviews: null, m: indicators([], []) };
   const cells = rs.map((r) => cellsFor(product, r));
   return { ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))]))),
-    reviews: reviewStats(rs.flatMap((r) => listingsAt(product, r))) };
+    reviews: reviewStats(rs.flatMap((r) => listingsAt(product, r))), m: productIndicators(product, retailers, retailer) };
 }
 
 /** One row per retailer, over the given products. `withData` counts products with a value per pillar. */
@@ -211,6 +211,7 @@ export function retailerScores(products, retailers) {
       direct: values.filter((v) => v >= PRESENCE_POINTS.unofficialProduct).length,
       withData: Object.fromEntries(DATA_PILLARS.map((k) => [k, cells.filter((c) => c[k] !== null).length])),
       reviews: reviewStats(ps.flatMap((p) => listingsAt(p, r))),
+      m: retailerIndicators(products, r),
       ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))]))),
     };
   });
@@ -228,12 +229,117 @@ export function categoryScores(products, retailers, retailer = "") {
     const per = g.products.map((p) => productScore(p, retailers, retailer));
     return { ...g, count: g.products.length,
       ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))]))),
-      reviews: reviewStats(g.products.flatMap((p) => scopeListings(p, retailers, retailer))) };
+      reviews: reviewStats(g.products.flatMap((p) => scopeListings(p, retailers, retailer))),
+      m: groupIndicators(g.products, retailers, retailer) };
   });
 }
 
-export function summaryScores(products, retailers) {
-  const per = products.map((p) => productScore(p, retailers));
+export function summaryScores(products, retailers, retailer = "") {
+  const per = products.map((p) => productScore(p, retailers, retailer));
   return { ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))]))),
-    reviews: reviewStats(products.flatMap((p) => scopeListings(p, retailers))) };
+    reviews: reviewStats(products.flatMap((p) => scopeListings(p, retailers, retailer))),
+    m: groupIndicators(products, retailers, retailer) };
+}
+
+// ---------------------------------------------------------------- Indicators (detail under each block)
+//
+// Each block shows its 0-100 score plus a few indicators measured on the same pages. Indicators are facts
+// (percentages, counts, an index), not extra points: the block scores above are unchanged by them.
+
+/** Featured offer ("Buy Box") counts as held when Amazon itself or the official TP-Link store has it. */
+const BUYBOX_HELD = new Set(["amazon", "brand"]);
+
+export const INDICATORS = {
+  assortment: { block: "presence", label: "Surtido", unit: "pct",
+    how: "Parte de los pares producto × tienda que tienen ficha de producto (no solo un enlace genérico)." },
+  search: { block: "presence", label: "Buscador", unit: "pct", pending: true,
+    how: "Pendiente: posición del producto en el buscador de cada tienda. Aún no se mide; no hay fuente." },
+  priceIndex: { block: "price", label: "Índice precio", unit: "index",
+    how: "Precio actual / precio de referencia × 100 (PVPR, o precio de la tienda oficial, o el más bajo de otra tienda). " +
+      "100 = en referencia; menos de 100 = más barato; más de 100 = más caro." },
+  buybox: { block: "price", label: "Buy Box", unit: "pct",
+    how: "Fichas de Amazon.es leídas en las que la oferta destacada (Buy Box) la tiene Amazon o la tienda oficial " +
+      "de la marca, y no un tercero. Solo Amazon muestra Buy Box." },
+  rating: { block: "trust", label: "Valoración", unit: "stars",
+    how: "Media de estrellas de las fichas, ponderada por número de opiniones." },
+  reviews: { block: "trust", label: "Opiniones", unit: "count",
+    how: "Total de opiniones en las fichas leídas (una ficha enlazada desde varias variantes cuenta una vez)." },
+  images: { block: "content", label: "Imágenes", unit: "avg",
+    how: "Media de imágenes por ficha. 6 o más es una galería completa." },
+  video: { block: "content", label: "Vídeo", unit: "pct", how: "Fichas leídas que tienen vídeo." },
+  complete: { block: "content", label: "Ficha completa", unit: "pct",
+    how: "Fichas con todo lo básico: modelo en el título, 6+ imágenes, descripción de 500+ caracteres y especificaciones (o 5+ viñetas en Amazon)." },
+  stock: { block: "content", label: "En stock", unit: "pct", how: "Fichas leídas que muestran el producto disponible para comprar." },
+};
+
+export const INDICATOR_IDS = Object.keys(INDICATORS);
+export const indicatorsOf = (block) => INDICATOR_IDS.filter((k) => INDICATORS[k].block === block);
+
+const share = (items, test) => (items.length ? items.filter(test).length / items.length : null);
+
+/** One entry per retailer page (a page linked from several variants counts once). */
+function pagesOf(listings) {
+  const pages = new Map();
+  for (const l of listings) pages.set(l.obs?.page_url || l.clean_url || l.listing_id, l);
+  return [...pages.values()];
+}
+
+export function isCompletePage(l) {
+  const o = l.obs;
+  if (!o) return false;
+  return titleHasModel(o.title, l.product?.model) && (o.image_count ?? 0) >= CONTENT_POINTS.fullImages &&
+    (o.description_chars ?? 0) >= CONTENT_POINTS.descriptionFull && Boolean(o.has_specs || (o.bullet_count ?? 0) >= 5);
+}
+
+/**
+ * Indicators over a scope: `presence` = presence points of each product × retailer pair in scope,
+ * `listings` = the listings in scope. Every value is null when nothing in scope has the data.
+ */
+export function indicators(presence, listings) {
+  const pages = pagesOf(listings);
+  const content = pages.filter((l) => HAS_CONTENT(l.obs));
+  const priced = pages.map((l) => {
+    if (!isNum(l.obs?.price) || !l.variant) return null;
+    const ref = referencePrice(l.variant, l);
+    return ref && ref.value > 0 ? (l.obs.price / ref.value) * 100 : null;
+  }).filter((x) => x !== null);
+  const amazon = pages.filter((l) => l.amazon?.dataAt);
+  const stocked = pages.filter((l) => l.obs?.availability && l.obs.availability !== "unknown");
+  const reviews = reviewStats(listings);
+  const imgs = content.map((l) => l.obs.image_count).filter(isNum);
+  return {
+    assortment: share(presence, (v) => v >= PRESENCE_POINTS.unofficialProduct),
+    search: null,
+    priceIndex: mean(priced),
+    buybox: share(amazon, (l) => BUYBOX_HELD.has(l.amazon.buybox)),
+    buyboxBase: amazon.length,
+    rating: reviews?.count ? reviews.rating : null,
+    reviews: reviews ? reviews.count : null,
+    images: mean(imgs),
+    video: share(content.filter((l) => l.obs.has_video != null), (l) => l.obs.has_video),
+    complete: share(content, isCompletePage),
+    stock: share(stocked, (l) => l.obs.availability === "in_stock"),
+    pages: content.length,
+  };
+}
+
+const HAS_CONTENT = (o) => o != null && (o.title != null || o.image_count != null || o.description_chars != null);
+
+/** Indicators of one product (optionally at one retailer). */
+export function productIndicators(product, retailers, retailer = "") {
+  const rs = (retailer ? [retailer] : retailers).filter((r) => retailerApplies(r, product));
+  return indicators(rs.map((r) => presenceFor(product, r)), rs.flatMap((r) => listingsAt(product, r)));
+}
+
+/** Indicators of one retailer over the given products. */
+export function retailerIndicators(products, retailer) {
+  const ps = products.filter((p) => retailerApplies(retailer, p));
+  return indicators(ps.map((p) => presenceFor(p, retailer)), ps.flatMap((p) => listingsAt(p, retailer)));
+}
+
+/** Indicators over many products (category rows, summary). */
+export function groupIndicators(products, retailers, retailer = "") {
+  const rs = retailer ? [retailer] : retailers;
+  const presence = products.flatMap((p) => rs.filter((r) => retailerApplies(r, p)).map((r) => presenceFor(p, r)));
+  return indicators(presence, products.flatMap((p) => scopeListings(p, retailers, retailer)));
 }
