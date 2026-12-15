@@ -1,0 +1,61 @@
+{
+ "url": "https://www.mediamarkt.es/es/product/_sistema-wifi-mesh-deco-be65-tp-link-25-gbits-mu-mimo-blanco-153911136.html",
+ "challenge": false,
+ "jsonld": [
+  {
+   "@context": "https://schema.org/",
+   "@type": "BuyAction",
+   "object": {
+    "@type": "Product",
+    "brand": {
+     "@type": "Brand",
+     "name": "TP-LINK"
+    },
+    "sku": "153911136",
+    "gtin13": "4897098686966",
+    "name": "Sistema WiFi Mesh  - SIST.WI-FI 7 MESH BE9300 DE TRIPLE BANDA (3-PACK) TP-LINK, Blanco",
+    "url": "https://www.mediamarkt.es/es/product/_sistema-wifi-mesh-deco-be65-tp-link-25-gbits-mu-mimo-blanco-153911136.html",
+    "aggregateRating": {
+     "@type": "AggregateRating",
+     "ratingValue": "5.0",
+     "ratingCount": "7"
+    },
+    "offers": [
+     {
+      "@type": "Offer",
+      "price": 761.99,
+      "priceCurrency": "EUR",
+      "itemCondition": "https://schema.org/NewCondition",
+      "availability": "https://schema.org/InStock",
+      "seller": {
+       "@type": "Organization",
+       "name": "MercadoActual",
+       "id": "3508"
+      },
+      "priceSpecification": {
+       "@type": "UnitPriceSpecification",
+       "priceType": "https://schema.org/StrikethroughPrice",
+       "price": 914.39,
+       "priceCurrency": "EUR"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "@type": "BreadcrumbList",
+   "itemListElement": []
+  }
+ ],
+ "price_texts": [
+  "914,39 € 914,39€ 761, 99 € 761,99€ IVA incl. Con envío gratis Vendido y enviado por MercadoActual"
+ ],
+ "strike_texts": [
+  "914,39 € 914,39€"
+ ],
+ "rrp_texts": [],
+ "badge_texts": [],
+ "seller_texts": [
+  "Vendido y enviado por MercadoActual"
+ ]
+}

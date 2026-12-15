@@ -1,0 +1,42 @@
+{
+ "url": "https://www.elcorteingles.es/electronica/A51900744-4897098686980-pr-tp-link-deco-be65-2-pack-sistema-wi-fi-7-mesh-be9300-tribanda-4-puertos-25-gbps-mlo-cobertura-hasta-420m2-blanco/",
+ "challenge": false,
+ "jsonld": [
+  {
+   "@type": "BreadcrumbList"
+  },
+  {
+   "@context": "https://schema.org",
+   "@type": "Product",
+   "name": "TP-Link Deco BE65 (2 Pack) - Sistema Wi-Fi 7 Mesh BE9300 Tribanda, 4 Puertos 2.5 Gbps, MLO, Cobertura hasta 420m2 - Blanco",
+   "sku": "4897098686980",
+   "brand": {
+    "@type": "Brand",
+    "name": "TP-LINK"
+   },
+   "offers": {
+    "@type": "Offer",
+    "availability": "https://schema.org/InStock",
+    "priceCurrency": "EUR",
+    "price": 399.9,
+    "priceSpecification": [
+     {
+      "@type": "UnitPriceSpecification",
+      "priceType": "https://schema.org/StrikethroughPrice",
+      "price": 469.9,
+      "priceCurrency": "EUR"
+     }
+    ]
+   }
+  }
+ ],
+ "price_texts": [
+  "Precio de venta 399,90 € PVPR: 469,90 €"
+ ],
+ "strike_texts": [],
+ "rrp_texts": [
+  "PVPR: 469,90 €"
+ ],
+ "badge_texts": [],
+ "seller_texts": []
+}

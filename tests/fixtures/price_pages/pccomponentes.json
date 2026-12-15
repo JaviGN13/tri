@@ -1,0 +1,44 @@
+{
+ "url": "https://www.pccomponentes.com/wifi-mesh-tp-link-deco-be65-1-nodo-11000-mbps-control-parental-alexa-y-google-assistant",
+ "challenge": false,
+ "jsonld": [
+  {
+   "@type": "BreadcrumbList"
+  },
+  {
+   "@context": "https://schema.org",
+   "@type": "Product",
+   "offers": {
+    "@type": "Offer",
+    "availability": "https://schema.org/InStock",
+    "priceCurrency": "EUR",
+    "price": "316.31",
+    "priceValidUntil": "2026-12-15",
+    "offeredBy": {
+     "@type": "Organization",
+     "name": "VISOTECNIC"
+    },
+    "seller": {
+     "@type": "Organization",
+     "name": "VISOTECNIC"
+    }
+   },
+   "brand": {
+    "@type": "Brand",
+    "name": "TP-Link"
+   },
+   "model": "DECO BE65(1-PACK)",
+   "productID": "10954853",
+   "name": "WiFi Mesh TP-Link Deco BE65 1 Nodo 11000 Mbps Control Parental Alexa y Google Assistant",
+   "sku": "10954853",
+   "gtin13": "4897098687000"
+  }
+ ],
+ "price_texts": [
+  "316 , 31 €"
+ ],
+ "strike_texts": [],
+ "rrp_texts": [],
+ "badge_texts": [],
+ "seller_texts": []
+}

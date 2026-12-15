@@ -1,0 +1,56 @@
+{
+ "url": "https://www.mediamarkt.es/es/product/_sistema-wifi-mesh-tp-link-deco-be65-paquete-de-2-5760-mbps-wi-fi-7-de-triple-banda-de-11gbps-blanco-1572463.html",
+ "challenge": false,
+ "jsonld": [
+  {
+   "@type": "BuyAction",
+   "object": {
+    "@type": "Product",
+    "name": "Sistema WiFi Mesh - TP-Link Deco BE65 (2 Pack)",
+    "sku": "1572463",
+    "offers": {
+     "@type": "Offer",
+     "addOn": [
+      {
+       "@type": "Offer",
+       "price": 49.99,
+       "name": "Protección de 3 años con líquidos",
+       "itemOffered": {
+        "@type": "Service",
+        "serviceType": "WARRANTY"
+       }
+      }
+     ],
+     "availability": "https://schema.org/InStock",
+     "price": 329.75,
+     "priceCurrency": "EUR",
+     "priceSpecification": [
+      {
+       "@type": "UnitPriceSpecification",
+       "price": 399,
+       "priceCurrency": "EUR",
+       "priceType": "https://schema.org/StrikethroughPrice"
+      },
+      {
+       "@type": "UnitPriceSpecification",
+       "name": "Standard price (loyalty members)",
+       "price": "329.75",
+       "priceCurrency": "EUR"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "price_texts": [
+  "399,– € 399,00€ 329, 75 € 329,75€ IVA incl. Con envío gratis"
+ ],
+ "strike_texts": [
+  "399,– € 399,00€"
+ ],
+ "rrp_texts": [],
+ "badge_texts": [
+  "Popular"
+ ],
+ "seller_texts": []
+}

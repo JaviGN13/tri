@@ -1,0 +1,54 @@
+name: Precios, stock y promos (cada hora)
+
+# Hourly reading of price, stock and promotions of the monitored retailers (tri/modules/price_monitor).
+# Today only the Tienda Oficial Tapo has an allowed source (Shopify /products.json, one request per run);
+# Amazon, PcComponentes, El Corte Inglés and MediaMarkt are listed with the pending legitimate route.
+# Data goes only to the database in TRI_DATABASE_URL (Supabase). Nothing is committed back (an hourly
+# commit would flood the repository history). Without TRI_DATABASE_URL the run reads the store but the data
+# is discarded when the job ends.
+# Note: GitHub runs scheduled workflows only from the default branch, may start them some minutes late, and
+# pauses them after 60 days without commits in a public repository (re-enable from the Actions tab).
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # every hour at :17 (away from the busy top of the hour)
+  workflow_dispatch:
+    inputs:
+      retailer:
+        description: "Tiendas separadas por comas (vacío = todas las monitorizadas)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: price-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Monitor
+        env:
+          TRI_DATABASE_URL: ${{ secrets.TRI_DATABASE_URL }}
+          RETAILER: ${{ inputs.retailer || '' }}
+        run: |
+          if [ -z "$TRI_DATABASE_URL" ]; then
+            echo "::warning::TRI_DATABASE_URL no está configurado: los datos de esta ejecución NO se guardan."
+            cp data/tri.db /tmp/tri-prices.db
+            export TRI_DATABASE_URL="sqlite:////tmp/tri-prices.db"
+          fi
+          if [ -n "$RETAILER" ]; then
+            python -m tri.cli monitor-prices --retailer "$RETAILER"
+          else
+            python -m tri.cli monitor-prices
+          fi

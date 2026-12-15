@@ -204,6 +204,50 @@ class ListingObservation(Base):
     listing = relationship("RetailerListing")
 
 
+class PriceObservation(Base):
+    """Price, stock and promotion of one retailer offer over time (hourly monitor; any future source too).
+
+    Stored as change intervals: a new row only when price, regular price, availability or promotion changes;
+    while nothing changes the latest row's ``last_seen_at`` and ``checks`` move forward. So the history is
+    complete (each value with the period it was seen) without one row per hour. ``first_seen_at`` /
+    ``last_seen_at`` bound what TRI actually observed: a gap between rows means no reading, not a value.
+
+    ``offer_key`` identifies the offer at the retailer (Shopify ``handle`` + variant id, ASIN, SKU...).
+    ``listing_id`` links it to a Where to Buy listing when the retailer page is one of them; offers the
+    retailer sells that are not linked from the official site keep ``listing_id`` NULL (never guessed).
+    ``availability = 'not_listed'`` records that the offer disappeared from the retailer's catalogue.
+    """
+    __tablename__ = "price_observations"
+    __table_args__ = (Index("ix_price_obs_offer", "retailer_id", "offer_key", "last_seen_at"),
+                      Index("ix_price_obs_listing", "listing_id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    retailer_id: Mapped[int] = mapped_column(ForeignKey("retailers.id"))
+    listing_id: Mapped[Optional[int]] = mapped_column(ForeignKey("retailer_listings.id"))
+    offer_key: Mapped[str] = mapped_column(Text)
+    offer_url: Mapped[Optional[str]] = mapped_column(Text)
+    title: Mapped[Optional[str]] = mapped_column(Text)
+    sku: Mapped[Optional[str]] = mapped_column(Text)
+    gtin: Mapped[Optional[str]] = mapped_column(String(32))
+    currency: Mapped[Optional[str]] = mapped_column(String(8))
+    price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))            # price a shopper pays
+    regular_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))    # struck-through price, if shown
+    recommended_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))  # PVPR shown by the retailer
+    seller: Mapped[Optional[str]] = mapped_column(Text)              # seller of the featured offer (marketplaces)
+    on_promo: Mapped[Optional[bool]] = mapped_column(Boolean)
+    discount_pct: Mapped[Optional[float]] = mapped_column(Float)              # vs regular_price, when shown
+    promo_labels: Mapped[Optional[list]] = mapped_column(JSON)               # retailer's own promo tags/labels
+    availability: Mapped[Optional[str]] = mapped_column(String(32))  # in_stock | out_of_stock | preorder | not_listed
+    source: Mapped[str] = mapped_column(String(64))                  # e.g. tapo_store_products_json, pc_browser
+    evidence: Mapped[Optional[dict]] = mapped_column(JSON)           # raw values read, to audit the parsing
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    checks: Mapped[int] = mapped_column(Integer, default=1)          # readings that confirmed these values
+    first_run_id: Mapped[Optional[int]] = mapped_column(ForeignKey("scraping_runs.id"))
+    last_run_id: Mapped[Optional[int]] = mapped_column(ForeignKey("scraping_runs.id"))
+    retailer = relationship("Retailer")
+    listing = relationship("RetailerListing")
+
+
 class ScrapingRun(Base):
     __tablename__ = "scraping_runs"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -364,3 +408,117 @@ class AmazonCatalogObservation(Base):
     sales_rank: Mapped[Optional[int]] = mapped_column(Integer)
     sales_rank_category: Mapped[Optional[str]] = mapped_column(String(300))
     sales_ranks: Mapped[Optional[list]] = mapped_column(JSON)
+
+
+# --- Amazon.es product pages (public pages, read in a browser) --------------------------------------------
+# What any visitor sees on amazon.es/dp/<ASIN>. Stored only in TRI_DATABASE_URL (Supabase), never committed.
+
+class AmazonPageObservation(Base):
+    """One visit to an Amazon.es product page: featured offer (Buy Box), other offers, content and ratings.
+
+    Append-only history. A visit that hit a captcha or a missing page is also recorded (status) so a gap is
+    never mistaken for "no listing". Values the page did not show stay NULL.
+    """
+    __tablename__ = "amazon_page_observations"
+    __table_args__ = (Index("ix_amazon_pageobs_asin_time", "asin", "observed_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    run_id: Mapped[Optional[int]] = mapped_column(ForeignKey("scraping_runs.id"))
+    marketplace_id: Mapped[str] = mapped_column(String(16), default="A1RKKUPIHCS9HS")
+    asin: Mapped[str] = mapped_column(String(16))
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    status: Mapped[str] = mapped_column(String(32))     # ok | captcha | not_found | error
+    status_detail: Mapped[Optional[str]] = mapped_column(Text)
+    page_url: Mapped[Optional[str]] = mapped_column(Text)
+    delivery_location: Mapped[Optional[str]] = mapped_column(String(200))
+    # Featured offer (Buy Box)
+    title: Mapped[Optional[str]] = mapped_column(Text)
+    currency: Mapped[Optional[str]] = mapped_column(String(8))
+    price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))
+    list_price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))
+    list_price_type: Mapped[Optional[str]] = mapped_column(String(16))   # recommended | previous
+    unit_price: Mapped[Optional[str]] = mapped_column(String(120))
+    availability: Mapped[Optional[str]] = mapped_column(Text)
+    availability_status: Mapped[Optional[str]] = mapped_column(String(32))  # in_stock | out_of_stock | limited | preorder | other
+    has_buybox: Mapped[Optional[bool]] = mapped_column(Boolean)
+    buybox_seller: Mapped[Optional[str]] = mapped_column(String(300))
+    buybox_seller_id: Mapped[Optional[str]] = mapped_column(String(32))
+    buybox_ships_from: Mapped[Optional[str]] = mapped_column(String(300))
+    sold_by_amazon: Mapped[Optional[bool]] = mapped_column(Boolean)
+    # Other offers
+    other_offers_count: Mapped[Optional[int]] = mapped_column(Integer)
+    other_offers_from: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))
+    other_offers_label: Mapped[Optional[str]] = mapped_column(String(120))
+    offers_read: Mapped[Optional[int]] = mapped_column(Integer)          # offers stored in amazon_offer_observations
+    # Promotions & badges
+    coupon: Mapped[Optional[str]] = mapped_column(Text)
+    promotion: Mapped[Optional[str]] = mapped_column(Text)
+    deal_badge: Mapped[Optional[str]] = mapped_column(Text)
+    amazons_choice: Mapped[Optional[bool]] = mapped_column(Boolean)
+    best_seller_badge: Mapped[Optional[str]] = mapped_column(Text)
+    bought_last_month: Mapped[Optional[int]] = mapped_column(Integer)
+    # Ratings
+    rating: Mapped[Optional[float]] = mapped_column(Float)
+    rating_count: Mapped[Optional[int]] = mapped_column(Integer)
+    rating_histogram: Mapped[Optional[dict]] = mapped_column(JSON)
+    review_summary: Mapped[Optional[str]] = mapped_column(Text)
+    # Content
+    bullet_count: Mapped[Optional[int]] = mapped_column(Integer)
+    bullets: Mapped[Optional[list]] = mapped_column(JSON)
+    description_chars: Mapped[Optional[int]] = mapped_column(Integer)
+    has_aplus: Mapped[Optional[bool]] = mapped_column(Boolean)
+    has_brand_story: Mapped[Optional[bool]] = mapped_column(Boolean)
+    image_count: Mapped[Optional[int]] = mapped_column(Integer)
+    video_count: Mapped[Optional[int]] = mapped_column(Integer)
+    has_video: Mapped[Optional[bool]] = mapped_column(Boolean)
+    has_variations: Mapped[Optional[bool]] = mapped_column(Boolean)
+    main_image: Mapped[Optional[str]] = mapped_column(Text)
+    brand: Mapped[Optional[str]] = mapped_column(String(120))
+    model_number: Mapped[Optional[str]] = mapped_column(String(200))
+    first_available: Mapped[Optional[str]] = mapped_column(String(64))
+    sales_rank: Mapped[Optional[int]] = mapped_column(Integer)
+    sales_rank_category: Mapped[Optional[str]] = mapped_column(String(300))
+    sales_ranks: Mapped[Optional[list]] = mapped_column(JSON)
+    breadcrumbs: Mapped[Optional[list]] = mapped_column(JSON)
+
+
+class AmazonOfferObservation(Base):
+    """One offer of the 'Otros vendedores' panel at one visit (Amazon, the brand store or a third party)."""
+    __tablename__ = "amazon_offer_observations"
+    __table_args__ = (Index("ix_amazon_offerobs_asin_time", "asin", "observed_at"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    observation_id: Mapped[int] = mapped_column(ForeignKey("amazon_page_observations.id", ondelete="CASCADE"))
+    asin: Mapped[str] = mapped_column(String(16))
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    position: Mapped[Optional[int]] = mapped_column(Integer)
+    is_buybox: Mapped[bool] = mapped_column(Boolean, default=False)
+    seller: Mapped[Optional[str]] = mapped_column(String(300))
+    seller_id: Mapped[Optional[str]] = mapped_column(String(32))
+    price: Mapped[Optional[float]] = mapped_column(Numeric(10, 2))
+    condition: Mapped[Optional[str]] = mapped_column(String(120))
+    ships_from: Mapped[Optional[str]] = mapped_column(String(300))
+    fba: Mapped[Optional[bool]] = mapped_column(Boolean)
+    seller_rating: Mapped[Optional[float]] = mapped_column(Float)
+    seller_ratings_count: Mapped[Optional[int]] = mapped_column(Integer)
+    seller_positive_pct: Mapped[Optional[int]] = mapped_column(Integer)
+    delivery: Mapped[Optional[str]] = mapped_column(Text)
+
+
+class AmazonReview(Base):
+    """A customer review shown on the product page. One row per review (deduplicated); reviewer names are not
+    stored. Amazon shows ~8-13 reviews per page without signing in; the full list is not read."""
+    __tablename__ = "amazon_reviews"
+    __table_args__ = (UniqueConstraint("asin", "review_id", name="uq_amazon_review"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    asin: Mapped[str] = mapped_column(String(16))
+    review_id: Mapped[str] = mapped_column(String(32))
+    rating: Mapped[Optional[float]] = mapped_column(Float)
+    title: Mapped[Optional[str]] = mapped_column(Text)
+    body: Mapped[Optional[str]] = mapped_column(Text)
+    review_date: Mapped[Optional[str]] = mapped_column(String(10))       # YYYY-MM-DD
+    country: Mapped[Optional[str]] = mapped_column(String(80))
+    verified: Mapped[Optional[bool]] = mapped_column(Boolean)
+    helpful_votes: Mapped[Optional[int]] = mapped_column(Integer)
+    variant: Mapped[Optional[str]] = mapped_column(String(300))
+    translated: Mapped[Optional[bool]] = mapped_column(Boolean)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
