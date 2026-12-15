@@ -1,0 +1,60 @@
+name: Avisos (cada hora)
+
+# Notifications (tri/modules/notifications, docs/notifications.md): detects new changes in the history tables
+# (prices, stock, promotions, Where to Buy links, Amazon Buy Box, failed runs), fills each user's inbox in the
+# platform according to their preferences and sends the emails that are due (instant ones and daily/weekly digests).
+# Runs after the hourly price monitor (:17). Works only on the shared database (TRI_DATABASE_URL); nothing is committed.
+# Email needs the secrets TRI_SMTP_HOST, TRI_SMTP_PORT, TRI_SMTP_USER, TRI_SMTP_PASSWORD and TRI_MAIL_FROM; without
+# them the platform inbox still works and emails wait (they expire after 3 days).
+
+on:
+  schedule:
+    - cron: "45 * * * *"
+  workflow_dispatch:
+    inputs:
+      backfill_hours:
+        description: "Solo la primera vez: incluir cambios de las últimas N horas (vacío = desde ahora)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notifications
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: pip install -r requirements.txt
+      - name: Notify
+        env:
+          TRI_DATABASE_URL: ${{ secrets.TRI_DATABASE_URL }}
+          TRI_SMTP_HOST: ${{ secrets.TRI_SMTP_HOST }}
+          TRI_SMTP_PORT: ${{ secrets.TRI_SMTP_PORT }}
+          TRI_SMTP_USER: ${{ secrets.TRI_SMTP_USER }}
+          TRI_SMTP_PASSWORD: ${{ secrets.TRI_SMTP_PASSWORD }}
+          TRI_MAIL_FROM: ${{ secrets.TRI_MAIL_FROM }}
+          TRI_WEB_URL: ${{ vars.TRI_WEB_URL }}
+          BACKFILL: ${{ inputs.backfill_hours || '' }}
+        run: |
+          if [ -z "$TRI_DATABASE_URL" ]; then
+            echo "::warning::TRI_DATABASE_URL no está configurado: no hay usuarios ni datos compartidos, no se hace nada."
+            exit 0
+          fi
+          if [ -z "$TRI_SMTP_HOST" ]; then
+            echo "::notice::Email sin configurar (TRI_SMTP_HOST): solo se llenan los avisos de la plataforma."
+          fi
+          if [ -n "$BACKFILL" ]; then
+            python -m tri.cli notify --backfill-hours "$BACKFILL"
+          else
+            python -m tri.cli notify
+          fi

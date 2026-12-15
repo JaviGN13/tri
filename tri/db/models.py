@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
-                        UniqueConstraint, Index)
+                        UniqueConstraint, Index, func)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -522,3 +522,99 @@ class AmazonReview(Base):
     translated: Mapped[Optional[bool]] = mapped_column(Boolean)
     first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# --- Notifications --------------------------------------------------------------------------------------
+# Events are detected from the history tables (prices, links, Amazon pages, runs) and shared by everyone.
+# Settings, subscriptions and deliveries belong to one platform user (Supabase Auth user id): on Supabase each
+# user reads and writes only their own rows (supabase/web_access.sql). See docs/notifications.md.
+
+class NotificationEvent(Base):
+    """One change worth telling someone about (a price drop, a lost Buy Box...). Deduplicated by ``dedup_key``,
+    which names the source row, so re-running detection never creates the same event twice."""
+    __tablename__ = "notification_events"
+    __table_args__ = (UniqueConstraint("dedup_key", name="uq_notification_event_key"),
+                      Index("ix_notification_event_topic_time", "topic", "detected_at"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    topic: Mapped[str] = mapped_column(String(32))               # see tri/modules/notifications/topics.py
+    dedup_key: Mapped[str] = mapped_column(String(200))
+    severity: Mapped[str] = mapped_column(String(16), default="info")   # info | warning | critical
+    occurred_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))  # when the source saw it
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    brand: Mapped[Optional[str]] = mapped_column(String(64))     # NULL when the offer is not linked to a product
+    retailer: Mapped[Optional[str]] = mapped_column(String(120))
+    model: Mapped[Optional[str]] = mapped_column(String(200))
+    product_id: Mapped[Optional[int]] = mapped_column(ForeignKey("products.id"))   # canonical product (web page)
+    variant_id: Mapped[Optional[int]] = mapped_column(ForeignKey("product_variants.id"))
+    listing_id: Mapped[Optional[int]] = mapped_column(ForeignKey("retailer_listings.id"))
+    title: Mapped[str] = mapped_column(Text)
+    body: Mapped[Optional[str]] = mapped_column(Text)
+    url: Mapped[Optional[str]] = mapped_column(Text)              # retailer page, when there is one
+    old_value: Mapped[Optional[str]] = mapped_column(Text)
+    new_value: Mapped[Optional[str]] = mapped_column(Text)
+    change_pct: Mapped[Optional[float]] = mapped_column(Float)    # price topics: signed % change
+    source_table: Mapped[Optional[str]] = mapped_column(String(64))
+    source_id: Mapped[Optional[int]] = mapped_column(Integer)
+
+
+class NotificationSettings(Base):
+    """A user's general notification settings: digest time and pause. Written by the user from the web."""
+    __tablename__ = "notification_settings"
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)   # Supabase auth.users.id
+    email: Mapped[Optional[str]] = mapped_column(String(320))   # informative; on Supabase the login email is used
+    digest_hour: Mapped[int] = mapped_column(Integer, default=8)         # 0-23, in `timezone`
+    digest_weekday: Mapped[int] = mapped_column(Integer, default=0)      # 0 = Monday (weekly digest)
+    timezone: Mapped[str] = mapped_column(String(64), default="Europe/Madrid")
+    paused: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Server defaults: these rows are inserted from the web (PostgREST), not only by Python.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
+
+class NotificationSubscription(Base):
+    """What a user wants to hear about (topic + optional filters), when (frequency) and where (channels)."""
+    __tablename__ = "notification_subscriptions"
+    __table_args__ = (UniqueConstraint("user_id", "topic", name="uq_notification_sub_user_topic"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("notification_settings.user_id", ondelete="CASCADE"))
+    topic: Mapped[str] = mapped_column(String(32))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    in_app: Mapped[bool] = mapped_column(Boolean, default=True)        # TRI platform inbox
+    email: Mapped[bool] = mapped_column(Boolean, default=False)
+    frequency: Mapped[str] = mapped_column(String(16), default="instant")   # instant | daily | weekly
+    brands: Mapped[Optional[list]] = mapped_column(JSON)        # empty/NULL = all brands
+    retailers: Mapped[Optional[list]] = mapped_column(JSON)     # empty/NULL = all retailers
+    min_change_pct: Mapped[Optional[float]] = mapped_column(Float)   # price topics: smallest change that counts
+    # Server defaults: these rows are inserted from the web (PostgREST), not only by Python.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
+
+class NotificationDelivery(Base):
+    """One event for one user on one channel. ``app`` rows show in the platform from ``due_at``; ``email`` rows
+    are sent by the hourly job once ``due_at`` has passed (instant = next run; daily/weekly = digest time)."""
+    __tablename__ = "notification_deliveries"
+    __table_args__ = (UniqueConstraint("user_id", "event_id", "channel", name="uq_notification_delivery"),
+                      Index("ix_notification_delivery_due", "channel", "status", "due_at"),
+                      Index("ix_notification_delivery_user", "user_id", "channel", "due_at"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(64))
+    event_id: Mapped[int] = mapped_column(ForeignKey("notification_events.id", ondelete="CASCADE"))
+    channel: Mapped[str] = mapped_column(String(8))              # app | email
+    frequency: Mapped[str] = mapped_column(String(16), default="instant")
+    due_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), default="pending")  # app: ready · email: pending|sent|failed|expired
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    read_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))   # app: set by the user
+    error: Mapped[Optional[str]] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    event = relationship("NotificationEvent")
+
+
+class NotificationCursor(Base):
+    """Last source row already scanned by each detector, so every run only looks at what is new."""
+    __tablename__ = "notification_cursors"
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    last_id: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

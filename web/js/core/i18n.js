@@ -149,6 +149,50 @@ const EXACT = {
   "Estado de la última visita": "Last visit status", "Tipo de enlace": "Link type", "Con huecos": "With gaps",
   "Sin ningún dato": "No data at all", "Con enlace oficial": "With official link", "Solo no oficial": "Unofficial only",
   "Enlaces oficiales": "Official links", "Enlaces no oficiales": "Unofficial links", "Sin mapear": "Unmapped",
+  // Alertas
+  "Avisos": "Notifications", "Preferencias": "Preferences", "Sin leer": "Unread", "Todos los temas": "All topics",
+  "Solo sin leer": "Unread only", "Marcar todo como leído": "Mark all as read", "Marcar leído": "Mark read",
+  "Ver producto": "View product", "Abrir tienda": "Open retailer page", "Crítico": "Critical", "Atención": "Warning", "Info": "Info",
+  "Precio y stock": "Price and stock", "Sistema": "System",
+  "Bajadas de precio": "Price drops", "Subidas de precio": "Price increases", "Sin stock": "Out of stock",
+  "Vuelve a haber stock": "Back in stock", "Promoción nueva": "New promotion", "Fin de promoción": "Promotion ended",
+  "Enlace de compra nuevo": "New purchase link", "Enlace de compra retirado": "Purchase link removed", "Enlace roto": "Broken link",
+  "Cambio de Buy Box en Amazon": "Amazon Buy Box change", "Fallo de una extracción": "Extraction failure",
+  "El precio de una oferta baja respecto a la lectura anterior.": "An offer's price falls compared with the previous reading.",
+  "El precio de una oferta sube respecto a la lectura anterior.": "An offer's price rises compared with the previous reading.",
+  "Una oferta pasa a agotada o la tienda deja de listarla.": "An offer goes out of stock or the retailer stops listing it.",
+  "Una oferta agotada vuelve a estar disponible.": "An out-of-stock offer is available again.",
+  "La tienda muestra un precio tachado o una etiqueta de oferta.": "The retailer shows a struck-through price or a deal label.",
+  "Desaparece la promoción de una oferta.": "An offer's promotion ends.",
+  "La web oficial publica un enlace de Dónde comprar nuevo.": "The official site publishes a new Where to Buy link.",
+  "La web oficial deja de publicar un enlace.": "The official site stops publishing a link.",
+  "La página de la tienda responde que no existe (404).": "The retailer page says it does not exist (404).",
+  "Cambia quién tiene la oferta destacada de una ficha de Amazon.es.": "The holder of an Amazon.es page's featured offer changes.",
+  "Una ejecución de TRI termina con error.": "A TRI run ends with an error.",
+  "Al momento": "Instantly", "Resumen diario": "Daily digest", "Resumen semanal": "Weekly digest",
+  "Activo": "On", "Aviso": "Notification", "Tema del aviso": "Topic", "Plataforma": "Platform", "Email": "Email", "Cuándo": "When", "Activar": "Turn on",
+  "Filtros": "Filters", "activos": "on", "Marcas": "Brands", "Todas": "All", "Cambio mínimo (%)": "Minimum change (%)",
+  "cualquiera": "any", "Cuándo y dónde": "When and where", "Email de envío": "Sending to", "El de tu cuenta de TRI.": "Your TRI account email.",
+  "Hora de los resúmenes (Madrid)": "Digest time (Madrid)", "Día del resumen semanal": "Weekly digest day",
+  "Pausar todos los avisos": "Pause all notifications", "Guardar preferencias": "Save preferences",
+  "Preferencias guardadas.": "Preferences saved.", "No se pudieron guardar: ": "Could not save: ",
+  "No se pudieron cargar los avisos: ": "Could not load notifications: ",
+  "No se pudieron cargar tus preferencias: ": "Could not load your preferences: ",
+  "Lunes": "Monday", "Martes": "Tuesday", "Miércoles": "Wednesday", "Jueves": "Thursday", "Viernes": "Friday",
+  "Sábado": "Saturday", "Domingo": "Sunday",
+  "No hay avisos con estos filtros.": "No notifications match these filters.",
+  "Aún no tienes avisos. Elige temas en Preferencias: los cambios se comprueban cada hora.":
+    "No notifications yet. Choose topics in Preferences: changes are checked every hour.",
+  "Los avisos se ven en la plataforma con sesión iniciada (datos en vivo).": "Notifications are shown on the signed-in platform (live data).",
+  "Avisos de cambios de precio, stock, promociones, enlaces y Buy Box, a tu medida.": "Your own alerts on price, stock, promotions, links and Buy Box changes.",
+  "Elige de qué temas quieres avisos, cuándo (al momento o en resumen) y dónde (aquí o por email).":
+    "Choose which topics you get notified about, when (instantly or as a digest) and where (here or by email).",
+  "Las preferencias se guardan por usuario en la plataforma con sesión iniciada. En la copia local puedes verlas, pero no guardarlas.":
+    "Preferences are saved per user on the signed-in platform. In the local copy you can see them but not save them.",
+  "Aún no has guardado tus preferencias: no recibirás avisos hasta que lo hagas. Te proponemos todo en la plataforma y nada por email.":
+    "You have not saved your preferences yet: you will get no notifications until you do. Suggested: everything on the platform, nothing by email.",
+  "«Al momento» llega en la siguiente comprobación (cada hora). Los resúmenes agrupan todos los avisos del día o de la semana en un solo email y aparecen en Avisos a esa hora.":
+    "“Instantly” arrives with the next check (every hour). Digests group the day's or week's notifications into one email and appear under Notifications at that time.",
 };
 
 for (const p of PILLARS) if (PILLAR_HOW_EN[p.id]) EXACT[p.how] = PILLAR_HOW_EN[p.id];
@@ -178,6 +222,7 @@ const PATTERNS = [
   [/^Nota de precio (\d+)$/, "Price score $1"], [/^Sin datos: (.+)$/, "No data: $1"], [/^Sin datos en (.+?): (.+)$/, "No data at $1: $2"],
   [/^(.+) de 5 estrellas$/, "$1 of 5 stars"], [/^ · PVPR (.+)$/, " · RRP $1"],
   [/^Incluye (.+): modelos? retail equivalentes? con su propia ficha y enlaces\.$/, "Includes $1: equivalent retail model(s) with their own page and links."],
+  [/^(\d+) sin leer$/, "$1 unread"],
   [/^(.+) · TRI$/, (m, t) => `${EXACT[t] || t} · TRI`],
 ];
 

@@ -104,6 +104,10 @@ def main(argv=None) -> int:
     sub.add_parser("db-check", help="Explain whether TRI_DATABASE_URL connects (never prints secrets)")
     asq = sub.add_parser("apply-sql", help="Run a SQL script (e.g. supabase/web_access.sql) on TRI_DATABASE_URL")
     asq.add_argument("file")
+    nt = sub.add_parser("notify", help="Notifications: detect changes, fill each user's inbox, send due emails")
+    nt.add_argument("--backfill-hours", type=float, default=None,
+                    help="first run only: also look at changes of the last N hours (default: from now on)")
+    nt.add_argument("--no-email", action="store_true", help="fill the platform inbox but send no email")
     ra = sub.add_parser("run-all")
     ra.add_argument("--no-verify", action="store_true")
     a = ap.parse_args(argv)
@@ -224,6 +228,10 @@ def main(argv=None) -> int:
             return 2
         print(json.dumps(res, indent=2, ensure_ascii=False))
         return 3 if any(isinstance(v, dict) and v.get("stopped") for v in res["retailers"].values()) else 0
+    elif a.cmd == "notify":
+        from tri.modules.notifications.pipeline import run_notifications
+        print(json.dumps(run_notifications(backfill_hours=a.backfill_hours, send_email=not a.no_email),
+                         indent=2, ensure_ascii=False))
     elif a.cmd == "data-gaps":
         from tri.modules.retail_pages.coverage import export_data_gaps
         print(json.dumps(export_data_gaps(), indent=2, ensure_ascii=False))
