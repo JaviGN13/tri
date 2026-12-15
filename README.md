@@ -19,7 +19,7 @@ los principios del proyecto.
 | Amazon.es fichas: precio, Buy Box, vendedores, stock, contenido, valoraciones y opiniones por ASIN | ✅ se ejecuta en un ordenador en España (Supabase) | `tri/modules/amazon_pages/` · [guía](docs/amazon_pages.md) · web: *Amazon.es: fichas* |
 | Precios, stock y promociones cada hora: Tienda Oficial Tapo (nube) y Amazon, PcComponentes, El Corte Inglés y MediaMarkt (navegador en un PC en España) | ✅ | `tri/modules/price_monitor/` · [guía](docs/price_monitor.md) |
 | Avisos por usuario: temas, cuándo (al momento / resumen diario / semanal) y dónde (plataforma / email) | ✅ (email pendiente de cuenta SMTP) | `tri/modules/notifications/` · [guía](docs/notifications.md) |
-| Analytics, alertas | pendiente (huecos en la web) | — |
+| Analytics | pendiente (huecos en la web) | — |
 
 Componentes reutilizables para los siguientes módulos: `tri/core/http.py` (cliente HTTP con ritmo humano,
 robots.txt, reintentos y caché) y `tri/core/retailers.py` (identificación de tiendas, ASIN, IDs y tipo de enlace).
