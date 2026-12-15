@@ -81,8 +81,10 @@ en el navegador.
 Cada vista del scorecard empieza con un marcador (Índice TRI con su barra y una columna por bloque con su nota e
 indicadores) que sigue los filtros. Las tablas tienen una cabecera agrupada por bloque y las notas se pintan con
 tres colores de estado (paleta de J): verde #72E06A bien (70+), naranja #F68511 regular (40-69) y rosa #DE3D82
-mal (menos de 40), los mismos umbrales en todas partes. Índigo #4046CA y lavanda #7E84FA para datos y bloques;
-el teal de TP-Link solo para detalles de marca. Cada bloque es una tarjeta más clara que el fondo. «Solo notas» (`?view=notas`) deja
+mal (menos de 40), los mismos umbrales en todas partes. Cada bloque tiene su color de la paleta: Presencia índigo
+#4046CA, Precio naranja #F68511, Reputación rosa #DE3D82, Ficha lavanda #7E84FA e Índice TRI verde #72E06A
+(tarjeta teñida, cabecera de tabla e icono). El menú usa los mismos colores en sus iconos. El teal de TP-Link
+solo para detalles de marca. Cada bloque es una tarjeta más clara que el fondo. «Solo notas» (`?view=notas`) deja
 solo las cinco notas. Al pulsar un producto se abre su propia página (`#/product?id=…`): a la izquierda la ficha
 (imagen, Índice TRI y datos del producto, fija al bajar); a la derecha Resumen, Por tienda, Precio y stock, y
 Enlaces de compra, con accesos rápidos arriba. «Volver a la lista» regresa a la lista y filtros de antes.

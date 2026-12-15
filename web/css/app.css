@@ -1,7 +1,8 @@
 /* TRI web platform (2026-12-15, J): separate blocks (cards) clearly lighter than the background, light and dark mode.
    No gradients or glows. Colour carries meaning only, with J's palette:
    - status of a value: green #72E06A good (70+), orange #F68511 so-so (40-69), pink #DE3D82 poor (below 40);
-   - data / categories: indigo #4046CA and periwinkle #7E84FA;
+   - one palette colour per block and menu item (indigo, orange, pink, periwinkle, green), as tinted cards,
+     table group headers and icon tiles;
    - TP-Link Teal #4ACBD6 only for brand details (logo text, current menu item, primary button, focus).
    Type: Arial (TP-Link brand fallback). */
 
@@ -62,11 +63,13 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .side-product { font-size: 12px; font-weight: 700; color: var(--brand); }
 .side-nav { display: grid; gap: 14px; }
 .side-label { font-size: 11px; font-weight: 700; color: var(--faint); padding: 0 10px 4px; }
-.side-link { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 6px; color: var(--muted); font-weight: 600; }
-.side-link svg { flex: none; opacity: .85; }
+.side-link { display: flex; align-items: center; gap: 10px; padding: 5px 10px 5px 8px; border-radius: 6px; color: var(--muted); font-weight: 600; }
+.side-link .ico { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; flex: none;
+  background: color-mix(in srgb, var(--c) 18%, transparent); color: color-mix(in srgb, var(--c) 75%, white); }
+[data-theme="light"] .side-link .ico { color: color-mix(in srgb, var(--c) 80%, black); }
+.side-link.current .ico { background: var(--c); color: #fff; }
 .side-link:hover { background: var(--hover); color: var(--text); text-decoration: none; }
 .side-link.current { background: var(--brand-soft); color: var(--text); box-shadow: inset 3px 0 0 var(--brand); }
-.side-link.current svg { color: var(--brand); opacity: 1; }
 .side-link.planned { opacity: .55; font-weight: 400; }
 .side-foot { margin-top: auto; padding: 14px 10px 0; border-top: 1px solid var(--line-soft); display: grid; gap: 8px; }
 .source { font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
@@ -144,7 +147,9 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .grid-2 > .card, .stack > .card { margin-bottom: 0; }
 .stack { display: grid; gap: 16px; align-content: start; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 18px; }
-.kpi { padding: 16px 18px; background: var(--panel); border-radius: var(--radius); box-shadow: var(--card-shadow); }
+.kpi { padding: 16px 18px; background: var(--panel); border-radius: var(--radius); box-shadow: var(--card-shadow); border-top: 4px solid var(--k); }
+.kpi:nth-child(5n+1) { --k: #4046ca; } .kpi:nth-child(5n+2) { --k: #f68511; } .kpi:nth-child(5n+3) { --k: #de3d82; }
+.kpi:nth-child(5n+4) { --k: #7e84fa; } .kpi:nth-child(5n) { --k: #72e06a; }
 .kpi-label { color: var(--muted); font-size: 12px; font-weight: 600; }
 .kpi-value { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
 .kpi-hint { font-size: 12px; color: var(--muted); }
@@ -159,13 +164,24 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 .heat-text.b-bad, .ind-val.tint.b-bad { color: var(--bad-text); }
 
 /* ---------- Scoreboard: one card per block ---------- */
-.c-presence, .c-price, .c-trust, .c-content { --c: var(--c-block); } .c-overall { --c: var(--c-overall); }
+/* One palette colour per block (J, 2026-12-15): Presencia indigo, Precio orange, Reputación pink,
+   Ficha periwinkle, Índice TRI green. --c-ink = the colour made readable as text on the current theme. */
+.c-presence { --c: #4046ca; } .c-price { --c: #f68511; } .c-trust { --c: #de3d82; } .c-content { --c: #7e84fa; } .c-overall { --c: #72e06a; }
+[class*="c-"] { --c-ink: color-mix(in srgb, var(--c) 72%, white); }
+[data-theme="light"] [class*="c-"] { --c-ink: color-mix(in srgb, var(--c) 78%, black); }
+.t-1 { --c: #4046ca; } .t-2 { --c: #f68511; } .t-3 { --c: #de3d82; } .t-4 { --c: #7e84fa; } .t-5 { --c: #72e06a; }
+.tile { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 7px; flex: none; background: var(--c); color: #fff; }
+.c-overall .tile, .t-5 .ico { color: #0b2a0d; }
+.c-price .tile, .t-2 .ico { color: #2b1400; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); flex: none; }
 .scoreboard { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
 .scoreboard.no-main { grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0; }
-.sb-col { padding: 18px 18px 16px; min-width: 0; background: var(--panel); border-radius: var(--radius); box-shadow: var(--card-shadow); }
-.scoreboard.no-main .sb-col { background: var(--panel-2); box-shadow: none; }
-.sb-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13px; }
+.sb-col { padding: 16px 18px 16px; min-width: 0; border-radius: var(--radius); box-shadow: var(--card-shadow);
+  background: color-mix(in srgb, var(--c, var(--panel)) 13%, var(--panel)); border-top: 4px solid var(--c, var(--line)); }
+[data-theme="light"] .sb-col { background: color-mix(in srgb, var(--c, var(--panel)) 8%, var(--panel)); }
+.scoreboard.no-main .sb-col { box-shadow: none; }
+.sb-head { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; color: var(--c-ink, var(--text)); }
+.sb-inds > div + div, .sb-stats > div + div { border-top: 1px dashed color-mix(in srgb, var(--c, var(--line)) 25%, transparent); padding-top: 5px; }
 .sb-partial { margin-left: auto; font-size: 11px; font-weight: 400; color: var(--faint); }
 .sb-figure { display: flex; align-items: baseline; gap: 6px; margin: 12px 0 12px; }
 .sb-num { font-size: 32px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -218,8 +234,10 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
 /* Scorecard: grouped header, heat cells, sticky first column */
 .scorecard th, .scorecard td { white-space: nowrap; vertical-align: middle; }
-.scorecard th.grp { text-align: left; color: var(--text); font-size: 12.5px; padding: 9px 10px 7px; border-left: 1px solid var(--line); border-bottom: 0; }
-.scorecard th.grp::before { content: ""; display: block; height: 3px; background: var(--c); border-radius: 2px; margin: -2px 0 7px; }
+.scorecard th.grp { text-align: left; font-size: 12.5px; padding: 8px 10px; border-left: 2px solid var(--panel); border-bottom: 0;
+  background: color-mix(in srgb, var(--c) 24%, var(--panel)); color: var(--c-ink); box-shadow: inset 0 3px 0 var(--c); }
+.scorecard th.grp .tile { width: 20px; height: 20px; border-radius: 5px; vertical-align: middle; margin-right: 7px; }
+.scorecard .sub-row th[class*="c-"] { background: color-mix(in srgb, var(--c) 9%, var(--panel)); color: var(--c-ink); }
 .grp-name { font-weight: 700; }
 .grp-note { margin-left: 6px; font-size: 11px; font-weight: 400; color: var(--faint); }
 .scorecard .sub-row th { font-size: 11.5px; font-weight: 600; padding: 6px 10px; }
@@ -305,7 +323,10 @@ td.chips .chip { margin: 0 4px 4px 0; }
 .facts-list dd { margin: 0; font-weight: 700; text-align: right; }
 .facts-list .alert dd { color: var(--bad-text); }
 .product-main { min-width: 0; }
-.product-main .panel { scroll-margin-top: 70px; }
+.product-main .panel { scroll-margin-top: 70px; border-top: 4px solid var(--k); }
+.product-main .panel:nth-child(1) { --k: #4046ca; } .product-main .panel:nth-child(2) { --k: #f68511; }
+.product-main .panel:nth-child(3) { --k: #de3d82; } .product-main .panel:nth-child(4) { --k: #7e84fa; }
+.facts { border-top: 4px solid #72e06a; }
 .product-main .table-wrap { box-shadow: none; border: 1px solid var(--line-soft); }
 .offers td { vertical-align: middle; }
 .offers tr.no-data td { color: var(--muted); }

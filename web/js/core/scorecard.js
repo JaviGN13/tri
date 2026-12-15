@@ -6,6 +6,11 @@
 import { h } from "./dom.js";
 import { num } from "./format.js";
 import { chip } from "./ui.js";
+import { icon } from "./icons.js";
+
+/** Icon of each block (shown in a tile of the block colour). */
+const BLOCK_ICON = { presence: "links", price: "promos", trust: "star", content: "shelf", overall: "scorecard" };
+const tile = (id, size = 16) => h("span", { class: "tile" }, icon(BLOCK_ICON[id], size));
 import { PILLARS, INDICATORS, indicatorsOf } from "../data/scoring.js";
 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -121,9 +126,9 @@ export function scoreHead(lead, params, set) {
   lead.forEach((th) => th.setAttribute("rowspan", "2"));
   const top = h("tr", { class: "grp-row" }, lead,
     PILLARS.map((p) => h("th", { class: `grp c-${p.color}`, colspan: d ? 1 + indicatorsOf(p.id).length : 1, title: p.how },
-      h("span", { class: "grp-name" }, p.label),
+      tile(p.id, 13), h("span", { class: "grp-name" }, p.label),
       p.status !== "live" && h("span", { class: "grp-note" }, "datos parciales"))),
-    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how }, h("span", { class: "grp-name" }, OVERALL.label)));
+    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how }, tile("overall", 13), h("span", { class: "grp-name" }, OVERALL.label)));
   const sub = h("tr", { class: "sub-row" },
     PILLARS.map((p) => [
       (() => { const th = sortHeader("Nota", p.id, params, set, `score-h c-${p.color} first`); th.title = p.how; return th; })(),
@@ -180,15 +185,15 @@ export function gauge(value) {
 export function scoreboard(s, { scope = "", extra = [], main = true } = {}) {
   const big = (v) => isVal(v) ? h("span", { class: `sb-num heat-text b-${band(v)}` }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
   return h("section", { class: `scoreboard ${main ? "" : "no-main"}`, "aria-label": "Resumen del scorecard" },
-    main && h("div", { class: "sb-col sb-main", title: OVERALL.how },
-      h("div", { class: "sb-head" }, OVERALL.label),
+    main && h("div", { class: "sb-col sb-main c-overall", title: OVERALL.how },
+      h("div", { class: "sb-head" }, tile("overall"), OVERALL.label),
       h("div", { class: "sb-figure" }, big(s.overall), h("span", { class: "sb-of" }, "de 100")),
       gauge(s.overall),
       h("div", { class: "sb-scope" }, scope, h("span", { class: "muted" }, ` · ${s.basis ?? 0} de ${PILLARS.length} bloques con datos`)),
       extra.length > 0 && h("dl", { class: "sb-stats" }, extra.map(([label, value, cls]) =>
         h("div", { class: cls || "" }, h("dt", {}, label), h("dd", {}, value))))),
     PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
-      h("div", { class: "sb-head" }, h("i", { class: "swatch" }), p.label,
+      h("div", { class: "sb-head" }, tile(p.id), p.label,
         p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
       h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "de 100")),
       h("dl", { class: "sb-inds" }, indicatorsOf(p.id).map((k) => h("div", { title: INDICATORS[k].how },
