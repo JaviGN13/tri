@@ -143,6 +143,10 @@ def extract_retailer_product_id(retailer: str, url: str) -> Optional[str]:
     if retailer == "Worten":
         m = re.search(r"-(\d{6,})$", path.rstrip("/"))
         return m.group(1) if m else None
+    if retailer == "Leroy Merlin":
+        # /productos/<slug>-<ref>.html (the slug may change, the ref does not) or the older /fp/<ref>/<slug>.
+        m = re.search(r"-(\d{7,})\.html$", path) or re.search(r"^/fp/(\d{7,})(?:/|$)", path)
+        return m.group(1) if m else None
     if retailer == "Tienda Oficial Tapo":
         m = re.search(r"/products/([^/?]+)", path)
         return m.group(1) if m else None
@@ -174,6 +178,8 @@ def classify_link(retailer: str, url: str) -> str:
         return "category"
     if retailer == "PcComponentes" and path.count("/") >= 2:
         return "category"
+    if retailer == "Leroy Merlin" and (path.startswith("/productos/") or "-p.html" in path):
+        return "category"   # brand pages (/productos/marcas/...), category trees and "-p.html" landing pages
     if "/c/" in path or "/category" in path or "/categoria" in path or "/collections/" in path:
         return "category"
     if "/products/" in path or "/product/" in path or "/p/" in path or re.search(r"\d{6,}", path):

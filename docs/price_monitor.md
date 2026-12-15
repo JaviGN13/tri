@@ -5,7 +5,7 @@ Módulo `tri/modules/price_monitor/`. Dos partes que escriben en la misma tabla 
 | Parte | Tiendas | Dónde corre | Comando |
 |---|---|---|---|
 | Nube | Tienda Oficial Tapo | GitHub Actions, `.github/workflows/price-monitor.yml` (cada hora, minuto 17 UTC) | `python -m tri.cli monitor-prices` |
-| PC | Amazon.es, PcComponentes, El Corte Inglés, MediaMarkt | Un PC con Windows en España, tarea programada «TRI Precios (PC)» cada hora | `python -m tri.cli monitor-prices-pc` |
+| PC | Amazon.es, PcComponentes, El Corte Inglés, MediaMarkt, Leroy Merlin | Un PC con Windows en España, tarea programada «TRI Precios (PC)» cada hora | `python -m tri.cli monitor-prices-pc` |
 
 ## Qué tiendas y cómo
 
@@ -16,9 +16,12 @@ Módulo `tri/modules/price_monitor/`. Dos partes que escriben en la misma tabla 
 | PcComponentes | Ficha pública en el navegador del PC: JSON-LD de la página (precio, disponibilidad, vendedor) y precio tachado del bloque de precio. | ✅ desde el PC |
 | El Corte Inglés | Igual. El precio tachado de ECI es el PVPR (la página lo rotula «PVPR»): se guarda como `recommended_price`, no como precio anterior. | ✅ desde el PC |
 | MediaMarkt | Igual. Distingue vendedor marketplace («Vendido y enviado por …») y el precio tachado. | ✅ desde el PC |
+| Leroy Merlin | Igual (JSON-LD de la ficha). También es marketplace: se guarda el vendedor para no confundir una oferta de terceros con el precio de Leroy Merlin. Añadida el 2026-12-15; sus enlaces vienen de búsqueda web (la web oficial no enlaza a Leroy Merlin). | ✅ desde el PC (pendiente de la primera ejecución) |
 
 Desde la nube esas cuatro tiendas bloquean (403, Cloudflare o captcha), así que `monitor-prices` no las solicita y
-lo indica en su resultado. robots.txt revisado el 2026-12-14: las cuatro permiten las fichas de producto.
+lo indica en su resultado. robots.txt revisado el 2026-12-14: las cuatro permiten las fichas de producto. Leroy Merlin
+(2026-12-15): su robots.txt no se ha podido revisar desde la nube; el PC lo consulta en cada ejecución y no lee
+ninguna ficha que no permita.
 
 ## Parte PC: cómo lee
 

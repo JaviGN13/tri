@@ -7,7 +7,7 @@ export const OFFICIAL_FOUND_ON = new Set(["detail", "listing", "both"]);
 
 /** Main retailers first (CLAUDE.md), then the official Tapo store, then anything new alphabetically. */
 export const RETAILER_ORDER = ["Amazon", "MediaMarkt", "PcComponentes", "El Corte Inglés", "Carrefour", "FNAC",
-  "Alcampo", "Tienda Oficial Tapo"];
+  "Alcampo", "Leroy Merlin", "Tienda Oficial Tapo"];
 
 /** Retailers removed from the platform (same list as EXCLUDED_RETAILERS in tri/core/retailers.py). */
 export const EXCLUDED_RETAILERS = new Set(["Worten"]);

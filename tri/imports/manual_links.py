@@ -21,7 +21,7 @@ from tri.db.models import (Brand, ExtractionError, Product, ProductVariant, Reta
 from tri.db.session import get_session, init_db
 
 TEMPLATE_RETAILERS = ["Amazon", "MediaMarkt", "PcComponentes", "El Corte Inglés", "Carrefour", "FNAC",
-                      "Alcampo", "Tienda Oficial Tapo"]
+                      "Alcampo", "Leroy Merlin", "Tienda Oficial Tapo"]
 FIXED = ["TRI Variant ID", "Brand", "Section", "Category", "Model", "Variant", "HW Version", "Product Name",
          "Official Product URL"]
 GREY = PatternFill("solid", fgColor="EDEDED")

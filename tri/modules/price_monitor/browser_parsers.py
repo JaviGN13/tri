@@ -65,7 +65,7 @@ def _strike_from_spec(offer: dict) -> Optional[float]:
 
 
 def parse_jsonld_page(raw: dict) -> Optional[Offer]:
-    """MediaMarkt / PcComponentes / El Corte Inglés product page -> Offer (None when the page shows no product)."""
+    """MediaMarkt / PcComponentes / El Corte Inglés / Leroy Merlin product page -> Offer (None when the page shows no product)."""
     products = _products(raw.get("jsonld"))
     if not products:
         return None

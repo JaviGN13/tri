@@ -76,3 +76,25 @@ def test_model_on_page():
     assert _model_on_page("TL-SG1005D", "Switch TP-Link TL‑SG1005D 5 puertos")
     assert _model_on_page("Tapo C410", "Tapo C410(4-Pack) cámara")
     assert not _model_on_page("Tapo C410", "Tapo C420 cámara")
+
+
+def test_leroy_merlin_links():
+    from tri.core.retailers import classify_link, extract_retailer_product_id, identify_retailer
+    base = "https://www.leroymerlin.es/productos/"
+    cases = [
+        (base + "camara-ip-wifi-360-tp-link-tapo-c210-83610172.html", "product", "83610172"),
+        # same product under another slug and under a category path: same reference
+        (base + "tp-link-tapo-c210-almohadilla-camara-de-seguridad-ip-interior-83610172.html", "product", "83610172"),
+        (base + "electricidad-y-domotica/accesorios-de-informatica-y-smartphone/repetidores-wifi-amplificadores-y-plc/"
+                "repetidor-wifi-tp-link-ac1200-dualband-19220726.html", "product", "19220726"),
+        ("https://leroymerlin.es/fp/18958751/kit-plc-repetidor-wifi-tp-link", "product", "18958751"),
+        (base + "marcas/tp-link/?p=3", "category", None),
+        (base + "electricidad-y-domotica/accesorios-de-informatica-y-smartphone/repetidores-wifi-amplificadores-y-plc/"
+                "plc-tp-link-p.html", "category", None),
+        ("https://www.leroymerlin.es/", "homepage", None),
+    ]
+    for url, kind, ref in cases:
+        m = identify_retailer(url)
+        assert (m.name, m.identified_by) == ("Leroy Merlin", "domain")
+        assert classify_link(m.name, url) == kind, url
+        assert extract_retailer_product_id(m.name, url) == ref, url

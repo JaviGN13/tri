@@ -10,7 +10,7 @@
     python -m tri.cli observe-pages [--retailer Alcampo] [--limit N]   # price, reviews, content per listing
     python -m tri.cli data-gaps        # what each scorecard pillar is missing, per retailer
     python -m tri.cli monitor-prices [--retailer "Tienda Oficial Tapo"]   # hourly price, stock and promos
-    python -m tri.cli monitor-prices-pc [--minutes 45] [--headed]   # same for Amazon, PCC, ECI, MM (PC in Spain)
+    python -m tri.cli monitor-prices-pc [--minutes 45] [--headed]   # same for Amazon, PCC, ECI, MM, Leroy Merlin (PC in Spain)
     python -m tri.cli export
     python -m tri.cli export-web       # data snapshot for the web platform (web/data/catalogue.json)
     python -m tri.cli export-images    # product thumbnails from the official sites (web/img/products/)
@@ -63,7 +63,7 @@ def main(argv=None) -> int:
     mp = sub.add_parser("monitor-prices", help="Price, stock and promotions of the monitored retailers (hourly)")
     mp.add_argument("--retailer", help="Comma separated retailers (default: all monitored)")
     mpc = sub.add_parser("monitor-prices-pc", help="Price, stock and promotions of Amazon, PcComponentes, "
-                         "El Corte Inglés and MediaMarkt from a browser on a computer in Spain")
+                         "El Corte Inglés, MediaMarkt and Leroy Merlin from a browser on a computer in Spain")
     mpc.add_argument("--minutes", type=float, default=45, help="run length (default 45, for an hourly task)")
     mpc.add_argument("--retailer", help="Comma separated retailers (default: the four)")
     mpc.add_argument("--headed", action="store_true", help="show the browser window")

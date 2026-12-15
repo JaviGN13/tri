@@ -1,4 +1,4 @@
-// Runs inside a retailer product page (Playwright page.evaluate) on MediaMarkt, PcComponentes or El Corte Inglés.
+// Runs inside a retailer product page (Playwright page.evaluate) on MediaMarkt, PcComponentes, El Corte Inglés or Leroy Merlin.
 // Reads only what any visitor sees: the page's schema.org JSON-LD and a few visible price / badge texts.
 // No clicks, no form input. Returns raw values; tri/modules/price_monitor/browser_parsers.py types them.
 () => {
@@ -11,7 +11,7 @@
 
   // Anti-bot pages: recorded and the retailer is left alone for the rest of the run. Never solved.
   out.challenge = /just a moment|un momento|attention required|access denied|acceso denegado|are you a robot|eres un robot/i.test(title)
-    || !!document.querySelector("#challenge-form, #cf-challenge-running, iframe[src*='challenges.cloudflare.com'], #px-captcha, iframe[src*='captcha'], form[action*='captcha']")
+    || !!document.querySelector("#challenge-form, #cf-challenge-running, iframe[src*='challenges.cloudflare.com'], #px-captcha, iframe[src*='captcha'], iframe[src*='captcha-delivery'], form[action*='captcha']")
     || /verifica que eres (un )?humano|verify you are human|captcha/i.test(body.slice(0, 600));
 
   out.jsonld = [];

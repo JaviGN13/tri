@@ -4,7 +4,8 @@ name: "Supabase: preparar base de datos y cargar datos"
 # (Supabase → Connect → "Session pooler" connection string, with the database password in it).
 # 1. creates the tables and web views (init-db), 2. copies the current catalogue, Where to Buy links and
 # scorecard readings from data/tri.db (additive: never overwrites or deletes), 3. applies the access rules
-# (only signed-in users can read; the anonymous key gets nothing). Safe to run again.
+# (only signed-in users can read; the anonymous key gets nothing), 4. imports the links found by web search
+# (config/search_found_links.csv). Safe to run again.
 
 on:
   workflow_dispatch: {}
@@ -58,6 +59,13 @@ jobs:
           for t, s in stats.items():
               print(f"| {t} | {s['source']} | {s['inserted']} | {s['already_there']} |")
           PY
+      - name: Import retailer links found by web search (config/search_found_links.csv)
+        env:
+          TRI_DATABASE_URL: ${{ secrets.TRI_DATABASE_URL }}
+        # Additive and safe to repeat: links already in the database are skipped. Each new page is requested
+        # once, politely; blocked pages stay "unverified", never bypassed.
+        run: |
+          python -m tri.cli import-search-links 2>/dev/null || { echo "::error::La importación de enlaces de búsqueda falló"; exit 1; }
       - name: Check what the web will read
         env:
           TRI_DATABASE_URL: ${{ secrets.TRI_DATABASE_URL }}

@@ -1,4 +1,4 @@
-# TRI · Precio, stock y promociones cada hora en Amazon.es, PcComponentes, El Corte Inglés y MediaMarkt,
+# TRI · Precio, stock y promociones cada hora en Amazon.es, PcComponentes, El Corte Inglés, MediaMarkt y Leroy Merlin,
 # desde un ordenador con Windows en España (estas tiendas bloquean los servidores en la nube).
 #
 # Instalación (una vez por ordenador; se puede repetir igual en otro PC):
@@ -58,7 +58,7 @@ $Trigger = New-ScheduledTaskTrigger -Once -At $Start -RepetitionInterval (New-Ti
 $Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopOnIdleEnd -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit (New-TimeSpan -Minutes ($Minutes + 10)) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName "TRI Precios (PC)" -Action $Action -Trigger $Trigger -Settings $Settings `
-    -Description "TRI: precio, stock y promociones de Amazon, PcComponentes, El Corte Inglés y MediaMarkt; ritmo pausado, para si hay captcha" `
+    -Description "TRI: precio, stock y promociones de Amazon, PcComponentes, El Corte Inglés, MediaMarkt y Leroy Merlin; ritmo pausado, para si hay captcha" `
     -Force | Out-Null
 Write-Host ""
 Write-Host "Listo. Tarea 'TRI Precios (PC)' programada cada hora desde las $($Start.ToString('HH:mm')) ($Minutes min por ejecución)."
