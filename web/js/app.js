@@ -34,12 +34,11 @@ const SHARED = ["q", "brand", "section", "category", "retailer", "links", "view"
 
 /** Labelled sidebar: sections by group, data status and session at the bottom. */
 function sidebar(auth, cat) {
-  let tone = 0;   // each menu item gets the next palette colour
   return h("aside", { class: "side", "aria-label": "Secciones" },
     h("a", { class: "side-brand", href: "#/" }, LOGO(), h("span", { class: "side-product" }, "Retail Intelligence")),
     h("nav", { class: "side-nav" }, NAV.map((g) => h("div", { class: "side-group" },
       h("div", { class: "side-label" }, g.label),
-      g.items.map((m) => h("a", { href: buildHash(m.id), class: `side-link t-${(tone++ % 5) + 1} ${m.status === "planned" ? "planned" : ""}`,
+      g.items.map((m) => h("a", { href: buildHash(m.id), class: `side-link ${m.status === "planned" ? "planned" : ""}`,
         dataset: { id: m.id, keep: g.keep ? "1" : "" } }, h("span", { class: "ico" }, icon(m.icon || "scorecard", 16)), h("span", {}, m.title)))))),
     h("div", { class: "side-foot" },
       h("div", { class: `source ${cat.mode}` }, cat.mode === "supabase" ? "Datos en vivo" : "Copia local de datos"),

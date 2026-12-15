@@ -1,7 +1,10 @@
-// Applies the saved theme (light / dark) before the page paints, so it never flashes the other one.
+// Applies the theme (light / dark) before the page paints, so it never flashes the other one.
+// A choice saved with the switch wins; otherwise it follows the system setting.
 (function () {
-  var t = "dark";
-  try { t = localStorage.getItem("tri.theme") === "light" ? "light" : "dark"; } catch (e) { /* default */ }
+  var t = "dark", saved = null;
+  try { saved = localStorage.getItem("tri.theme"); } catch (e) { /* default */ }
+  if (saved === "light" || saved === "dark") t = saved;
+  else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) t = "light";
   document.documentElement.setAttribute("data-theme", t);
   try { if (localStorage.getItem("tri.lang") === "en") document.documentElement.lang = "en"; } catch (e) { /* default */ }
 })();
