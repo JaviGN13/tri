@@ -5,7 +5,7 @@ import { h, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
 import { productTitle, chip, emptyState, variantLinks, gapHints } from "../core/ui.js";
-import { blockCards, scoreHead, scoreCells, viewToggle, ring, stars } from "../core/scorecard.js";
+import { scoreboard, scoreHead, scoreCells, viewToggle, gauge, stars } from "../core/scorecard.js";
 import { productScore, retailerApplies, referencePrice, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
 import { OBS_STATUS, statusOf, reasonOf } from "../data/coverage.js";
@@ -14,41 +14,51 @@ const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const AVAIL = { in_stock: ["En stock", "ok"], out_of_stock: ["Agotado", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
 
-function section(title, subtitle, ...body) {
-  return h("section", { class: "panel" },
+function section(id, title, subtitle, ...body) {
+  return h("section", { class: "panel", id: `sec-${id}` },
     h("header", { class: "panel-head" }, h("h2", {}, title), subtitle && h("p", { class: "muted small" }, subtitle)),
     ...body);
 }
 
-function hero(p, s) {
+/** Left column: picture, name and the facts of the product, always in view while scrolling. */
+function factSheet(p, s) {
   const withPage = new Set(p.variants.flatMap((v) => v.listings).filter((l) => l.link_type === "product").map((l) => l.retailer)).size;
   const without = p.variants.filter((v) => !v.listings.length).length;
-  const stat = (label, value, cls = "") => h("div", { class: `stat ${cls}` }, h("span", { class: "stat-v" }, value), h("span", { class: "stat-l" }, label));
-  const crumbs = [
-    p.brand && [p.brand, buildHash("products", { brand: p.brand })],
-    p.section && [p.section, buildHash("products", { section: p.section })],
-    p.category && [p.category, buildHash("products", { category: p.category })],
-  ].filter(Boolean);
-  return h("section", { class: "hero" },
-    h("div", { class: "hero-img" }, p.imageUrl
-      ? h("img", { src: p.imageUrl, alt: p.model, referrerpolicy: "no-referrer", onerror: (e) => e.target.remove() })
-      : h("span", { class: "muted small" }, "Sin imagen")),
-    h("div", { class: "hero-info" },
-      h("nav", { class: "crumbs small", "aria-label": "Ruta" }, crumbs.map(([t, href], i) => [i > 0 && h("span", { class: "sep" }, "›"), h("a", { href }, t)])),
-      h("h1", {}, productTitle(p)),
-      h("p", { class: "hero-name" }, p.name || h("span", { class: "muted" }, "Sin nombre en la web oficial")),
-      p.subcategory && h("div", { class: "hero-chips" }, chip(p.subcategory)),
-      h("div", { class: "hero-stats" },
-        stat("variantes", num(p.variants.length)), stat("enlaces de compra", num(p.listingCount)),
-        stat("tiendas con ficha", num(withPage)), stat("opiniones", s.m.reviews == null ? "—" : num(s.m.reviews)),
-        stat("variantes sin enlaces", num(without), without ? "alert" : "")),
-      p.aliases.length > 0 && h("p", { class: "notice info" },
-        `Incluye ${p.aliases.join(", ")}: modelo${p.aliases.length > 1 ? "s" : ""} retail equivalente${p.aliases.length > 1 ? "s" : ""} con su propia ficha y enlaces.`),
-      h("div", { class: "actions" },
-        p.officialUrl && extLink(p.officialUrl, "Ficha oficial en tp-link.com ↗", "btn small"),
-        h("span", { class: "muted small" }, "Extraído: ", dateTime(p.extractedAt)))),
-    h("div", { class: "hero-score" }, ring(s.overall, "xl"), h("div", { class: "muted small" }, "Índice TRI"),
-      h("div", { class: "muted small" }, `${s.basis} de 4 bloques con datos`)));
+  const fact = (label, value, cls = "") => value != null && value !== "" && h("div", { class: cls }, h("dt", {}, label), h("dd", {}, value));
+  const crumb = (t, params) => h("a", { href: buildHash("products", params) }, t);
+  const img = h("img", { src: p.imageUrl, alt: p.model, referrerpolicy: "no-referrer" });
+  img.addEventListener("error", () => { img.style.display = "none"; });
+  return h("aside", { class: "facts" },
+    h("div", { class: "facts-img" }, p.imageUrl ? img : h("span", { class: "muted small" }, "Sin imagen")),
+    h("h1", { class: "facts-title" }, productTitle(p)),
+    h("p", { class: "facts-name" }, p.name || h("span", { class: "muted" }, "Sin nombre en la web oficial")),
+    h("div", { class: "facts-score", title: "Índice TRI: media de los bloques con datos" },
+      h("span", { class: "muted small" }, "Índice TRI"),
+      h("div", { class: "facts-num heat-text", style: s.overall == null ? null : `--v:${Math.round(s.overall)}` },
+        s.overall == null ? "—" : Math.round(s.overall), h("span", { class: "sb-of" }, "de 100")),
+      gauge(s.overall),
+      h("span", { class: "muted small" }, `${s.basis} de 4 bloques con datos`)),
+    h("dl", { class: "facts-list" },
+      fact("Marca", p.brand && crumb(p.brand, { brand: p.brand })),
+      fact("Sección", p.section && crumb(p.section, { section: p.section })),
+      fact("Categoría", p.category && crumb(p.category, { category: p.category })),
+      fact("Subcategoría", p.subcategory),
+      fact("Variantes", num(p.variants.length)),
+      fact("Enlaces de compra", num(p.listingCount)),
+      fact("Tiendas con ficha", num(withPage)),
+      fact("Opiniones", s.m.reviews == null ? "—" : num(s.m.reviews)),
+      fact("Variantes sin enlaces", num(without), without ? "alert" : ""),
+      fact("Extraído", dateTime(p.extractedAt))),
+    p.aliases.length > 0 && h("p", { class: "notice info small" },
+      `Incluye ${p.aliases.join(", ")}: modelo${p.aliases.length > 1 ? "s" : ""} retail equivalente${p.aliases.length > 1 ? "s" : ""} con su propia ficha y enlaces.`),
+    p.officialUrl && extLink(p.officialUrl, "Ver en tp-link.com ↗", "btn block"));
+}
+
+const SECTIONS = [["resumen", "Resumen"], ["tiendas", "Por tienda"], ["fichas", "Precio y stock"], ["enlaces", "Enlaces de compra"]];
+
+function jumpNav() {
+  return h("nav", { class: "jump", "aria-label": "Secciones de la ficha" }, SECTIONS.map(([id, label]) =>
+    h("button", { type: "button", onclick: () => document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }) }, label)));
 }
 
 function perRetailer(p, cat, params) {
@@ -127,26 +137,28 @@ export default {
   render({ cat, params, set, back }) {
     const p = cat.products.find((x) => String(x.id) === String(params.id));
     const backLink = h("a", { class: "back", href: back || buildHash("products"),
-      onclick: (e) => { if (back) { e.preventDefault(); history.back(); } } }, "← Volver");
+      onclick: (e) => { if (back) { e.preventDefault(); history.back(); } } }, "← Volver a la lista");
     if (!p) return [backLink, emptyState("Este producto no existe o ya no está activo en el catálogo.")];
     document.title = `${p.model} · TRI`;
     const s = productScore(p, cat.retailers);
     return [
-      h("div", { class: "page-top" }, backLink, viewToggle(params, set)),
-      hero(p, s),
-      blockCards(s, { main: false }),
-      section("Puntuación por tienda", "Cada bloque en cada tienda. Pasa el ratón por un guion para ver por qué falta el dato.",
-        perRetailer(p, cat, params)),
-      section("Precio, stock y Buy Box por ficha", "Lo que mostró cada ficha de tienda en la última lectura. Índice = precio / referencia × 100.",
-        offers(p)),
-      section(`Variantes y enlaces de compra (${p.variants.length})`, "Enlaces de la web oficial (Dónde comprar) y, aparte, los no oficiales.",
-        p.variants.map((v) => h("div", { class: "variant" },
-          h("div", { class: "variant-head" },
-            h("strong", {}, v.retailModel ? `${v.retailModel} (retail)` : p.model),
-            v.label && chip(v.label), v.hardwareVersion && chip(v.hardwareVersion, "muted"),
-            v.sourceVariantId && h("span", { class: "muted small mono" }, `ID web ${v.sourceVariantId}`),
-            v.url && extLink(v.url, "ficha ↗", "small")),
-          variantLinks(v)))),
+      h("div", { class: "page-top" }, backLink, h("div", { class: "actions" }, jumpNav(), viewToggle(params, set))),
+      h("div", { class: "product-layout" },
+        factSheet(p, s),
+        h("div", { class: "product-main" },
+          section("resumen", "Resumen", "Nota de cada bloque en todas las tiendas, con sus indicadores.", scoreboard(s, { main: false })),
+          section("tiendas", "Por tienda", "Cada bloque en cada tienda. Pasa el ratón por un guion para ver por qué falta el dato.",
+            perRetailer(p, cat, params)),
+          section("fichas", "Precio, stock y Buy Box por ficha", "Lo que mostró cada ficha de tienda en la última lectura. Índice = precio / referencia × 100.",
+            offers(p)),
+          section("enlaces", `Variantes y enlaces de compra (${p.variants.length})`, "Enlaces de la web oficial (Dónde comprar) y, aparte, los no oficiales.",
+            p.variants.map((v) => h("div", { class: "variant" },
+              h("div", { class: "variant-head" },
+                h("strong", {}, v.retailModel ? `${v.retailModel} (retail)` : p.model),
+                v.label && chip(v.label), v.hardwareVersion && chip(v.hardwareVersion, "muted"),
+                v.sourceVariantId && h("span", { class: "muted small mono" }, `ID web ${v.sourceVariantId}`),
+                v.url && extLink(v.url, "ficha ↗", "small")),
+              variantLinks(v)))))),
     ];
   },
 };

@@ -1,0 +1,240 @@
+// Interface language (ES / EN). The UI is written in Spanish; in English mode every text node and the
+// title / placeholder / aria-label attributes rendered inside the app are translated from this dictionary
+// (exact phrases first, then patterns for texts with numbers). Data (product names, categories, retailer
+// names, reasons recorded by the pipelines) is never translated: only UI phrases listed here change.
+// A phrase that is missing simply stays in Spanish.
+
+import { PILLARS, INDICATORS } from "../data/scoring.js";
+
+const KEY = "tri.lang";
+export const LANGS = ["es", "en"];
+
+export function getLang() {
+  try { return localStorage.getItem(KEY) === "en" ? "en" : "es"; } catch { return "es"; }
+}
+
+export function setLang(lang) {
+  try { localStorage.setItem(KEY, lang); } catch { /* private mode: session only */ }
+  document.documentElement.lang = lang;
+}
+
+const PILLAR_HOW_EN = {
+  presence: "Presence of each product at each retailer from the purchase links: product page linked from the official " +
+    "site = 100; page found by web search or added by hand = 75; only a generic link (retailer search or category) = 30; " +
+    "no link = 0. Position in each retailer's search is not measured yet.",
+  price: "Provisional. Current price against a reference price for the same variant: the RRP shown by the Tapo Official " +
+    "Store or, if none, that retailer's regular price; failing that, the lowest price seen at another retailer. At or below " +
+    "the reference = 100; each 1 % above takes 4 points off (25 % or more = 0). No reference or no price read: no data.",
+  trust: "Provisional. 60 % average rating (3★ or less = 0, 5★ = 100) and 40 % number of reviews (log scale, 100 reviews " +
+    "or more = 100). Page without reviews = 0. Retailer that shows no reviews: no data.",
+  content: "Provisional. Title with the model 15; images 25 (6 or more = 25); description 20 (500+ characters = 20, " +
+    "150+ = 10); specifications 15; video 10; in stock 15 (pre-order 7).",
+};
+
+const INDICATOR_EN = {
+  assortment: ["Assortment", "Share of product × retailer pairs that have a product page (not just a generic link)."],
+  search: ["Search", "Pending: position of the product in each retailer's search. Not measured yet; no source."],
+  priceIndex: ["Price index", "Current price / reference price × 100 (RRP, or the official store price, or the lowest at another " +
+    "retailer). 100 = at reference; below 100 = cheaper; above 100 = more expensive."],
+  buybox: ["Buy Box", "Amazon.es pages read where the featured offer (Buy Box) is held by Amazon or the brand's official " +
+    "store, not a third party. Only Amazon shows a Buy Box."],
+  rating: ["Rating", "Average stars of the pages, weighted by number of reviews."],
+  reviews: ["Reviews", "Total reviews on the pages read (a page linked from several variants counts once)."],
+  images: ["Images", "Average images per page. 6 or more is a full gallery."],
+  video: ["Video", "Pages read that have a video."],
+  complete: ["Complete page", "Pages with all the basics: model in the title, 6+ images, 500+ character description and " +
+    "specifications (or 5+ bullets on Amazon)."],
+  stock: ["In stock", "Pages read that show the product available to buy."],
+};
+
+const EXACT = {
+  // Shell and navigation
+  "Retail Intelligence": "Retail Intelligence", "Scorecard": "Scorecard", "Datos": "Data", "Próximamente": "Coming soon",
+  "Tiendas": "Retailers", "Productos": "Products", "Categorías": "Categories", "Enlaces de compra": "Purchase links",
+  "Cobertura de datos": "Data coverage", "Amazon Vendor": "Amazon Vendor", "Amazon.es: fichas": "Amazon.es: pages",
+  "Stock": "Stock", "Promociones": "Promotions", "Analytics": "Analytics", "Alertas": "Alerts",
+  "Datos en vivo": "Live data", "Copia local de datos": "Local data copy", "Última extracción": "Last extraction",
+  "Cerrar sesión": "Sign out", "Menú": "Menu", "Secciones": "Sections", "Idioma": "Language", "Tema": "Theme",
+  "Modo claro": "Light mode", "Modo oscuro": "Dark mode",
+  "Cargando…": "Loading…", "Cargando catálogo…": "Loading catalogue…", "No se pudieron cargar los datos": "Could not load the data",
+  "Reintentar": "Retry",
+  "Cómo trabaja cada tienda nuestro catálogo.": "How each retailer handles our catalogue.",
+  "Cómo está cada producto en las tiendas. Pulsa uno para ver su ficha completa.": "How each product is doing at the retailers. Click one to see its full page.",
+  "Qué familias de producto van mejor y cuáles necesitan trabajo.": "Which product families do best and which need work.",
+  // Filters and controls
+  "Buscar modelo, nombre, TC, ASIN…": "Search model, name, TC, ASIN…", "Buscar": "Search",
+  "Marca": "Brand", "Sección": "Section", "Categoría": "Category", "Tienda": "Retailer", "Enlaces": "Links",
+  "Quitar filtros": "Clear filters", "Exportar CSV": "Export CSV", "Detalle": "Detail", "Solo notas": "Scores only",
+  "Columnas": "Columns", "‹ Anterior": "‹ Previous", "Siguiente ›": "Next ›", "Ordenar": "Sort",
+  "Con enlaces oficiales": "With official links", "Solo enlaces no oficiales": "Only unofficial links", "Sin enlaces": "No links",
+  // Scorecard
+  "Presencia": "Presence", "Precio": "Price", "Reputación": "Reputation", "Ficha y conversión": "Page & conversion", "Ficha": "Page",
+  "Índice TRI": "TRI Index", "Nota": "Score", "parcial": "partial", "datos parciales": "partial data", "pendiente": "pending",
+  "de 100": "of 100", "Productos aplicables": "Applicable products", "Con ficha": "With page", "Con ficha de producto": "With product page",
+  "Con algún enlace": "With any link", "Todas las tiendas": "All retailers", "Sin datos todavía": "No data yet",
+  "Sin bloques con datos": "No blocks with data", "Solo hay datos en algunas tiendas": "Data only at some retailers",
+  "Cómo se puntúa cada bloque": "How each block is scored", "Con datos": "With data", "Datos parciales": "Partial data",
+  "Pendiente": "Pending", "Ver cobertura de datos por tienda": "See data coverage by retailer",
+  "Precio, Reputación y Ficha solo tienen datos en las tiendas cuyas fichas se pueden leer. ":
+    "Price, Reputation and Page only have data at retailers whose pages can be read. ",
+  "Media ponderada (25 % cada bloque) de los bloques que ya tienen datos. Indica en cuántos se basa.":
+    "Weighted average (25 % each block) of the blocks that have data. Shows how many it is based on.",
+  "Resumen del scorecard": "Scorecard summary", "Bloques del scorecard": "Scorecard blocks",
+  "Variantes sin enlaces": "Variants without links", "Sin opiniones": "No reviews",
+  "Ninguna tienda coincide con los filtros.": "No retailer matches the filters.",
+  "Ningún producto coincide con los filtros.": "No product matches the filters.",
+  "Ninguna categoría coincide con los filtros.": "No category matches the filters.",
+  "Ningún enlace coincide con los filtros.": "No link matches the filters.",
+  "Ninguna ficha coincide con los filtros.": "No page matches the filters.",
+  "Ningún ASIN coincide con los filtros.": "No ASIN matches the filters.",
+  "Producto": "Product", "Variante": "Variant", "Variantes": "Variants", "Sin categoría": "Uncategorised",
+  "Sin enlaces oficiales": "No official links", "Modelo retail equivalente": "Equivalent retail model",
+  // Product page
+  "← Volver a la lista": "← Back to the list", "Resumen": "Summary", "Por tienda": "By retailer", "Precio y stock": "Price & stock",
+  "Secciones de la ficha": "Page sections", "Subcategoría": "Subcategory", "Tiendas con ficha": "Retailers with page",
+  "Opiniones": "Reviews", "Extraído": "Extracted", "Ver en tp-link.com ↗": "View on tp-link.com ↗", "Sin imagen": "No image",
+  "Sin nombre en la web oficial": "No name on the official site", "Índice TRI: media de los bloques con datos": "TRI Index: average of the blocks with data",
+  "Nota de cada bloque en todas las tiendas, con sus indicadores.": "Score of each block across all retailers, with its indicators.",
+  "Cada bloque en cada tienda. Pasa el ratón por un guion para ver por qué falta el dato.": "Each block at each retailer. Hover a dash to see why the data is missing.",
+  "Precio, stock y Buy Box por ficha": "Price, stock and Buy Box by page",
+  "Lo que mostró cada ficha de tienda en la última lectura. Índice = precio / referencia × 100.":
+    "What each retailer page showed at the last read. Index = price / reference × 100.",
+  "Enlaces de la web oficial (Dónde comprar) y, aparte, los no oficiales.": "Links from the official site (Where to Buy) and, separately, the unofficial ones.",
+  "Este producto no existe o ya no está activo en el catálogo.": "This product does not exist or is no longer active in the catalogue.",
+  "Ninguna tienda aplica a este producto.": "No retailer applies to this product.",
+  "Enlace": "Link", "Ficha ↗": "Page ↗", "Genérico ↗": "Generic ↗", "Sin enlace": "No link", "Referencia": "Reference",
+  "Índice": "Index", "Contenido": "Content", "Leída": "Read", "sin referencia": "no reference", "sin leer": "not read",
+  "Solo Amazon muestra Buy Box": "Only Amazon shows a Buy Box", "Esta ficha aún no se ha leído desde el PC en España": "This page has not been read from the PC in Spain yet",
+  "lector Amazon.es (PC)": "Amazon.es reader (PC)", "Unidad": "Single unit", "PVPR": "RRP", "precio de la tienda oficial": "official store price",
+  "precio más bajo en otra tienda": "lowest price at another retailer",
+  "Sin enlaces de compra: no hay fichas de tienda que leer.": "No purchase links: no retailer pages to read.",
+  "En stock": "In stock", "Agotado": "Out of stock", "Reserva": "Pre-order", "Desconocido": "Unknown", "Stock desconocido": "Stock unknown",
+  // Buy Box and statuses
+  "Tienda oficial TP-Link": "TP-Link official store", "Tercero": "Third party", "Sin Buy Box": "No Buy Box", "Sin leer": "Not read",
+  "Pocas unidades": "Few left", "Otro": "Other", "Captcha (pendiente)": "Captcha (pending)", "Ficha no existe": "Page does not exist",
+  "Error de lectura": "Read error", "Bloqueada": "Blocked", "Error": "Error", "Sin fuente": "No source", "Enlace genérico": "Generic link",
+  "No visitada": "Not visited", "Verificado": "Verified", "Redirige a página genérica": "Redirects to a generic page",
+  "Roto (404)": "Broken (404)", "No verificable (bloqueo tienda)": "Not verifiable (retailer block)",
+  "No verificable (robots.txt)": "Not verifiable (robots.txt)", "No verificado (sin acceso de red)": "Not verified (no network access)",
+  "Sin verificar": "Not checked", "Tipo": "Type", "ID tienda": "Retailer ID", "Estado": "Status", "Ficha de la tienda": "Retailer page",
+  "Revisado": "Checked", "Origen": "Origin", "Web oficial": "Official site", "Manual (Excel)": "Manual (Excel)",
+  "Búsqueda web (no oficial)": "Web search (unofficial)", "genérico": "generic", "Búsqueda": "Search", "Página principal": "Home page",
+  " añadidos a mano": " added by hand", " no publicados en la web oficial, pendientes de confirmar": " not published on the official site, to be confirmed",
+  "Sin enlaces en la web oficial.": "No links on the official site.",
+  "La extracción falló para esta variante: no es prueba de que no haya enlaces.": "Extraction failed for this variant: this is not proof that there are no links.",
+  "La web oficial no publica enlaces de Dónde comprar para esta variante.": "The official site publishes no Where to Buy links for this variant.",
+  "Imagen no disponible": "Image not available", "Destino: ": "Destination: ",
+  // Planned sections
+  "Qué mostrará": "What it will show", "Fuentes de datos previstas": "Planned data sources",
+  "Disponibilidad por tienda y variante.": "Availability by retailer and variant.", "Descuentos y campañas activas.": "Active discounts and campaigns.",
+  "Ventas y rendimiento de marketing.": "Sales and marketing performance.", "Avisos de cambios relevantes.": "Alerts on relevant changes.",
+  // Login
+  "Iniciar sesión": "Sign in", "Contraseña": "Password", "Entrar": "Sign in", "¿Has olvidado la contraseña?": "Forgot your password?",
+  "El acceso es solo por invitación. Pide una cuenta al administrador de TRI.": "Access is by invitation only. Ask the TRI administrator for an account.",
+  "Email o contraseña incorrectos.": "Wrong email or password.", "Crea tu contraseña": "Create your password",
+  "Contraseña nueva": "New password", "Repite la contraseña": "Repeat the password", "Guardar y entrar": "Save and sign in",
+  "Las contraseñas no coinciden.": "The passwords do not match.", "Usa al menos 8 caracteres.": "Use at least 8 characters.",
+  "Escribe tu email y vuelve a pulsar.": "Type your email and press again.",
+  "Si el email tiene cuenta, recibirás un enlace para crear una contraseña nueva.": "If the email has an account, you will receive a link to create a new password.",
+  "Tu email aún no está confirmado. Revisa la invitación que recibiste.": "Your email is not confirmed yet. Check the invitation you received.",
+  // Common
+  "Sí": "Yes", "No": "No", "sí": "yes", "Sin datos": "No data", "sin datos": "no data", "Valoración": "Rating", "Imágenes": "Images",
+  "Vídeo": "Video", "Viñetas": "Bullets", "Precio (EUR)": "Price (EUR)", "Valoración media": "Average rating",
+  "Vendedor Buy Box": "Buy Box seller", "Envío Buy Box": "Buy Box ships from", "Cupón": "Coupon", "Último intento": "Last attempt",
+  "Última visita": "Last visit", "Primera vez": "First seen", "Previsión": "Forecast", "Conversión": "Conversion",
+  "Ventas pedidas": "Ordered revenue", "Unidades pedidas": "Ordered units", "Stock vendible": "Sellable stock", "Tráfico": "Traffic",
+  "Modelo": "Model", "Nombre": "Name", "Más ofertas": "More offers", "Ver en Amazon.es ↗": "View on Amazon.es ↗",
+  "Lista de enlaces": "Link list", "Por qué faltan datos": "Why data is missing", "Fichas de tienda": "Retailer pages",
+  "Fichas leídas": "Pages read", "Datos leídos": "Data read", "Estado de la ficha": "Page status",
+  "Estado de la última visita": "Last visit status", "Tipo de enlace": "Link type", "Con huecos": "With gaps",
+  "Sin ningún dato": "No data at all", "Con enlace oficial": "With official link", "Solo no oficial": "Unofficial only",
+  "Enlaces oficiales": "Official links", "Enlaces no oficiales": "Unofficial links", "Sin mapear": "Unmapped",
+};
+
+for (const p of PILLARS) if (PILLAR_HOW_EN[p.id]) EXACT[p.how] = PILLAR_HOW_EN[p.id];
+for (const [k, [label, how]] of Object.entries(INDICATOR_EN)) {
+  if (INDICATORS[k]) { EXACT[INDICATORS[k].label] = label; EXACT[INDICATORS[k].how] = how; }
+}
+
+// Texts with numbers or names inside. `$n` = captured group.
+const PATTERNS = [
+  [/^(.+) productos · (.+) variantes · puntuación en todas las tiendas$/, "$1 products · $2 variants · scored at all retailers"],
+  [/^(.+) productos · (.+) variantes · puntuación en (.+)$/, "$1 products · $2 variants · scored at $3"],
+  [/^(.+) tiendas · (.+) productos en el filtro$/, "$1 retailers · $2 products in the filter"],
+  [/^(.+) categorías · (.+) productos · puntuación en (.+)$/, "$1 categories · $2 products · scored at $3"],
+  [/^(.+) categorías · (.+) productos$/, "$1 categories · $2 products"],
+  [/^ · (\d+) de (\d+) bloques con datos$/, " · $1 of $2 blocks with data"],
+  [/^(\d+) de (\d+) bloques con datos$/, "$1 of $2 blocks with data"],
+  [/^(\d+)\/(\d+) bloques$/, "$1/$2 blocks"],
+  [/^Media ponderada de los bloques con datos \((\d+) de (\d+)\)\.$/, "Weighted average of the blocks with data ($1 of $2)."],
+  [/^Página (\d+) de (\d+)$/, "Page $1 of $2"],
+  [/^(\d+) fichas?$/, (m, n) => `${n} page${n === "1" ? "" : "s"}`],
+  [/^(.+) ofertas$/, "$1 offers"], [/^ · desde (.+)$/, " · from $1"], [/^desde (.+)$/, "from $1"],
+  [/^(\d+) img$/, "$1 img"], [/^(\d+) viñetas$/, "$1 bullets"], [/^(.+) car\.$/, "$1 chars"], [/^(.+) imágenes$/, "$1 images"],
+  [/^Variantes y enlaces de compra \((\d+)\)$/, "Variants and purchase links ($1)"],
+  [/^(.+) \(retail\)$/, "$1 (retail)"], [/^ID web (.+)$/, "Web ID $1"], [/^Leída (.+)$/, "Read $1"],
+  [/^Nota de precio (\d+)$/, "Price score $1"], [/^Sin datos: (.+)$/, "No data: $1"], [/^Sin datos en (.+?): (.+)$/, "No data at $1: $2"],
+  [/^(.+) de 5 estrellas$/, "$1 of 5 stars"], [/^ · PVPR (.+)$/, " · RRP $1"],
+  [/^Incluye (.+): modelos? retail equivalentes? con su propia ficha y enlaces\.$/, "Includes $1: equivalent retail model(s) with their own page and links."],
+  [/^(.+) · TRI$/, (m, t) => `${EXACT[t] || t} · TRI`],
+];
+
+export function translate(text) {
+  if (getLang() !== "en" || !text) return text;
+  const lead = text.match(/^\s*/)[0], trail = text.match(/\s*$/)[0];
+  const core = text.slice(lead.length, text.length - trail.length);
+  if (!core) return text;
+  if (EXACT[text] !== undefined) return EXACT[text];
+  if (EXACT[core] !== undefined) return lead + EXACT[core] + trail;
+  for (const [re, to] of PATTERNS) {
+    if (re.test(text)) return text.replace(re, to);
+    if (re.test(core)) return lead + core.replace(re, to) + trail;
+  }
+  return text;
+}
+
+const ATTRS = ["title", "placeholder", "aria-label"];
+
+/** Translates the texts and attributes under `root` in place (no-op in Spanish). */
+export function translateTree(root) {
+  if (getLang() !== "en" || !root) return;
+  if (root.nodeType === Node.TEXT_NODE) {
+    const t = translate(root.nodeValue);
+    if (t !== root.nodeValue) root.nodeValue = t;
+    return;
+  }
+  if (root.nodeType !== Node.ELEMENT_NODE && root.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let n = root;
+  do {
+    if (n.nodeType === Node.TEXT_NODE) {
+      if (n.parentElement?.closest("[data-no-i18n]")) continue;
+      const t = translate(n.nodeValue);
+      if (t !== n.nodeValue) n.nodeValue = t;
+    } else if (n.nodeType === Node.ELEMENT_NODE) {
+      if (n.closest?.("[data-no-i18n]")) continue;
+      for (const a of ATTRS) {
+        const v = n.getAttribute?.(a);
+        if (v) { const t = translate(v); if (t !== v) n.setAttribute(a, t); }
+      }
+    }
+  } while ((n = walk.nextNode()));
+}
+
+let observer = null;
+
+/** Keeps everything rendered under `root` translated while English is on. */
+export function watch(root) {
+  document.documentElement.lang = getLang();
+  if (observer) observer.disconnect();
+  translateTree(root);
+  observer = new MutationObserver((records) => {
+    if (getLang() !== "en") return;
+    for (const r of records) {
+      if (r.type === "characterData") translateTree(r.target);
+      else if (r.type === "attributes") translateTree(r.target.nodeType === 1 ? r.target : null);
+      else r.addedNodes.forEach(translateTree);
+    }
+  });
+  observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+}

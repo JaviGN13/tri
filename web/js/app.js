@@ -3,13 +3,14 @@
 import { h, clear } from "./core/dom.js";
 import { dateTime, num } from "./core/format.js";
 import { parseHash, buildHash, setParams } from "./core/router.js";
-import { blockCards } from "./core/scorecard.js";
+import { scoreboard } from "./core/scorecard.js";
 import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
-import { modules, moduleById, DEFAULT_MODULE, RAIL } from "./modules/registry.js";
+import { moduleById, DEFAULT_MODULE, NAV } from "./modules/registry.js";
 import { summaryScores } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
+import { getLang, setLang, watch } from "./core/i18n.js";
 
 const root = document.getElementById("app");
 
@@ -25,55 +26,70 @@ function fatal(err) {
     h("button", { class: "btn", onclick: () => location.reload() }, "Reintentar")));
 }
 
-const LOGO = () => h("img", { class: "brand-logo", src: "img/tplink-logo-dark.png", alt: "TP-Link", width: 640, height: 241 });
+const LOGO = () => h("img", { class: "brand-logo", alt: "TP-Link", width: 640, height: 241,
+  src: document.documentElement.getAttribute("data-theme") === "light" ? "img/tplink-logo-light.png" : "img/tplink-logo-dark.png" });
 
-/** Narrow left rail: one icon per section, name on hover. */
-function rail(auth, cat) {
-  return h("nav", { class: "rail", "aria-label": "Secciones" },
-    h("a", { class: "rail-logo", href: "#/", title: "TRI · TP-Link Retail Intelligence" },
-      h("img", { src: "img/tplink-symbol.png", alt: "TRI", width: 28, height: 28 })),
-    h("div", { class: "rail-items" }, RAIL.map((r) => h("a", {
-      href: buildHash(r.id), class: `rail-btn ${r.planned ? "planned" : ""}`, dataset: { id: r.id },
-      "aria-label": r.title + (r.planned ? " (próximamente)" : ""),
-    }, icon(r.icon), h("span", { class: "rail-tip" }, r.title, r.planned ? " · próximamente" : "")))),
-    h("div", { class: "rail-foot" },
-      h("span", { class: `rail-dot ${cat.mode}`, title: cat.mode === "supabase" ? "Datos en vivo" : "Copia local de datos" }),
-      auth.mode === "supabase" && h("button", { class: "rail-btn", "aria-label": "Cerrar sesión", onclick: () => signOut(auth) },
-        icon("logout"), h("span", { class: "rail-tip" }, `Cerrar sesión${auth.user ? " · " + auth.user.email : ""}`))));
+/** Filters shared by the three scorecard views, carried when switching between them. */
+const SHARED = ["q", "brand", "section", "category", "retailer", "links", "view"];
+
+/** Labelled sidebar: sections by group, data status and session at the bottom. */
+function sidebar(auth, cat) {
+  return h("aside", { class: "side", "aria-label": "Secciones" },
+    h("a", { class: "side-brand", href: "#/" }, LOGO(), h("span", { class: "side-product" }, "Retail Intelligence")),
+    h("nav", { class: "side-nav" }, NAV.map((g) => h("div", { class: "side-group" },
+      h("div", { class: "side-label" }, g.label),
+      g.items.map((m) => h("a", { href: buildHash(m.id), class: `side-link ${m.status === "planned" ? "planned" : ""}`,
+        dataset: { id: m.id, keep: g.keep ? "1" : "" } }, icon(m.icon || "scorecard", 17), h("span", {}, m.title)))))),
+    h("div", { class: "side-foot" },
+      h("div", { class: `source ${cat.mode}` }, cat.mode === "supabase" ? "Datos en vivo" : "Copia local de datos"),
+      h("div", { class: "muted small" }, "Última extracción", h("br"), cat.lastRun ? dateTime(cat.lastRun.finished) : "—"),
+      auth.mode === "supabase" && h("button", { class: "btn small ghost", onclick: () => signOut(auth) }, icon("logout", 15),
+        "Cerrar sesión"),
+      auth.user && h("div", { class: "muted small clip" }, auth.user.email)));
 }
 
-function shell(auth, cat) {
+const theme = () => document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+
+function setTheme(t) {
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem("tri.theme", t); } catch { /* session only */ }
+}
+
+/** Language and theme switches, top right on every page. */
+function prefs(remount) {
+  const lang = getLang();
+  return h("div", { class: "prefs" },
+    h("div", { class: "segmented lang", role: "group", "aria-label": "Idioma" },
+      ["es", "en"].map((l) => h("button", { class: l === lang ? "on" : "", "aria-pressed": String(l === lang),
+        onclick: () => { if (l !== getLang()) { setLang(l); remount(); } } }, l.toUpperCase()))),
+    h("button", { class: "btn icon-btn", "aria-label": theme() === "light" ? "Modo oscuro" : "Modo claro",
+      title: theme() === "light" ? "Modo oscuro" : "Modo claro",
+      onclick: () => { setTheme(theme() === "light" ? "dark" : "light"); remount(); } }, icon(theme() === "light" ? "moon" : "sun", 18)));
+}
+
+function shell(auth, cat, remount) {
   const main = h("main", { class: "content", id: "content", tabindex: -1 });
-  const top = h("header", { class: "appbar" },
-    h("a", { class: "brand-mark", href: "#/" }, LOGO(), h("span", { class: "brand-sub" }, "Retail Intelligence")),
-    h("div", { class: "appbar-meta muted small" },
-      h("span", { class: `source ${cat.mode}` }, cat.mode === "supabase" ? "Datos en vivo" : "Copia local"),
-      h("span", {}, "Última extracción: ", cat.lastRun ? dateTime(cat.lastRun.finished) : "—")));
-  clear(root).append(h("div", { class: "layout" }, rail(auth, cat), h("div", { class: "main-col" }, top, main)));
+  const top = h("header", { class: "topbar" },
+    h("button", { class: "menu-btn", "aria-label": "Menú", onclick: () => document.body.classList.toggle("nav-open") }, icon("menu", 22)),
+    h("a", { class: "side-brand", href: "#/" }, LOGO()),
+    prefs(remount));
+  clear(root).append(h("div", { class: "layout" }, sidebar(auth, cat),
+    h("div", { class: "main-col" }, top, main),
+    h("div", { class: "scrim", onclick: () => document.body.classList.remove("nav-open") })));
   return main;
 }
 
-/** Block cards on top of the scorecard: follow the current filters and retailer. */
+/** Scoreboard on top of the scorecard views: follows the current filters and retailer. */
 function summary(cat, params) {
   const products = filterProducts(cat.products, { ...params, retailer: "" });
   const retailers = params.retailer ? [params.retailer] : cat.retailers;
   const s = summaryScores(products, cat.retailers, params.retailer);
   const without = products.flatMap((p) => p.variants).filter((v) => !v.listings.length).length;
   const scope = [params.retailer || "Todas las tiendas", params.brand, params.category || params.section].filter(Boolean).join(" · ");
-  return blockCards(s, { scope, extra: [
-    ["productos", num(products.length)], ["tiendas", num(retailers.length)],
-    ["variantes sin enlaces", num(without), without ? "alert" : ""],
+  return scoreboard(s, { scope, extra: [
+    ["Productos", num(products.length)], ["Tiendas", num(retailers.length)],
+    ["Variantes sin enlaces", num(without), without ? "alert" : ""],
   ] });
-}
-
-const TAB_ICONS = { retailers: "store", products: "box", categories: "grid" };
-
-function tabs(mod, params) {
-  const keep = { ...params, page: "", sort: "" };
-  return h("nav", { class: "tabs", "aria-label": "Ver por" },
-    modules.filter((m) => m.group === "scorecard").map((m) => h("a", {
-      href: buildHash(m.id, keep), class: `tab ${m.id === mod.id ? "on" : ""}`, "aria-current": m.id === mod.id ? "page" : null,
-    }, icon(TAB_ICONS[m.id] || "scorecard", 16), m.tab)));
 }
 
 let previousHash = "";   // last in-app address, so the product page can go back to the exact list and filters
@@ -81,14 +97,18 @@ let previousHash = "";   // last in-app address, so the product page can go back
 function render(main, cat, focus) {
   const { route, params } = parseHash();
   const mod = moduleById(route) || moduleById(DEFAULT_MODULE);
-  const railItem = RAIL.find((r) => r.match(mod));
-  document.querySelectorAll(".rail-btn[data-id]").forEach((a) => a.classList.toggle("current", a.dataset.id === railItem?.id));
+  const navId = mod.parent || mod.id;
+  document.body.classList.remove("nav-open");
+  document.querySelectorAll(".side-link").forEach((a) => {
+    a.classList.toggle("current", a.dataset.id === navId);
+    if (a.dataset.keep) a.setAttribute("href", buildHash(a.dataset.id, Object.fromEntries(SHARED.map((k) => [k, params[k]]))));
+  });
   document.title = `${mod.title} · TRI`;
   const set = (patch, opts = {}) => {
     setParams({ page: "", ...patch });
     render(main, cat, opts.keepFocus);
   };
-  const head = mod.group === "scorecard" ? [summary(cat, params), tabs(mod, params)] : [];
+  const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params)] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith("#/product?") ? previousHash : "";
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
   if (focus) {
@@ -98,6 +118,7 @@ function render(main, cat, focus) {
 }
 
 async function boot() {
+  watch(root);
   loading("Cargando…");
   try {
     const auth = await initAuth();
@@ -107,14 +128,15 @@ async function boot() {
     }
     loading("Cargando catálogo…");
     const cat = await loadCatalogue(auth);
-    const main = shell(auth, cat);
+    let main;
+    const mount = () => { main = shell(auth, cat, mount); watch(root); render(main, cat); };
+    mount();
     if (!location.hash.startsWith("#/")) history.replaceState(null, "", "#/");
     window.addEventListener("hashchange", (e) => {
       previousHash = new URL(e.oldURL).hash;
       render(main, cat);
       window.scrollTo(0, 0);
     });
-    render(main, cat);
   } catch (err) {
     fatal(err);
   }

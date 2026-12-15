@@ -1,6 +1,7 @@
-// Scorecard UI: four colour-coded blocks (Presencia, Precio, Reputación, Ficha y conversión) plus the Índice TRI.
-// Tables have a grouped header (block → its score and indicators); the summary and the product page use
-// one card per block. Values come from data/scoring.js; nothing here computes a score.
+// Scorecard UI: four blocks (Presencia, Precio, Reputación, Ficha y conversión) plus the Índice TRI.
+// Scores are shown as a heat map (red → amber → green) so a table reads at a glance; tables have a grouped
+// header (block → its score and indicators); the scoreboard sums up the current filter. Values come from
+// data/scoring.js; nothing here computes a score.
 
 import { h } from "./dom.js";
 import { num } from "./format.js";
@@ -14,10 +15,6 @@ const isVal = (v) => v !== null && v !== undefined && !Number.isNaN(v);
 export const OVERALL = { id: "overall", label: "Índice TRI", color: "overall",
   how: "Media ponderada (25 % cada bloque) de los bloques que ya tienen datos. Indica en cuántos se basa." };
 
-export function tone(v) {
-  return v >= 70 ? "high" : v >= 40 ? "mid" : "low";
-}
-
 /** Five stars filled to `rating` (0-5), as retailer pages show them. */
 export function stars(rating) {
   const r = Math.min(5, Math.max(0, rating));
@@ -25,23 +22,22 @@ export function stars(rating) {
     h("span", { class: "stars-fill", style: `width:${(r / 5) * 100}%` }));
 }
 
-/** A 0-100 score with a small bar; null renders as a dash with the reason on hover. */
+/** A 0-100 score as a heat-map cell: the colour runs from red (0) through amber to green (100). */
 export function scoreCell(value, how = "", cls = "") {
-  if (!isVal(value)) return h("td", { class: `score pending ${cls}`, title: how || "Sin datos todavía" }, h("span", { class: "score-pending" }, "—"));
+  if (!isVal(value)) return h("td", { class: `score empty ${cls}`, title: how || "Sin datos todavía" }, "—");
   const v = Math.round(value);
-  return h("td", { class: `score ${tone(v)} ${cls}`, title: how },
-    h("span", { class: "score-num" }, v),
-    h("span", { class: "score-bar" }, h("span", { style: `width:${Math.max(2, v)}%` })));
+  return h("td", { class: `score heat ${cls}`, style: `--v:${v}`, title: how }, v);
 }
 
-/** Tone of an indicator value, so colour means the same everywhere (good / so-so / poor). */
-function indicatorTone(id, v) {
-  const def = INDICATORS[id];
-  if (def.unit === "pct") return tone(v * 100);
-  if (def.unit === "index") return v <= 100 ? "high" : v <= 110 ? "mid" : "low";
-  if (def.unit === "avg") return v >= 6 ? "high" : v >= 3 ? "mid" : "low";
-  if (def.unit === "stars") return v >= 4.3 ? "high" : v >= 3.8 ? "mid" : "low";
-  return "plain";
+/** How good an indicator value is, 0-100, to colour it on the same red-to-green scale. null = not colourable. */
+export function goodness(id, v) {
+  if (!isVal(v)) return null;
+  const u = INDICATORS[id].unit;
+  if (u === "pct") return v * 100;
+  if (u === "index") return v <= 100 ? 100 : Math.max(0, 100 - (v - 100) * 5);
+  if (u === "avg") return Math.min(100, (v / 6) * 100);
+  if (u === "stars") return Math.max(0, Math.min(100, ((v - 3) / 2) * 100));
+  return null;
 }
 
 /** Text of an indicator value. */
@@ -54,12 +50,14 @@ export function indicatorText(id, v) {
   return num(v);
 }
 
-/** Indicator value as a coloured inline element (used in cells and block cards). */
+/** Indicator value as a coloured inline element (used in cells, the scoreboard and the product page). */
 export function indicatorValue(id, m) {
   const v = m?.[id];
   if (!isVal(v)) return h("span", { class: `ind-val ${INDICATORS[id].pending ? "pending" : "none"}` }, indicatorText(id, v));
-  if (id === "rating") return h("span", { class: `ind-val ${indicatorTone(id, v)}` }, stars(v), " ", dec1.format(v));
-  return h("span", { class: `ind-val ${indicatorTone(id, v)}` }, indicatorText(id, v));
+  const g = goodness(id, v);
+  const attrs = { class: `ind-val ${g === null ? "plain" : "tint"}`, style: g === null ? null : `--v:${Math.round(g)}` };
+  if (id === "rating") return h("span", attrs, stars(v), " ", dec1.format(v));
+  return h("span", attrs, indicatorText(id, v));
 }
 
 function indicatorCell(id, m) {
@@ -165,35 +163,32 @@ export function overallCell(row) {
   return td;
 }
 
-/** Conic ring for the Índice TRI. */
-export function ring(value, size = "") {
+/** Índice TRI as a ten-segment gauge; lit segments take the heat colour of the value. */
+export function gauge(value) {
   const v = isVal(value) ? Math.round(value) : null;
-  return h("div", { class: `ring ${size} ${v === null ? "empty" : tone(v)}`, style: `--p:${v ?? 0}`, role: "img",
-    "aria-label": v === null ? "Sin datos" : `${v} de 100` },
-  h("span", {}, v === null ? "—" : v));
+  return h("div", { class: "gauge", style: v === null ? null : `--v:${v}`, role: "img", "aria-label": v === null ? "Sin datos" : `${v} de 100` },
+    Array.from({ length: 10 }, (_, i) => h("span", { class: v !== null && v >= (i + 1) * 10 - 5 ? "on" : "" })));
 }
 
 /**
- * One card per block. `s` = a score row (pillars, overall, basis, reviews, m). `extra` = small stats shown in the
- * Índice TRI card (e.g. products, retailers).
+ * Scoreboard: one panel split in columns. First the Índice TRI (number, gauge, scope and small stats),
+ * then one column per block with its score and indicators. `main: false` leaves out the first column.
  */
-export function blockCards(s, { scope = "", extra = [], main = true } = {}) {
-  return h("section", { class: `blocks ${main ? "" : "no-main"}`, "aria-label": "Bloques del scorecard" },
-    main && h("article", { class: "block c-overall main", title: OVERALL.how },
-      h("div", { class: "block-head" }, h("span", { class: "block-dot" }), h("span", { class: "block-name" }, OVERALL.label)),
-      h("div", { class: "block-main" }, ring(s.overall, "lg"),
-        h("div", {}, h("div", { class: "block-scope" }, scope),
-          h("div", { class: "muted small" }, `${s.basis ?? 0} de ${PILLARS.length} bloques con datos`))),
-      extra.length > 0 && h("div", { class: "block-extra" }, extra.map(([label, value, cls]) =>
-        h("div", { class: `stat ${cls || ""}` }, h("span", { class: "stat-v" }, value), h("span", { class: "stat-l" }, label))))),
-    PILLARS.map((p) => h("article", { class: `block c-${p.color}`, title: p.how },
-      h("div", { class: "block-head" }, h("span", { class: "block-dot" }), h("span", { class: "block-name" }, p.label),
-        p.status !== "live" && chip("parcial", "tiny")),
-      h("div", { class: "block-score" },
-        h("span", { class: `block-num ${isVal(s[p.id]) ? tone(s[p.id]) : "none"}` }, isVal(s[p.id]) ? Math.round(s[p.id]) : "—"),
-        isVal(s[p.id]) && h("span", { class: "sum-of" }, "/100")),
-      h("div", { class: "block-bar" }, h("span", { style: `width:${isVal(s[p.id]) ? Math.max(2, s[p.id]) : 0}%` })),
-      h("dl", { class: "block-inds" }, indicatorsOf(p.id).map((k) => h("div", { title: INDICATORS[k].how },
+export function scoreboard(s, { scope = "", extra = [], main = true } = {}) {
+  const big = (v) => isVal(v) ? h("span", { class: "sb-num heat-text", style: `--v:${Math.round(v)}` }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
+  return h("section", { class: `scoreboard ${main ? "" : "no-main"}`, "aria-label": "Resumen del scorecard" },
+    main && h("div", { class: "sb-col sb-main", title: OVERALL.how },
+      h("div", { class: "sb-head" }, OVERALL.label),
+      h("div", { class: "sb-figure" }, big(s.overall), h("span", { class: "sb-of" }, "de 100")),
+      gauge(s.overall),
+      h("div", { class: "sb-scope" }, scope, h("span", { class: "muted" }, ` · ${s.basis ?? 0} de ${PILLARS.length} bloques con datos`)),
+      extra.length > 0 && h("dl", { class: "sb-stats" }, extra.map(([label, value, cls]) =>
+        h("div", { class: cls || "" }, h("dt", {}, label), h("dd", {}, value))))),
+    PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
+      h("div", { class: "sb-head" }, h("i", { class: "swatch" }), p.label,
+        p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
+      h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "de 100")),
+      h("dl", { class: "sb-inds" }, indicatorsOf(p.id).map((k) => h("div", { title: INDICATORS[k].how },
         h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
 }
 

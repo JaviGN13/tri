@@ -1,9 +1,9 @@
-// Navigation is built from this list.
-// - group "scorecard": tabs under the summary (by retailer, product and category); one rail icon for all three.
-// - group "rail": other sections, one icon each in the left rail.
-// - group "page": pages opened from a list (product page); they keep the Scorecard rail icon lit.
+// Navigation is built from this list: a labelled sidebar in three groups.
+// - group "scorecard": Tiendas, Productos, Categorías (same filters, carried from one to another).
+// - group "rail": data sections (links, coverage, Amazon).
+// - planned modules: listed under "Próximamente".
+// - group "page": pages opened from a list (product page); they keep "Productos" lit in the sidebar.
 // To add a section: create a module { id, title, icon, status, description, render(ctx) } and list it here.
-
 import retailers from "./retailers.js";
 import products from "./products.js";
 import categories from "./categories.js";
@@ -15,10 +15,10 @@ import amazonPages from "./amazonPages.js";
 import { plannedModules } from "./planned.js";
 
 export const modules = [
-  { ...retailers, group: "scorecard", tab: "Por tienda" },
-  { ...products, group: "scorecard", tab: "Por producto" },
-  { ...categories, group: "scorecard", tab: "Por categoría" },
-  { ...product, group: "page" },
+  { ...retailers, group: "scorecard", question: "Cómo trabaja cada tienda nuestro catálogo." },
+  { ...products, group: "scorecard", question: "Cómo está cada producto en las tiendas. Pulsa uno para ver su ficha completa." },
+  { ...categories, group: "scorecard", question: "Qué familias de producto van mejor y cuáles necesitan trabajo." },
+  { ...product, group: "page", parent: "products" },
   { ...wtb, group: "rail", icon: "links" },
   { ...coverage, group: "rail", icon: "coverage" },
   { ...amazon, group: "rail", icon: "amazon" },
@@ -26,9 +26,13 @@ export const modules = [
   ...plannedModules,
 ];
 
-export const RAIL = [
-  { id: "retailers", title: "Scorecard", icon: "scorecard", match: (m) => m.group === "scorecard" || m.group === "page" },
-  ...modules.filter((m) => m.group === "rail").map((m) => ({ id: m.id, title: m.title, icon: m.icon, planned: m.status === "planned", match: (x) => x.id === m.id })),
+const SCORE_ICONS = { retailers: "store", products: "box", categories: "grid" };
+
+/** Sidebar groups. `keep` = the scorecard links carry the current filters. */
+export const NAV = [
+  { label: "Scorecard", keep: true, items: modules.filter((m) => m.group === "scorecard").map((m) => ({ ...m, icon: SCORE_ICONS[m.id] })) },
+  { label: "Datos", items: modules.filter((m) => m.group === "rail" && m.status !== "planned") },
+  { label: "Próximamente", items: modules.filter((m) => m.status === "planned") },
 ];
 
 export const DEFAULT_MODULE = "retailers";

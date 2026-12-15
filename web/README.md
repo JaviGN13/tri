@@ -43,7 +43,9 @@ web/
   js/core/                  DOM seguro (sin innerHTML), router por hash, formato es-ES, CSV
   js/data/scoring.js        puntuaciones de los bloques Presencia, Precio, Reputación, Ficha y conversión, el
                             Índice TRI y los indicadores de cada bloque (pesos y reglas en un solo sitio)
-  js/core/scorecard.js      tablas con cabecera agrupada por bloque, tarjetas de bloque, anillo del Índice TRI
+  js/core/scorecard.js      tablas con cabecera agrupada por bloque y mapa de calor, marcador, barra del Índice TRI
+  js/core/i18n.js           idioma de la interfaz (ES / EN)
+  js/theme-boot.js          aplica el modo claro / oscuro guardado antes de pintar
   js/modules/registry.js    pestañas del scorecard y barra de iconos (RAIL)
   js/core/icons.js          iconos de la barra (SVG propios)
   js/modules/planned.js     Stock, Promociones, Analytics, Alertas (pendientes)
@@ -71,14 +73,24 @@ El scorecard se organiza en cuatro **bloques** con color propio y el **Índice T
 | Ficha y conversión | violeta | contenido + stock | Imágenes, Vídeo, Ficha completa, En stock |
 | Índice TRI | verde | media de los bloques con datos | — |
 
-Arriba, una tarjeta por bloque (nota, barra e indicadores) que sigue los filtros; debajo, pestañas Por tienda,
-Por producto y Por categoría. Cada tabla tiene una cabecera agrupada por bloque: la nota del bloque y sus
-indicadores. «Solo notas» (`?view=notas`) deja solo las cinco notas. Al pulsar un producto se abre su propia
-página (`#/product?id=…`, con «Volver» a la lista y filtros de antes): cabecera con imagen y datos, tarjetas de
-bloque, puntuación por tienda, precio / stock / Buy Box de cada ficha, y variantes con sus enlaces de compra.
+A la izquierda, un menú con nombres en tres grupos: *Scorecard* (Tiendas, Productos, Categorías, que
+conservan los filtros al pasar de una a otra), *Datos* (Enlaces de compra, Cobertura de datos, Amazon) y
+*Próximamente*. Arriba a la derecha, el idioma (ES / EN) y el modo claro / oscuro; las dos opciones se guardan
+en el navegador.
 
-Los colores de un valor son siempre los mismos: verde = bien, ámbar = regular, coral = mal. Los indicadores
-son hechos medidos (porcentajes, recuentos, un índice) y no cambian la nota de su bloque.
+Cada vista del scorecard empieza con un marcador (Índice TRI con su barra y una columna por bloque con su nota e
+indicadores) que sigue los filtros. Las tablas tienen una cabecera agrupada por bloque y las notas se pintan como
+mapa de calor: rojo (0) → ámbar → verde (100), el mismo código en todas partes. «Solo notas» (`?view=notas`) deja
+solo las cinco notas. Al pulsar un producto se abre su propia página (`#/product?id=…`): a la izquierda la ficha
+(imagen, Índice TRI y datos del producto, fija al bajar); a la derecha Resumen, Por tienda, Precio y stock, y
+Enlaces de compra, con accesos rápidos arriba. «Volver a la lista» regresa a la lista y filtros de antes.
+
+Los indicadores son hechos medidos (porcentajes, recuentos, un índice) y no cambian la nota de su bloque.
+
+Idioma: la interfaz está escrita en español; en inglés `js/core/i18n.js` traduce los textos de la interfaz con un
+diccionario (frases exactas y patrones con números). Los datos (nombres de producto, categorías, tiendas, motivos
+que guardan los procesos) no se traducen. Una frase que falte en el diccionario se queda en español. Las
+exportaciones CSV siguen en español.
 
 - **Presencia** (con datos): por producto y tienda, ficha enlazada desde la web oficial = 100,
   ficha encontrada por búsqueda web o manual = 75, solo enlace genérico = 30, sin enlace = 0. La Tienda Oficial
