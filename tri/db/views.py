@@ -52,7 +52,7 @@ WEB_VIEWS: dict[str, str] = {
                d.observed_at AS data_observed_at, d.status AS data_status, d.page_url,
                d.currency, d.price, d.regular_price, d.recommended_price, d.availability,
                d.rating, d.review_count, d.title, d.image_count, d.description_chars, d.bullet_count,
-               d.has_specs, d.has_video, d.gtin
+               d.has_specs, d.has_video, d.gtin, d.extra
         FROM retailer_listings l
         JOIN retailers r ON r.id = l.retailer_id
         JOIN product_variants v ON v.id = l.variant_id

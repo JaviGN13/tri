@@ -114,16 +114,44 @@ export function attachAmazonVendor(listings, az) {
   for (const l of listings) {
     if (l.retailer !== "Amazon" || !l.asin) continue;
     const o = l.obs;
-    if (o && (o.price != null || o.review_count != null || o.title != null)) continue;   // real page data wins
     const k = String(l.asin).toUpperCase(), it = items.get(k), st = stock.get(k);
     if (!it && !st) continue;
+    if (o && (o.price != null || o.review_count != null || o.title != null)) {
+      // Real page or price data wins; catalog only fills what that source does not have.
+      if (it && o.title == null && o.image_count == null && o.description_chars == null) {
+        Object.assign(o, { title: it.title ?? null, image_count: it.image_count ?? null,
+          bullet_count: o.bullet_count ?? it.bullet_count ?? null, content_from: "amazon_vendor" });
+      }
+      if (st && o.availability == null) o.availability = st.units > 0 ? "in_stock" : "out_of_stock";
+      n++;
+      continue;
+    }
     l.obs = {
       ...(o || {}), listing_id: l.listing_id, method: "amazon_vendor", data_status: "ok",
       data_observed_at: st ? new Date(st.dayN * DAY).toISOString() : it.fetched_at ?? null,
-      page_url: o?.page_url || l.clean_url, title: it?.title ?? null, image_count: it?.image_count ?? null,
+      page_url: o?.page_url || l.clean_url, content_from: "amazon_vendor", title: it?.title ?? null, image_count: it?.image_count ?? null,
       bullet_count: it?.bullet_count ?? null,
       availability: st ? (st.units > 0 ? "in_stock" : "out_of_stock") : (o?.availability ?? null),
     };
+    n++;
+  }
+  return n;
+}
+
+/**
+ * Buy Box from the Seller Product Pricing API (hourly, observation method "spapi_pricing"): fills
+ * `listing.amazon` like a page read does, unless a page read is newer.
+ */
+export function attachAmazonPricing(listings) {
+  let n = 0;
+  for (const l of listings) {
+    const o = l.obs, x = o?.extra && typeof o.extra === "string" ? JSON.parse(o.extra) : o?.extra;
+    if (l.retailer !== "Amazon" || o?.method !== "spapi_pricing" || !x?.buybox) continue;
+    const at = parseDate(o.data_observed_at);
+    if (l.amazon?.dataAt && at && l.amazon.dataAt >= at) continue;
+    l.amazon = { ...(l.amazon || {}), asin: l.asin, buybox: x.buybox, dataAt: at, source: "spapi_pricing",
+      other_offers_count: x.offers ?? null, other_offers_from: x.lowest_price != null ? Number(x.lowest_price) : null,
+      buybox_seller: x.buybox === "third_party" ? x.buybox_seller_id || null : null };
     n++;
   }
   return n;
