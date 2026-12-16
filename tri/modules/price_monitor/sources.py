@@ -18,7 +18,8 @@ class MonitorSource:
 
 PC_STEP = "Se lee desde el navegador de un PC en España: python -m tri.cli monitor-prices-pc (docs/price_monitor.md)."
 
-MONITORED_RETAILERS = ("Tienda Oficial Tapo", "Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt")
+MONITORED_RETAILERS = ("Tienda Oficial Tapo", "Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt",
+                       "Leroy Merlin")
 
 SOURCES: dict[str, MonitorSource] = {
     # Shopify publishes the whole catalogue (price, compare-at price, availability) at /products.json, which
@@ -35,6 +36,11 @@ SOURCES: dict[str, MonitorSource] = {
         PC_STEP),
     "MediaMarkt": MonitorSource(
         None, "Bloquea las visitas automatizadas (403); no se rodea.",
+        PC_STEP),
+    # Leroy Merlin is also a marketplace: the seller is recorded, so a third-party offer is never read as
+    # Leroy Merlin's own price.
+    "Leroy Merlin": MonitorSource(
+        None, "Tienda añadida el 2026-12-15: se lee como las demás tiendas grandes, desde el navegador del PC.",
         PC_STEP),
 }
 

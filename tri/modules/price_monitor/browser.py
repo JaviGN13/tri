@@ -1,4 +1,4 @@
-"""Hourly price, stock and promotion reading of Amazon.es, PcComponentes, El Corte Inglés and MediaMarkt from a
+"""Hourly price, stock and promotion reading of Amazon.es, PcComponentes, El Corte Inglés, MediaMarkt and Leroy Merlin from a
 normal browser on a computer in Spain (these retailers block cloud servers).
 
 How it behaves (agreed for TRI):
@@ -36,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 EXTRACT_JS = (HERE / "extract_offer.js").read_text(encoding="utf-8")
 PROFILE_DIR = ROOT / "data" / "price_browser_profile"   # git-ignored
 SOURCE = "pc_browser"
-BROWSER_RETAILERS = ("Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt")
+BROWSER_RETAILERS = ("Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt", "Leroy Merlin")
 AMAZON_DP = "https://www.amazon.es/dp/"
 # "Reject" buttons of the cookie banners (privacy-preserving choice). Accept is never clicked.
 COOKIE_REJECT = ("#sp-cc-rejectall-link", "#onetrust-reject-all-handler", "#pwa-consent-layer-deny-all-button",

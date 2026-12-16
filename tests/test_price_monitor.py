@@ -75,9 +75,9 @@ def test_history_is_stored_as_change_intervals(tmp_path):
 
 def test_blocked_retailers_are_not_requested():
     assert set(MONITORED_RETAILERS) == {"Tienda Oficial Tapo", "Amazon", "PcComponentes", "El Corte Inglés",
-                                        "MediaMarkt"}
+                                        "MediaMarkt", "Leroy Merlin"}
     assert source_for("Tienda Oficial Tapo").method
-    for name in ("Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt"):
+    for name in ("Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt", "Leroy Merlin"):
         src = source_for(name)
         assert src.method is None and src.reason and src.next_step
 
