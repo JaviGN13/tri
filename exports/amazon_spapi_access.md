@@ -1,6 +1,6 @@
 # Amazon SP-API: acceso por cuenta
 
-Generado: 2026-12-15T02:22:51+00:00 UTC · marketplace A1RKKUPIHCS9HS · región eu
+Generado: 2026-12-16T02:31:10+00:00 UTC · marketplace A1RKKUPIHCS9HS · región eu
 
 Solo nombres de informe, estado y número de filas. Ningún dato comercial ni credencial.
 
