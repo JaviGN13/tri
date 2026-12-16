@@ -13,8 +13,9 @@ from datetime import datetime, timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from tri.core.language import LANGS, detect_language
 from tri.core.retailers import is_excluded
-from tri.db.models import (AmazonPageObservation, Brand, ExtractionError, NotificationCursor, NotificationEvent, PriceObservation, Product,
+from tri.db.models import (AmazonPageObservation, Brand, ExtractionError, ListingObservation, NotificationCursor, NotificationEvent, PriceObservation, Product,
                            ProductVariant, Retailer, RetailerListing, ScrapingRun, UrlHistory, utcnow)
 from tri.modules.notifications.schedule import as_utc
 
@@ -239,6 +240,49 @@ class Detector:
                    body=f"ASIN {r.asin}" + (f" · {_eur(r.price)}" if r.price is not None else ""),
                    old_value=old, new_value=new, source_table="amazon_page_observations", source_id=r.id)
 
+    # -- content language (titles read from retailer pages, price monitor offers and Amazon.es pages) ------------
+    def languages(self, backfill_hours=None) -> None:
+        """One event per page and language: a title clearly not in Spanish (tri/core/language.py)."""
+        sources = (
+            ("listing_observations", ListingObservation, ListingObservation.observed_at),
+            ("price_observations_lang", PriceObservation, PriceObservation.first_seen_at),
+            ("amazon_page_observations_lang", AmazonPageObservation, AmazonPageObservation.observed_at),
+        )
+        for name, model, time_col in sources:
+            cur = self._cursor(name, model, backfill_hours, time_col)
+            while True:
+                rows = self.db.scalars(select(model).where(model.id > cur.last_id).order_by(model.id).limit(BATCH)).all()
+                if not rows:
+                    break
+                for r in rows:
+                    self._language_row(r)
+                cur.last_id, cur.updated_at = rows[-1].id, utcnow()
+                self.db.flush()
+
+    def _language_row(self, r) -> None:
+        lang = detect_language(getattr(r, "title", None))
+        if not lang or lang == "es":
+            return
+        if isinstance(r, AmazonPageObservation):
+            c, page, when, retailer = self.ctx.asin_listing(r.asin), f"asin:{r.asin}", r.observed_at, "Amazon"
+            url = r.page_url
+        elif isinstance(r, PriceObservation):
+            c = self.ctx.listing(r.listing_id)
+            page, when, url = f"offer:{r.retailer_id}:{r.offer_key}", r.first_seen_at, r.offer_url
+            retailer = c.get("retailer") or self.ctx.retailer(r.retailer_id)
+        else:
+            c = self.ctx.listing(r.listing_id)
+            page, when, url, retailer = f"listing:{r.listing_id}", r.observed_at, r.page_url, c.get("retailer")
+        if is_excluded(retailer):
+            return
+        name = c.get("model") or (r.title or "")[:60]
+        self._emit(topic="content_language", dedup_key=f"lang:{page}:{lang}", severity="warning", occurred_at=when,
+                   retailer=retailer, brand=c.get("brand") or None, model=c.get("model"), product_id=c.get("product_id"),
+                   variant_id=c.get("variant_id"), listing_id=c.get("listing_id"), url=url,
+                   title=f"{name}: ficha en {LANGS[lang]} en {retailer or 'una tienda'}",
+                   body=f"Título: «{(r.title or '')[:200]}»", new_value=lang,
+                   source_table=type(r).__tablename__, source_id=r.id)
+
     # -- failed jobs (scraping_runs) ---------------------------------------------------------------------------
     def failed_runs(self, now: datetime) -> None:
         since = now - FAILED_RUN_LOOKBACK
@@ -261,6 +305,7 @@ def detect_events(db: Session, backfill_hours: float | None = None, now: datetim
     d.prices(backfill_hours)
     d.links(backfill_hours)
     d.buybox(backfill_hours)
+    d.languages(backfill_hours)
     d.failed_runs(now)
     db.commit()
     return d.created

@@ -11,6 +11,7 @@ export const TOPICS = [
   { id: "link_added", group: "Enlaces de compra", label: "Enlace de compra nuevo", hint: "La web oficial publica un enlace de Dónde comprar nuevo." },
   { id: "link_removed", group: "Enlaces de compra", label: "Enlace de compra retirado", hint: "La web oficial deja de publicar un enlace." },
   { id: "link_broken", group: "Enlaces de compra", label: "Enlace roto", hint: "La página de la tienda responde que no existe (404)." },
+  { id: "content_language", group: "Contenido", label: "Contenido en otro idioma", hint: "El título de una ficha de tienda está claramente en otro idioma (no en castellano)." },
   { id: "buybox_change", group: "Amazon", label: "Cambio de Buy Box en Amazon", hint: "Cambia quién tiene la oferta destacada de una ficha de Amazon.es." },
   { id: "job_failed", group: "Sistema", label: "Fallo de una extracción", hint: "Una ejecución de TRI termina con error." },
 ];

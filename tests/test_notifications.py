@@ -201,3 +201,18 @@ def test_web_topic_list_matches_python():
     js = (Path(__file__).parent.parent / "web" / "js" / "data" / "notifications.js").read_text(encoding="utf-8")
     block = js.split("export const TOPICS")[1].split("];")[0]
     assert re.findall(r'id: "([a-z_]+)"', block) == [t.id for t in TOPICS]
+
+
+def test_titles_in_another_language_become_one_event_per_page(tmp_path):
+    from tri.db.models import ListingObservation
+    db, shop, p, listing = _db(tmp_path)
+    detect_events(db)
+    for title in ("Telecamera di videosorveglianza WiFi esterna con visione notturna",
+                  "Telecamera di videosorveglianza WiFi esterna con visione notturna",
+                  "Cámara de vigilancia WiFi exterior con visión nocturna"):
+        db.add(ListingObservation(listing_id=listing.id, status="ok", title=title))
+    db.commit()
+    assert detect_events(db) == {"content_language": 1}
+    ev = db.scalars(select(NotificationEvent).where(NotificationEvent.topic == "content_language")).one()
+    assert (ev.new_value, ev.product_id, ev.retailer) == ("it", p.id, "Tienda Oficial Tapo")
+    assert ev.title == "Tapo C200: ficha en italiano en Tienda Oficial Tapo"
