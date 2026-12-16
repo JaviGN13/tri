@@ -93,3 +93,38 @@ export function totals(rows) {
 }
 
 export const delta = (cur, prev) => (cur === null || prev === null || !prev ? null : (cur - prev) / prev);
+
+/**
+ * Fills the scorecard observation of Amazon Where to Buy listings that have no page data yet (the Amazon.es page
+ * monitor runs on the PC) with what SP-API gives for the same ASIN: catalog title, image and bullet counts, and
+ * Amazon's own (1P) stock from the latest Vendor inventory day. Nothing is guessed: price, reviews, video and
+ * description stay null (they are not in Vendor SP-API). Source kept in `method: "amazon_vendor"`.
+ */
+export function attachAmazonVendor(listings, az) {
+  if (!az || (!az.items.length && !az.daily.length)) return 0;
+  const items = new Map(az.items.map((i) => [String(i.asin).toUpperCase(), i]));
+  const stock = new Map();   // asin -> { dayN, units } summed over vendor accounts on the newest day with data
+  for (const r of az.daily) {
+    if (r.sellable_on_hand_units === null || r.sellable_on_hand_units === undefined) continue;
+    const k = String(r.asin).toUpperCase(), s = stock.get(k);
+    if (!s || r.dayN > s.dayN) stock.set(k, { dayN: r.dayN, units: Number(r.sellable_on_hand_units) || 0 });
+    else if (r.dayN === s.dayN) s.units += Number(r.sellable_on_hand_units) || 0;
+  }
+  let n = 0;
+  for (const l of listings) {
+    if (l.retailer !== "Amazon" || !l.asin) continue;
+    const o = l.obs;
+    if (o && (o.price != null || o.review_count != null || o.title != null)) continue;   // real page data wins
+    const k = String(l.asin).toUpperCase(), it = items.get(k), st = stock.get(k);
+    if (!it && !st) continue;
+    l.obs = {
+      ...(o || {}), listing_id: l.listing_id, method: "amazon_vendor", data_status: "ok",
+      data_observed_at: st ? new Date(st.dayN * DAY).toISOString() : it.fetched_at ?? null,
+      page_url: o?.page_url || l.clean_url, title: it?.title ?? null, image_count: it?.image_count ?? null,
+      bullet_count: it?.bullet_count ?? null,
+      availability: st ? (st.units > 0 ? "in_stock" : "out_of_stock") : (o?.availability ?? null),
+    };
+    n++;
+  }
+  return n;
+}

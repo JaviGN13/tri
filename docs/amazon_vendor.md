@@ -41,6 +41,10 @@ Secretos del repositorio: `SPAPI_CLIENT_ID`, `SPAPI_CLIENT_SECRET`, `SPAPI_REFRE
 cuenta; hoy `_SPAIN` y `_ES`), `SP_API_REGION` (`eu`), `SPAPI_MARKETPLACE` (`A1RKKUPIHCS9HS` o `ES`/`Spain`) y
 `TRI_DATABASE_URL` (Supabase, `postgresql+psycopg://...`).
 
+App de Seller Central (opcional, cuenta `seller`): `SELLER_LWA_CLIENT_ID`, `SELLER_LWA_CLIENT_SECRET` y
+`SELLER_REFRESH_TOKEN`. Es otra app con sus propias credenciales; solo se usa para APIs de vendedor
+(Product Pricing `getItemOffers`) y catálogo, nunca para informes Vendor. `amazon-check` comprueba su acceso aparte.
+
 - Diario 06:30 UTC: `amazon-sync --days 14` (Amazon corrige los últimos días; se sobrescriben).
 - Manual (Actions → Amazon Vendor → Run workflow): `check` o `sync` con N días (histórico de hasta 1460 días,
   15 días por petición; `createReport` admite 1 petición/minuto tras 15 seguidas, así que un año tarda ~1 h).

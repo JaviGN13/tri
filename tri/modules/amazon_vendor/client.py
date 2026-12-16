@@ -87,7 +87,8 @@ class SpApiClient:
             return self._token
         resp = self.http.post(LWA_URL, data={
             "grant_type": "refresh_token", "refresh_token": self.account.refresh_token,
-            "client_id": self.cfg.client_id, "client_secret": self.cfg.client_secret}, timeout=30)
+            "client_id": self.account.client_id or self.cfg.client_id,
+            "client_secret": self.account.client_secret or self.cfg.client_secret}, timeout=30)
         if resp.status_code != 200:
             code, msg = _error_of(resp)
             raise SpApiError("lwa_token", resp.status_code, code, msg)

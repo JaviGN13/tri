@@ -34,6 +34,19 @@ def test_config_accounts_and_marketplace():
         load_config({"SPAPI_CLIENT_ID": "x"})
 
 
+def test_config_seller_app_has_own_credentials():
+    cfg = load_config({**ENV, "SELLER_LWA_CLIENT_ID": "scid", "SELLER_LWA_CLIENT_SECRET": "ssec",
+                       "SELLER_REFRESH_TOKEN": "rt-seller-SECRET"})
+    seller = cfg.accounts[-1]
+    assert [a.label for a in cfg.accounts] == ["es", "spain", "seller"]
+    assert seller.kind == "seller" and seller.client_id == "scid" and cfg.accounts[0].kind == "vendor"
+    assert "SECRET" not in repr(seller)
+    only_seller = load_config({"SPAPI_CLIENT_ID": "c", "SPAPI_CLIENT_SECRET": "s", "SELLER_REFRESH_TOKEN": "t"})
+    assert [a.label for a in only_seller.accounts] == ["seller"] and only_seller.accounts[0].client_id is None
+    with pytest.raises(ConfigError):
+        load_config({**ENV, "SELLER_REFRESH_TOKEN": "t", "SELLER_LWA_CLIENT_ID": "only-id"})
+
+
 def test_day_windows_respect_max_span():
     w = rep.day_windows(date(2026, 11, 30), 40)
     assert w[0][0] == date(2026, 10, 22) and w[-1][1] == date(2026, 11, 30)
@@ -174,3 +187,44 @@ def test_check_and_sync_end_to_end(db_env, monkeypatch):
         assert rows == [("B0C200TEST", 4), ("B0UNKNOWN1", 1)]
         assert c.execute(text("SELECT model FROM web_amazon_items WHERE asin='B0C200TEST'")).scalar() == "Tapo C200"
         assert c.execute(text("SELECT COUNT(*) FROM web_amazon_access")).scalar() > 5
+
+
+def test_check_with_seller_app(db_env, monkeypatch):
+    from tri.modules.amazon_vendor import client as cl, pipeline
+    fake = FakeSession()
+    seen_clients, base_post, base_req = [], fake.post, fake.request
+
+    def post(url, data=None, timeout=None):
+        seen_clients.append((data["refresh_token"], data["client_id"]))
+        return base_post(url, data=data, timeout=timeout)
+
+    def request(method, url, params=None, json=None, timeout=None, headers=None):
+        if "/pricing/" in url and fake.seller_turn:
+            fake.calls.append((method, "seller-pricing"))
+            return Resp(200, {"payload": {"Offers": []}})
+        return base_req(method, url, params=params, json=json, timeout=timeout, headers=headers)
+
+    fake.seller_turn = False
+    fake.post, fake.request = post, request
+    sessions = iter([fake, fake, fake])
+    monkeypatch.setattr(cl.requests, "Session", lambda: next(sessions))
+    monkeypatch.setattr(cl.time, "sleep", lambda s: None)
+    monkeypatch.setattr(rep.time, "sleep", lambda s: None)
+    monkeypatch.setattr(pipeline.settings, "exports_dir", db_env, raising=False)
+    monkeypatch.setenv("SELLER_LWA_CLIENT_ID", "scid")
+    monkeypatch.setenv("SELLER_LWA_CLIENT_SECRET", "ssec")
+    monkeypatch.setenv("SELLER_REFRESH_TOKEN", "rt-seller-SECRET")
+    orig = pipeline.check_pricing
+
+    def check_pricing(db, client, cfg, asin, run_id):
+        fake.seller_turn = client.account.kind == "seller"
+        return orig(db, client, cfg, asin, run_id)
+
+    monkeypatch.setattr(pipeline, "check_pricing", check_pricing)
+    out = pipeline.run(mode="check", today=date(2026, 12, 4))
+    assert out["accounts"] == {"es": "auth_failed", "spain": "auth_ok", "seller": "auth_ok"}
+    assert ("rt-seller-SECRET", "scid") in seen_clients and ("rt-spain-SECRET", "cid") in seen_clients
+    assert out["pricing_api"] == {"spain": "unauthorised", "seller": "DONE"}
+    report = (db_env / "amazon_spapi_access.md").read_text()
+    seller_rows = [l for l in report.splitlines() if l.startswith("| seller |")]
+    assert len(seller_rows) == 1 and "Product Pricing" in seller_rows[0] and "SECRET" not in report

@@ -3,7 +3,7 @@
 import { buildCatalogue } from "./model.js";
 import { loadLocal } from "./local.js";
 import { loadSupabase, loadAmazonSupabase } from "./supabase.js";
-import { normaliseAmazon } from "./amazon.js";
+import { normaliseAmazon, attachAmazonVendor } from "./amazon.js";
 import { normalisePages, attachAmazonPages } from "./amazonPages.js";
 
 const THUMBS = "img/products/";
@@ -55,5 +55,6 @@ export async function loadCatalogue(auth) {
   cat.amazon = normaliseAmazon(amazon);
   cat.amazonPages = normalisePages(amazon);
   attachAmazonPages(cat.listings, cat.amazonPages);
+  attachAmazonVendor(cat.listings, cat.amazon);   // after page data, which wins
   return cat;
 }

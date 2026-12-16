@@ -31,3 +31,28 @@ test("no data", () => {
   assert.equal(normaliseAmazon(null), null);
   assert.deepEqual(asinSummary(normaliseAmazon({}), {}).rows, []);
 });
+
+test("vendor catalog + stock fill Amazon listings without page data", async () => {
+  const { attachAmazonVendor } = await import("../js/data/amazon.js");
+  const { contentScore, retailerIndicators } = await import("../js/data/scoring.js");
+  const az = normaliseAmazon({
+    daily: [
+      { account: "spain", asin: "B1", day: day(27), sellable_on_hand_units: 0 },
+      { account: "spain", asin: "B1", day: day(28), sellable_on_hand_units: 0 },
+      { account: "es", asin: "B1", day: day(28), sellable_on_hand_units: 5 },
+      { account: "es", asin: "B2", day: day(28), sellable_on_hand_units: 0 },
+    ],
+    items: [{ asin: "B1", title: "TP-Link Tapo C200 cámara", image_count: 7, bullet_count: 5 }],
+  });
+  const product = { model: "Tapo C200" };
+  const l1 = { retailer: "Amazon", asin: "b1", listing_id: 1, product, obs: null };
+  const l2 = { retailer: "Amazon", asin: "B2", listing_id: 2, product, obs: null };
+  const own = { retailer: "Amazon", asin: "B1", listing_id: 3, product, obs: { price: 30, title: "x" } };
+  const other = { retailer: "PcComponentes", asin: "B1", listing_id: 4, product, obs: null };
+  assert.equal(attachAmazonVendor([l1, l2, own, other], az), 2);
+  assert.equal(l1.obs.availability, "in_stock"); assert.equal(l1.obs.image_count, 7);
+  assert.equal(l1.obs.method, "amazon_vendor"); assert.equal(l1.obs.price, undefined);
+  assert.equal(l2.obs.availability, "out_of_stock"); assert.equal(l2.obs.title, null);
+  assert.equal(own.obs.method, undefined); assert.equal(other.obs, null);
+  assert.equal(contentScore(l1), 100);
+});
