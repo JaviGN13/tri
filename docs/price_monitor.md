@@ -51,8 +51,14 @@ Si hace falta un grupo de productos prioritarios cada hora, se puede añadir una
    - crea `.venv`, instala dependencias (Playwright) y usa Edge;
    - pide la cadena de Supabase (Session pooler) si no está en `.env`;
    - lee 4 fichas de prueba con la ventana visible;
-   - programa «TRI Precios (PC)» cada hora (45 min de lectura, solo con la sesión iniciada). Registro en
-     `data\price_monitor_pc.log`.
+   - programa tres tareas, cada día desde las 9:00 y cada hora durante 12 h, sin ventana y solo con la sesión iniciada:
+     «TRI Precios (PC)» (45 min de lectura, `data\price_monitor_pc.log`), «TRI Amazon.es» (35 fichas de ASIN enlazados al
+     Product Master, `data\amazon_pages.log`) y «TRI Avisos» (avisos de la plataforma, sin emails,
+     `data\notifications_pc.log`).
+
+Con Smart App Control de Windows activo, las DLL sin firma de psycopg y SQLAlchemy se bloquean. El instalador usa
+SQLAlchemy en Python puro y pg8000, con el certificado del servidor verificado (`TRI_PG_DRIVER`, `TRI_PG_CA_FILE`). Con
+`TRI_SKIP_SCHEMA_SETUP=1` el PC solo añade datos: no toca tablas, vistas ni permisos.
 
 Para moverlo a otro PC: repetir los 3 pasos allí y quitar la tarea del anterior
 (`Unregister-ScheduledTask -TaskName "TRI Precios (PC)" -Confirm:$false`). La tarea solo corre con el PC encendido y

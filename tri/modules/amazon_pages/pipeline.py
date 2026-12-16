@@ -41,12 +41,15 @@ class LocalDatabaseRefused(RuntimeError):
     pass
 
 
-def asins_to_visit(db, limit: Optional[int], only: Optional[list[str]] = None) -> list[str]:
+def asins_to_visit(db, limit: Optional[int], only: Optional[list[str]] = None, mapped_only: bool = False) -> list[str]:
     """ASINs from the Vendor catalog (SP-API) and from official Where to Buy links; never seen first, then the
     ones observed longest ago."""
     if only:
         return [a.strip().upper() for a in only if a.strip()]
-    asins = set(db.scalars(select(AmazonCatalogItem.asin).where(AmazonCatalogItem.status != "not_found")))
+    catalog = select(AmazonCatalogItem.asin).where(AmazonCatalogItem.status != "not_found")
+    if mapped_only:     # only ASINs linked to a Product Master product (the Vendor catalog also lists old models)
+        catalog = catalog.where(AmazonCatalogItem.product_id.is_not(None))
+    asins = set(db.scalars(catalog))
     asins |= set(db.scalars(select(RetailerListing.asin).join(Retailer).where(
         Retailer.name == "Amazon", RetailerListing.asin.is_not(None), RetailerListing.active.is_(True))))
     last = dict(db.execute(select(AmazonPageObservation.asin, func.max(AmazonPageObservation.observed_at))
@@ -122,7 +125,7 @@ def store(db, run_id: int, asin: str, status: str, raw: dict | None, offers_raw:
 
 def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headless: bool = True,
             offers: bool = True, delay: tuple[float, float] = (25, 60), allow_local_db: bool = False,
-            channel: Optional[str] = None) -> dict:
+            channel: Optional[str] = None, mapped_only: bool = False) -> dict:
     if settings.database_url.endswith(str(ROOT / "data" / "tri.db")) and not allow_local_db:
         raise LocalDatabaseRefused(
             "TRI_DATABASE_URL no está configurada. Los datos de Amazon se guardan solo en Supabase, no en "
@@ -131,7 +134,7 @@ def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headles
 
     init_db()
     db = get_session()
-    todo = asins_to_visit(db, limit, only)
+    todo = asins_to_visit(db, limit, only, mapped_only)
     run = ScrapingRun(module="amazon_pages", params={"limit": limit, "only": only, "offers": offers,
                                                     "headless": headless, "delay": list(delay)})
     db.add(run)

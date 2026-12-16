@@ -78,6 +78,12 @@ def test_third_party_buybox():
     assert d["buybox_ships_from"] == "Amazon"
 
 
+def test_amazon_seller_text_with_labels_is_amazon():
+    d = p.parse_page({"has_add_to_cart": True, "price": "11,99€", "buybox_seller_id": "A1AT7YVPFBWXBL",
+                      "buybox_seller": "Amazon Amazon Remitente / Vendedor Amazon"})
+    assert d["buybox_seller"] == "Amazon" and d["sold_by_amazon"] is True
+
+
 def test_reviews():
     r = p.parse_reviews(RAW)
     assert r[0]["review_date"] == "2026-10-22" and r[0]["country"] == "España" and r[0]["helpful_votes"] == 2

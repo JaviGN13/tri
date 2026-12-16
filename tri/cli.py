@@ -94,6 +94,7 @@ def main(argv=None) -> int:
     ap_.add_argument("--limit", type=int, default=80, help="products per run (default 80)")
     ap_.add_argument("--asins", help="only these ASINs, comma-separated")
     ap_.add_argument("--headed", action="store_true", help="show the browser window")
+    ap_.add_argument("--mapped-only", action="store_true", help="only ASINs linked to a Product Master product")
     ap_.add_argument("--channel", help="browser channel, e.g. msedge or chrome (default: Playwright Chromium)")
     ap_.add_argument("--no-offers", action="store_true", help="do not open the 'Otros vendedores' panel")
     ap_.add_argument("--min-delay", type=float, default=25)
@@ -163,7 +164,7 @@ def main(argv=None) -> int:
         try:
             stats = observe(limit=a.limit, only=a.asins.split(",") if a.asins else None, headless=not a.headed,
                             offers=not a.no_offers, delay=(a.min_delay, max(a.min_delay, a.max_delay)),
-                            allow_local_db=a.allow_local_db, channel=a.channel)
+                            allow_local_db=a.allow_local_db, channel=a.channel, mapped_only=a.mapped_only)
         except LocalDatabaseRefused as e:
             print(e)
             return 2

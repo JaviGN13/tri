@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import logging
+import os
 import time
 from pathlib import Path
 
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import sessionmaker
 
-from tri.config import settings
+from tri.config import ROOT, settings
 from tri.db.models import Base
 
 log = logging.getLogger(__name__)
@@ -17,13 +18,25 @@ _Session = None
 _initialised: set[str] = set()  # engine URLs already set up by init_db in this process
 
 
+def _connect_args(url: str) -> dict:
+    """pg8000 (pure Python) does not encrypt unless told to. Used where Windows Smart App Control blocks the
+    unsigned DLLs of psycopg. With TRI_PG_CA_FILE the server certificate is verified too."""
+    if not url.startswith("postgresql+pg8000"):
+        return {}
+    import ssl
+    ca = os.environ.get("TRI_PG_CA_FILE")
+    if not ca:
+        raise RuntimeError("TRI_PG_CA_FILE is required with TRI_PG_DRIVER=pg8000")
+    return {"ssl_context": ssl.create_default_context(cafile=str(ROOT / ca))}
+
+
 def get_engine(url: str | None = None):
     global _engine, _Session
     if _engine is None or url:
         url = url or settings.database_url
         if url.startswith("sqlite:///"):
             Path(url.replace("sqlite:///", "")).parent.mkdir(parents=True, exist_ok=True)
-        _engine = create_engine(url, future=True)
+        _engine = create_engine(url, future=True, connect_args=_connect_args(url))
         if url.startswith("sqlite"):
             @event.listens_for(_engine, "connect")
             def _fk(dbapi_conn, _):
@@ -64,6 +77,9 @@ def init_db(url: str | None = None):
     """Create/migrate tables, views and Supabase access rules. A long job calls this from many steps; the setup
     runs once per database per process, so later steps never wait for locks held by the job's own connections."""
     eng = get_engine(url)
+    if os.environ.get("TRI_SKIP_SCHEMA_SETUP") == "1":
+        # A reader PC only adds rows: an older clone must never replace tables, views or access rules.
+        return eng
     key = eng.url.render_as_string(hide_password=True)
     if key in _initialised:
         return eng

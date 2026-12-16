@@ -178,6 +178,8 @@ def parse_page(raw: dict) -> dict:
     seller_id = raw.get("buybox_seller_id") or None
     buybox = bool(raw.get("has_add_to_cart")) and not raw.get("see_all_buying_options")
     sold_by_amazon = (seller_id == AMAZON_SELLER_ID) or (seller or "").strip().lower() in ("amazon", "amazon.es")
+    if sold_by_amazon:
+        seller = "Amazon"       # some layouts give the whole "Remitente / Vendedor Amazon" block as the seller text
     bullets = [b for b in (raw.get("bullets") or []) if _clean(b)]
     return {
         "title": _clean(raw.get("title")),

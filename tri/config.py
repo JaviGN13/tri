@@ -12,7 +12,7 @@ def _load_dotenv() -> None:
     env = ROOT / ".env"
     if not env.exists():
         return
-    for line in env.read_text(encoding="utf-8").splitlines():
+    for line in env.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -36,7 +36,7 @@ def normalize_db_url(url: str) -> str:
     url = url.strip()
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):
-            url = "postgresql+psycopg://" + url[len(prefix):]
+            url = f"postgresql+{os.environ.get('TRI_PG_DRIVER') or 'psycopg'}://" + url[len(prefix):]
             break
     if not url.startswith("postgresql"):
         return url
