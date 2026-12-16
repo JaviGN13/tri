@@ -5,6 +5,7 @@
 // Price, Trust and Content use the latest retailer page observation of each listing (listing.obs, from the
 // web_observations view). Their rules are PROVISIONAL and kept here, in one place, so they are easy to tune.
 
+import { isForeign } from "./language.js";
 import { fold } from "../core/format.js";
 
 export const PILLARS = [
@@ -143,7 +144,7 @@ export function contentScore(listing) {
   if (!o || (o.title == null && o.image_count == null && o.description_chars == null)) return null;
   const P = CONTENT_POINTS;
   let s = 0;
-  if (titleHasModel(o.title, listing.product?.model)) s += P.title;
+  if (titleHasModel(o.title, listing.product?.model) && !isForeign(o.title)) s += P.title;   // title in another language: no points
   if (isNum(o.image_count)) s += P.images * clamp(o.image_count / P.fullImages);
   if (isNum(o.description_chars)) s += o.description_chars >= P.descriptionFull ? P.description : o.description_chars >= P.descriptionMin ? P.description / 2 : 0;
   if (o.has_specs) s += P.specs;
@@ -290,7 +291,7 @@ function pagesOf(listings) {
 export function isCompletePage(l) {
   const o = l.obs;
   if (!o) return false;
-  return titleHasModel(o.title, l.product?.model) && (o.image_count ?? 0) >= CONTENT_POINTS.fullImages &&
+  return titleHasModel(o.title, l.product?.model) && !isForeign(o.title) && (o.image_count ?? 0) >= CONTENT_POINTS.fullImages &&
     (o.description_chars ?? 0) >= CONTENT_POINTS.descriptionFull && Boolean(o.has_specs || (o.bullet_count ?? 0) >= 5);
 }
 

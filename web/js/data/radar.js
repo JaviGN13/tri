@@ -8,6 +8,7 @@
 import { asinSummary } from "./amazon.js";
 import { referencePrice, retailerApplies, titleHasModel } from "./scoring.js";
 import { RETAILER_ORDER } from "./model.js";
+import { detectLanguage, LANGS } from "./language.js";
 
 export const TYPES = {
   risk: { label: "Riesgo", plural: "Riesgos", tone: "bad" },
@@ -32,6 +33,9 @@ export const RULES = [
   { id: "content_gaps", type: "risk", label: "Ficha incompleta",
     how: "Ficha leída con pocas imágenes, descripción corta o un título sin el modelo.",
     params: { images: { label: "Imágenes mínimas", value: 5 }, chars: { label: "Caracteres mínimos de descripción", value: 300 } } },
+  { id: "content_language", type: "risk", label: "Contenido en otro idioma",
+    how: "El título de la ficha está claramente en otro idioma (detector local por palabras; títulos dudosos no se marcan).",
+    params: {} },
   { id: "missing_retailer", type: "opportunity", label: "Sin enlace en una tienda principal",
     how: "El producto tiene ficha en varias tiendas principales y en esta no hay ningún enlace de compra. La tienda puede " +
       "venderlo igualmente: TRI solo sabe que no hay enlace (oficial, manual ni de búsqueda).",
@@ -162,6 +166,13 @@ export function radarFindings(cat, products, config = defaultConfig()) {
       if (gaps.length) {
         out.push(finding("content_gaps", { product: l.product, retailer: l.retailer, listing: l, value: gaps.length,
           evidence: gaps.join(", "), source: src }));
+      }
+    }
+    if (on("content_language") && o.title) {
+      const { lang } = detectLanguage(o.title);
+      if (lang && lang !== "es") {
+        out.push(finding("content_language", { product: l.product, retailer: l.retailer, listing: l,
+          evidence: `Título en ${LANGS[lang]}: «${o.title.slice(0, 90)}${o.title.length > 90 ? "…" : ""}»`, source: src }));
       }
     }
     if (on("buybox_lost") && l.amazon?.dataAt && ["third_party", "none"].includes(l.amazon.buybox)) {
