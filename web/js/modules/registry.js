@@ -1,6 +1,7 @@
 // Navigation is built from this list: a labelled sidebar in three groups.
 // - group "scorecard": Tiendas, Productos, Categorías (same filters, carried from one to another).
 // - group "rail": data sections (links, coverage, Amazon).
+// - group "notify": Alertas (notifications inbox and preferences).
 // - planned modules: listed under "Próximamente".
 // - group "page": pages opened from a list (product page); they keep "Productos" lit in the sidebar.
 // To add a section: create a module { id, title, icon, status, description, render(ctx) } and list it here.
@@ -12,6 +13,7 @@ import wtb from "./wtb.js";
 import coverage from "./coverage.js";
 import amazon from "./amazon.js";
 import amazonPages from "./amazonPages.js";
+import alerts from "./alerts.js";
 import { plannedModules } from "./planned.js";
 
 export const modules = [
@@ -23,6 +25,7 @@ export const modules = [
   { ...coverage, group: "rail", icon: "coverage" },
   { ...amazon, group: "rail", icon: "amazon" },
   { ...amazonPages, group: "rail", icon: "shelf" },
+  { ...alerts, group: "notify" },
   ...plannedModules,
 ];
 
@@ -32,6 +35,7 @@ const SCORE_ICONS = { retailers: "store", products: "box", categories: "grid" };
 export const NAV = [
   { label: "Scorecard", keep: true, items: modules.filter((m) => m.group === "scorecard").map((m) => ({ ...m, icon: SCORE_ICONS[m.id] })) },
   { label: "Datos", items: modules.filter((m) => m.group === "rail" && m.status !== "planned") },
+  { label: "Avisos", items: modules.filter((m) => m.group === "notify") },
   { label: "Próximamente", items: modules.filter((m) => m.status === "planned") },
 ];
 

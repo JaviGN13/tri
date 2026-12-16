@@ -119,7 +119,7 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; padding: 12px;
   background: var(--panel); border-radius: var(--radius); box-shadow: var(--card-shadow); }
-.filters input, .filters select, .auth-form input {
+.filters input, .filters select, .auth-form input, .alerts select, .alerts input[type=number] {
   font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line-soft); border-radius: 8px; padding: 7px 10px;
 }
 .filters select { max-width: 200px; }
@@ -431,4 +431,52 @@ td.chips .chip { margin: 0 4px 4px 0; }
   .sb-index-body { flex-direction: column; align-items: stretch; }
   .sb-index-body .donut { align-self: center; }
   .bar-row, .bar-axis { grid-template-columns: 96px 1fr 30px; }
+}
+
+/* ---------- Alertas: inbox and preferences ---------- */
+.nbadge { margin-left: auto; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--bad); color: #fff;
+  font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+.alert-tabs { margin-left: auto; }
+.alert-kpis .kpi-value { font-size: 22px; }
+.alert-list { list-style: none; margin: 0; padding: 0; }
+.alert-item { display: grid; grid-template-columns: 12px 1fr auto; gap: 12px; align-items: start; padding: 12px 4px; border-bottom: 1px solid var(--line-soft); }
+.alert-item:last-child { border-bottom: 0; }
+.alert-item.unread .alert-title { font-weight: 700; }
+.alert-item:not(.unread) { opacity: .78; }
+.alert-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--data-2); }
+.alert-dot.bad { background: var(--bad); } .alert-dot.warn { background: var(--mid); }
+.alert-meta { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.alert-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.check { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.pref-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end; margin-bottom: 8px; }
+.pref-grid label { display: flex; flex-direction: column; gap: 4px; }
+.pref-grid label.check { flex-direction: row; }
+.prefs-table td { vertical-align: top; }
+.prefs-table td.center { text-align: center; }
+.prefs-table tr.off td:not(:first-child) { opacity: .5; }
+.switch { position: relative; display: inline-block; width: 36px; height: 20px; flex: none; }
+.switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; border-radius: 10px; background: var(--line); transition: background .15s; pointer-events: none; }
+.switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch input:checked + span { background: var(--brand); }
+.switch input:checked + span::after { transform: translateX(16px); }
+.switch input:focus-visible + span { outline: 2px solid var(--brand); outline-offset: 2px; }
+.sub-filters { margin-top: 6px; }
+.sub-filters summary { cursor: pointer; color: var(--link); font-size: 12px; }
+.filter-grid { display: grid; gap: 10px; margin-top: 8px; }
+.filter-grid input[type=number] { width: 110px; margin-left: 8px; }
+.multi { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 4px; }
+.pick { display: inline-flex; align-items: center; padding: 2px 9px; border: 1px solid var(--line); border-radius: 12px; font-size: 12px; cursor: pointer; }
+.pick input { display: none; }
+.pick.on { background: var(--brand-soft); border-color: var(--brand); color: var(--text); }
+.save-bar { position: sticky; bottom: 0; padding: 12px 0; background: var(--bg); }
+.prefs-table { table-layout: fixed; width: 100%; }
+.prefs-table th:nth-child(1), .prefs-table td:nth-child(1) { width: 70px; }
+.prefs-table th:nth-child(3), .prefs-table td:nth-child(3), .prefs-table th:nth-child(4), .prefs-table td:nth-child(4) { width: 96px; text-align: center; }
+.prefs-table th:nth-child(5), .prefs-table td:nth-child(5) { width: 190px; }
+.prefs-table select { width: 100%; }
+@media (max-width: 720px) {
+  .prefs-table { table-layout: auto; min-width: 620px; }
+  .alert-item { grid-template-columns: 12px 1fr; }
+  .alert-actions { grid-column: 2; justify-content: flex-start; }
 }

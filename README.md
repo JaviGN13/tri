@@ -18,7 +18,8 @@ los principios del proyecto.
 | Amazon Vendor (SP-API): ventas, tráfico, inventario, Net PPM, previsión y catálogo por ASIN, mapeado al Product Master | ✅ (requiere Supabase para guardar datos) | `tri/modules/amazon_vendor/` · [guía](docs/amazon_vendor.md) · web: *Amazon Vendor* |
 | Amazon.es fichas: precio, Buy Box, vendedores, stock, contenido, valoraciones y opiniones por ASIN | ✅ se ejecuta en un ordenador en España (Supabase) | `tri/modules/amazon_pages/` · [guía](docs/amazon_pages.md) · web: *Amazon.es: fichas* |
 | Precios, stock y promociones cada hora: Tienda Oficial Tapo (nube) y Amazon, PcComponentes, El Corte Inglés y MediaMarkt (navegador en un PC en España) | ✅ | `tri/modules/price_monitor/` · [guía](docs/price_monitor.md) |
-| Analytics, alertas | pendiente (huecos en la web) | — |
+| Avisos por usuario: temas, cuándo (al momento / resumen diario / semanal) y dónde (plataforma / email) | ✅ (email pendiente de cuenta SMTP) | `tri/modules/notifications/` · [guía](docs/notifications.md) |
+| Analytics | pendiente (huecos en la web) | — |
 
 Componentes reutilizables para los siguientes módulos: `tri/core/http.py` (cliente HTTP con ritmo humano,
 robots.txt, reintentos y caché) y `tri/core/retailers.py` (identificación de tiendas, ASIN, IDs y tipo de enlace).
@@ -50,6 +51,7 @@ python -m tri.cli import-search-links
 python -m tri.cli observe-pages               # --retailer Alcampo, --limit 20, --only "Tapo C230"
 # Precio, stock y promociones de las tiendas monitorizadas (lo que corre cada hora)
 python -m tri.cli monitor-prices            # Tienda Oficial Tapo (nube, cada hora)
+python -m tri.cli notify                    # avisos: detectar cambios, bandeja de cada usuario, emails (cada hora)
 python -m tri.cli monitor-prices-pc         # Amazon, PcComponentes, El Corte Inglés, MediaMarkt (PC en España)
 # Qué datos faltan para el scorecard, por tienda y pilar (CSV + Markdown en exports/)
 python -m tri.cli data-gaps

@@ -48,7 +48,9 @@ web/
   js/theme-boot.js          aplica el modo claro / oscuro guardado antes de pintar
   js/modules/registry.js    pestañas del scorecard y barra de iconos (RAIL)
   js/core/icons.js          iconos de la barra (SVG propios)
-  js/modules/planned.js     Stock, Promociones, Analytics, Alertas (pendientes)
+  js/modules/planned.js     Stock, Promociones, Analytics (pendientes)
+  js/modules/alerts.js      Alertas: bandeja de avisos y preferencias de cada usuario (docs/notifications.md)
+  js/data/notifications.js  temas de aviso, preferencias y bandeja (tablas de Supabase, cada usuario solo las suyas)
   js/modules/retailers.js   puntuación por tienda
   js/modules/products.js    puntuación por producto (con filtro de tienda, puntúa solo en esa tienda)
   js/modules/categories.js  puntuación por categoría

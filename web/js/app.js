@@ -11,6 +11,8 @@ import { summaryScores, retailerScores } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
 import { getLang, setLang, watch } from "./core/i18n.js";
+import { setUnreadBadge } from "./modules/alerts.js";
+import { unreadCount } from "./data/notifications.js";
 
 const root = document.getElementById("app");
 
@@ -134,9 +136,15 @@ async function boot() {
     }
     loading("Cargando catálogo…");
     const cat = await loadCatalogue(auth);
+    cat.auth = auth;   // the Alertas section reads and saves the signed-in user's own notification rows
     let main;
-    const mount = () => { main = shell(auth, cat, mount); watch(root); render(main, cat); };
+    const badge = () => {
+      if (auth.mode !== "supabase" || !auth.user) return;
+      unreadCount(auth.client).then(setUnreadBadge).catch((err) => console.warn("Avisos:", err.message || err));
+    };
+    const mount = () => { main = shell(auth, cat, mount); watch(root); render(main, cat); badge(); };
     mount();
+    setInterval(badge, 5 * 60 * 1000);   // new notifications arrive with the hourly job
     if (!location.hash.startsWith("#/")) history.replaceState(null, "", "#/");
     window.addEventListener("hashchange", (e) => {
       previousHash = new URL(e.oldURL).hash;

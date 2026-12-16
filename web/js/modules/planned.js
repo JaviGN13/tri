@@ -29,7 +29,4 @@ export const plannedModules = [
   planned("analytics", "Analytics", "analytics", "Ventas y rendimiento de marketing.",
     ["Sell-out y sell-in por tienda", "Resultados de campañas, KPI y ROI"],
     ["Importación de informes Excel / CSV", "APIs de plataformas cuando haya acceso"]),
-  planned("alerts", "Alertas", "alerts", "Avisos de cambios relevantes.",
-    ["Enlaces nuevos, rotos o eliminados", "Bajadas de puntuación, precio o stock", "Resumen por email"],
-    ["Historial de enlaces (ya se guarda)", "Pilares de la puntuación"]),
 ];
