@@ -65,10 +65,11 @@ def test_read_amazon_writes_listing_and_price_observations(tmp_path, monkeypatch
     offers, error, stats = pricing.read_amazon(db, run, amazon, client, "A1RKKUPIHCS9HS")
     record_offers(db, run, amazon, offers, pricing.SOURCE, complete=False)
     db.commit()
-    assert client.calls == ["getItemOffersBatch"] and stats["read"] == 1 and stats["errors"] == 1 and error
+    assert client.calls == ["getItemOffersBatch"] and stats["read"] == 1 and stats["errors"] == 0 and error is None
+    assert stats["rejected_asins"] == ["B0ERR00000"]
     obs = {o.page_url.rsplit("/", 1)[1]: o for o in db.scalars(select(ListingObservation))}
     ok, bad = obs["B0OK000000"], obs["B0ERR00000"]
     assert (ok.status, float(ok.price), ok.availability, ok.extra["buybox"]) == ("ok", 24.9, "in_stock", "amazon")
-    assert bad.status == "error" and bad.price is None and "InvalidInput" in bad.status_detail
+    assert bad.status == "not_found" and bad.price is None and "InvalidInput" in bad.status_detail
     po = db.scalars(select(PriceObservation)).one()
     assert (po.offer_key, po.seller, po.source) == ("B0OK000000", "Amazon", "spapi_item_offers")
