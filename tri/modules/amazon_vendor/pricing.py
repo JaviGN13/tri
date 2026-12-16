@@ -72,9 +72,14 @@ def parse_offers(asin: str, payload: dict) -> dict:
     }
 
 
-def fetch(client: SpApiClient, marketplace_id: str, asins: list[str]) -> tuple[dict[str, dict], dict[str, str]]:
-    """Read the ASINs in batches. Returns (results by ASIN, error message by ASIN)."""
-    results, errors = {}, {}
+def fetch(client: SpApiClient, marketplace_id: str, asins: list[str]
+          ) -> tuple[dict[str, dict], dict[str, str], dict[str, str]]:
+    """Read the ASINs in batches. Returns (results, errors, rejected), the last two as messages by ASIN.
+
+    ``rejected``: Amazon answered 400/404 for that ASIN (not a valid item on this marketplace). That is
+    Amazon's answer about the ASIN, not a failed reading, so it does not mark the run as failed.
+    """
+    results, errors, rejected = {}, {}, {}
     for i in range(0, len(asins), BATCH):
         chunk = asins[i:i + BATCH]
         body = {"requests": [{"uri": f"/products/pricing/v0/items/{a}/offers", "method": "GET",
@@ -96,8 +101,9 @@ def fetch(client: SpApiClient, marketplace_id: str, asins: list[str]) -> tuple[d
                 results[asin] = parse_offers(asin, payload)
             else:
                 errs = (resp.get("body") or {}).get("errors") or [{}]
-                errors[asin] = f"HTTP {status} {errs[0].get('code') or ''}".strip()
-    return results, errors
+                msg = f"HTTP {status} {errs[0].get('code') or ''}".strip()
+                (rejected if status in (400, 404) else errors)[asin] = msg
+    return results, errors, rejected
 
 
 def seller_client(env=os.environ) -> tuple[Optional[SpApiClient], Optional[str], Optional[str]]:
@@ -125,16 +131,18 @@ def read_amazon(db, run: ScrapingRun, retailer: Retailer, client: SpApiClient, m
                 ) -> tuple[list[Offer], Optional[str], dict]:
     """Read every Amazon WTB ASIN; write listing_observations; return offers for price_observations."""
     by_asin = amazon_listings(db, retailer)
-    results, errors = fetch(client, marketplace_id, sorted(by_asin))
+    results, errors, rejected = fetch(client, marketplace_id, sorted(by_asin))
     now = utcnow()
     offers = []
     for asin, listings in by_asin.items():
         r, err = results.get(asin), errors.get(asin)
         for l in listings:
             if r is None:
-                db.add(ListingObservation(listing_id=l.id, run_id=run.id, observed_at=now, status="error",
-                                          status_detail=f"Product Pricing API: {err or 'sin respuesta'}",
-                                          method=METHOD, page_url=l.clean_url))
+                status = "not_found" if asin in rejected else "error"
+                detail = (f"Amazon no reconoce este ASIN en Amazon.es ({rejected[asin]})" if asin in rejected
+                          else f"Product Pricing API: {err or 'sin respuesta'}")
+                db.add(ListingObservation(listing_id=l.id, run_id=run.id, observed_at=now, status=status,
+                                          status_detail=detail, method=METHOD, page_url=l.clean_url))
                 continue
             db.add(ListingObservation(
                 listing_id=l.id, run_id=run.id, observed_at=now, status="ok", method=METHOD, page_url=l.clean_url,
@@ -151,6 +159,7 @@ def read_amazon(db, run: ScrapingRun, retailer: Retailer, client: SpApiClient, m
     if errors:
         error = f"{len(errors)} de {len(by_asin)} ASIN sin respuesta (p. ej. {next(iter(errors.values()))})"
     stats = {"asins": len(by_asin), "read": len(results), "errors": len(errors),
+             "rejected_asins": sorted(rejected),
              "buybox": {k: sum(1 for r in results.values() if r["buybox"] == k)
                         for k in ("amazon", "brand", "third_party", "none")}}
     return offers, error, stats
