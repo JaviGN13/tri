@@ -150,6 +150,8 @@ export function contentScore(listing) {
   if (o.has_video) s += P.video;
   if (o.availability === "in_stock") s += P.inStock;
   else if (o.availability === "preorder") s += P.preorder;
+  // Vendor catalog data (no page read yet) has no description, specs or video: score only what it can show.
+  if (o.method === "amazon_vendor") return (100 * s) / (P.title + P.images + P.inStock);
   return s;
 }
 
@@ -269,7 +271,8 @@ export const INDICATORS = {
   video: { block: "content", label: "Vídeo", unit: "pct", how: "Fichas leídas que tienen vídeo." },
   complete: { block: "content", label: "Ficha completa", unit: "pct",
     how: "Fichas con todo lo básico: modelo en el título, 6+ imágenes, descripción de 500+ caracteres y especificaciones (o 5+ viñetas en Amazon)." },
-  stock: { block: "content", label: "En stock", unit: "pct", how: "Fichas leídas que muestran el producto disponible para comprar." },
+  stock: { block: "content", label: "En stock", unit: "pct", how: "Fichas leídas que muestran el producto disponible para comprar. En Amazon, mientras no haya lectura de la ficha, " +
+    "se usa el stock propio de Amazon (1P) del último informe de inventario Vendor." },
 };
 
 export const INDICATOR_IDS = Object.keys(INDICATORS);
@@ -317,7 +320,8 @@ export function indicators(presence, listings) {
     reviews: reviews ? reviews.count : null,
     images: mean(imgs),
     video: share(content.filter((l) => l.obs.has_video != null), (l) => l.obs.has_video),
-    complete: share(content, isCompletePage),
+    // Vendor catalog data has no description: those pages can't be judged complete or incomplete.
+    complete: share(content.filter((l) => l.obs.method !== "amazon_vendor" || l.obs.description_chars != null), isCompletePage),
     stock: share(stocked, (l) => l.obs.availability === "in_stock"),
     pages: content.length,
   };

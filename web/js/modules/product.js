@@ -128,7 +128,8 @@ function offers(p) {
         h("td", { class: "small" }, [o.image_count != null && `${o.image_count} img`, o.has_video && "vídeo",
           o.bullet_count != null && `${o.bullet_count} viñetas`, o.description_chars != null && `${num(o.description_chars)} car.`].filter(Boolean).join(" · ") || "—"),
         h("td", { class: "nowrap small" }, dateTime(o.data_observed_at),
-          o.method === "amazon_pages" && h("div", { class: "muted" }, "lector Amazon.es (PC)")));
+          o.method === "amazon_pages" && h("div", { class: "muted" }, "lector Amazon.es (PC)"),
+          o.method === "amazon_vendor" && h("div", { class: "muted" }, "Amazon Vendor (catálogo y stock 1P)")));
     }))));
 }
 
