@@ -136,3 +136,19 @@ def test_mediamarkt_own_offer_ignores_addons_and_non_promo_badges():
     o = parse_jsonld_page(page("mediamarkt_own"))
     assert (o.price, o.regular_price, o.seller, o.promo_labels) == (329.75, 399.0, None, [])
     assert o.on_promo is True and o.discount_pct == 17.4
+
+
+def _group(offers):
+    return {"jsonld": [{"@type": "BuyAction", "object": {
+        "@type": "ProductGroup", "sku": "1572464", "gtin13": "4897098683019", "name": "Deco X55 (3)", "offers": offers,
+        "hasVariant": [{"@type": "Product", "sku": "1543579", "offers": {"@type": "Offer", "price": 169.99}}]}}]}
+
+
+def test_mediamarkt_product_with_variants_uses_the_price_of_this_page():
+    o = parse_jsonld_page(_group({"@type": "Offer", "price": 198.62, "availability": "https://schema.org/InStock",
+                                  "priceSpecification": [{"price": 246, "priceType": "https://schema.org/StrikethroughPrice"}]}))
+    assert (o.sku, o.price, o.regular_price, o.availability) == ("1572464", 198.62, 246.0, "in_stock")
+
+
+def test_product_group_with_only_a_price_range_gives_nothing():
+    assert parse_jsonld_page(_group({"@type": "AggregateOffer", "lowPrice": 169.99, "highPrice": 198.62})) is None

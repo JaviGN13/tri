@@ -227,6 +227,8 @@ class Detector:
         old, new = self._holder(prev), self._holder(r)
         if not old or not new or old.casefold() == new.casefold():
             return
+        if prev.has_buybox and r.has_buybox and prev.sold_by_amazon and r.sold_by_amazon:
+            return              # Amazon both times, only the seller text was read differently
         lost = (prev.sold_by_amazon and not r.sold_by_amazon) or new == "sin Buy Box"
         c = self.ctx.asin_listing(r.asin)
         name = c.get("model") or r.model_number or r.asin

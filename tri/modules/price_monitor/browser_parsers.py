@@ -18,6 +18,13 @@ AVAILABILITY = {
 }
 
 
+def _own_offer(group: dict) -> bool:
+    """A ProductGroup (MediaMarkt, products with variants) counts as the page's product only with its own single price;
+    a price range over all its variants (AggregateOffer) does not say what this variant costs."""
+    offer = group.get("offers")
+    return isinstance(offer, dict) and offer.get("@type") == "Offer" and offer.get("price") is not None
+
+
 def _products(blocks: Iterable) -> list[dict]:
     """schema.org Product objects found in JSON-LD blocks (plain, @graph, lists, BuyAction.object)."""
     out: list[dict] = []
@@ -29,7 +36,7 @@ def _products(blocks: Iterable) -> list[dict]:
         elif isinstance(o, dict):
             t = o.get("@type")
             types = t if isinstance(t, list) else [t]
-            if "Product" in types:
+            if "Product" in types or "ProductGroup" in types and _own_offer(o):
                 out.append(o)
             for k in ("@graph", "object", "mainEntity", "itemOffered"):
                 if k in o:
