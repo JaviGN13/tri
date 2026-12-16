@@ -25,9 +25,9 @@ SOURCES: dict[str, MonitorSource] = {
     # Shopify publishes the whole catalogue (price, compare-at price, availability) at /products.json, which
     # robots.txt allows: one or two requests an hour cover every product.
     "Tienda Oficial Tapo": MonitorSource("tapo_store_products_json"),
-    "Amazon": MonitorSource(
-        None, "Amazon.es muestra captcha a las visitas automatizadas desde la nube; no se rodea.",
-        PC_STEP),
+    # Seller Product Pricing API (official): price, Buy Box holder and offers of every Where to Buy ASIN.
+    # Reviews and page content still come from the Amazon.es page reader on the PC.
+    "Amazon": MonitorSource("spapi_item_offers"),
     "PcComponentes": MonitorSource(
         None, "Cloudflare bloquea las visitas automatizadas (403); no se rodea.",
         PC_STEP),

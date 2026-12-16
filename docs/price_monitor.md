@@ -4,7 +4,7 @@ Módulo `tri/modules/price_monitor/`. Dos partes que escriben en la misma tabla 
 
 | Parte | Tiendas | Dónde corre | Comando |
 |---|---|---|---|
-| Nube | Tienda Oficial Tapo | GitHub Actions, `.github/workflows/price-monitor.yml` (cada hora, minuto 17 UTC) | `python -m tri.cli monitor-prices` |
+| Nube | Tienda Oficial Tapo, Amazon.es (API) | GitHub Actions, `.github/workflows/price-monitor.yml` (cada hora, minuto 17 UTC) | `python -m tri.cli monitor-prices` |
 | PC | Amazon.es, PcComponentes, El Corte Inglés, MediaMarkt, Leroy Merlin | Un PC con Windows en España, tarea programada «TRI Precios (PC)» cada hora | `python -m tri.cli monitor-prices-pc` |
 
 ## Qué tiendas y cómo
@@ -12,7 +12,8 @@ Módulo `tri/modules/price_monitor/`. Dos partes que escriben en la misma tabla 
 | Tienda | Fuente | Estado |
 |---|---|---|
 | Tienda Oficial Tapo (es.store.tapo.com) | Catálogo público de Shopify `/products.json` (permitido por robots.txt). Una petición por hora cubre todos los productos. | ✅ en marcha |
-| Amazon.es | Ficha pública `/dp/<ASIN>` en el navegador del PC (los ASIN de los enlaces oficiales). Precio de la oferta destacada, precio anterior o recomendado, disponibilidad, vendedor de la Buy Box, cupón y badge de oferta. | ✅ desde el PC |
+| Amazon.es (API, nube) | API oficial de precios de Seller (`getItemOffersBatch`, 20 ASIN por petición; responde para cualquier ASIN, no solo los que vende la cuenta Seller). Precio de la Buy Box, quién la tiene (Amazon, TP-Link Seller o tercero), nº de ofertas nuevas y la más barata. También escribe `listing_observations` (método `spapi_pricing`) para la tabla «Por tienda». Secrets `LWA_CLIENT_ID_SC`, `LWA_CLIENT_SECRET_SC`, `SC_REFRESH_TOKEN` (o `SELLER_*`). | ✅ cada hora |
+| Amazon.es (PC) | Ficha pública `/dp/<ASIN>` en el navegador del PC (los ASIN de los enlaces oficiales). Precio de la oferta destacada, precio anterior o recomendado, disponibilidad, vendedor de la Buy Box, cupón y badge de oferta. | ✅ desde el PC |
 | PcComponentes | Ficha pública en el navegador del PC: JSON-LD de la página (precio, disponibilidad, vendedor) y precio tachado del bloque de precio. | ✅ desde el PC |
 | El Corte Inglés | Igual. El precio tachado de ECI es el PVPR (la página lo rotula «PVPR»): se guarda como `recommended_price`, no como precio anterior. | ✅ desde el PC |
 | MediaMarkt | Igual. Distingue vendedor marketplace («Vendido y enviado por …») y el precio tachado. | ✅ desde el PC |

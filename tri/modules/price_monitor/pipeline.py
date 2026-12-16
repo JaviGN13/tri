@@ -114,16 +114,25 @@ def run_monitor(retailers: Optional[list[str]] = None) -> dict:
             report[name] = {"status": "error", "reason": "La tienda no está en la base de datos (init-db / catálogo)."}
             failed = True
             continue
+        extra = {}
         if src.method == "tapo_store_products_json":
             offers, error = tapo_store.fetch_offers(http)
             source = tapo_store.SOURCE
+        elif src.method == "spapi_item_offers":
+            from tri.modules.amazon_vendor import pricing
+            client, marketplace_id, reason = pricing.seller_client()
+            if client is None:
+                report[name] = {"status": "no_source", "reason": reason}
+                continue
+            offers, error, extra = pricing.read_amazon(db, run, retailer, client, marketplace_id)
+            source = pricing.SOURCE
         else:  # pragma: no cover - guarded by sources.py
             raise ValueError(src.method)
         stats = record_offers(db, run, retailer, offers, source, complete=error is None)
         db.commit()
         status = "ok" if error is None else ("partial" if offers else "failed")
         failed |= status != "ok"
-        report[name] = {"status": status, **({"error": error} if error else {}), **stats}
+        report[name] = {"status": status, **({"error": error} if error else {}), **stats, **extra}
         log.info("Price monitor %s: %s", name, report[name])
     run.status = "partial" if failed else "completed"
     run.finished_at, run.stats = utcnow(), report

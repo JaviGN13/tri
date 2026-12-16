@@ -151,7 +151,7 @@ export function contentScore(listing) {
   if (o.availability === "in_stock") s += P.inStock;
   else if (o.availability === "preorder") s += P.preorder;
   // Vendor catalog data (no page read yet) has no description, specs or video: score only what it can show.
-  if (o.method === "amazon_vendor") return (100 * s) / (P.title + P.images + P.inStock);
+  if (o.content_from === "amazon_vendor") return (100 * s) / (P.title + P.images + P.inStock);
   return s;
 }
 
@@ -261,7 +261,7 @@ export const INDICATORS = {
       "100 = en referencia; menos de 100 = más barato; más de 100 = más caro." },
   buybox: { block: "price", label: "Buy Box", unit: "pct",
     how: "Fichas de Amazon.es leídas en las que la oferta destacada (Buy Box) la tiene Amazon o la tienda oficial " +
-      "de la marca, y no un tercero. Solo Amazon muestra Buy Box." },
+      "de la marca, y no un tercero. Solo Amazon muestra Buy Box. Fuente: API de precios de Amazon (cada hora) o lectura de la ficha." },
   rating: { block: "trust", label: "Valoración", unit: "stars",
     how: "Media de estrellas de las fichas, ponderada por número de opiniones." },
   reviews: { block: "trust", label: "Opiniones", unit: "count",
@@ -321,7 +321,7 @@ export function indicators(presence, listings) {
     images: mean(imgs),
     video: share(content.filter((l) => l.obs.has_video != null), (l) => l.obs.has_video),
     // Vendor catalog data has no description: those pages can't be judged complete or incomplete.
-    complete: share(content.filter((l) => l.obs.method !== "amazon_vendor" || l.obs.description_chars != null), isCompletePage),
+    complete: share(content.filter((l) => l.obs.content_from !== "amazon_vendor" || l.obs.description_chars != null), isCompletePage),
     stock: share(stocked, (l) => l.obs.availability === "in_stock"),
     pages: content.length,
   };

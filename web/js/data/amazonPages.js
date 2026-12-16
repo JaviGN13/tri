@@ -131,7 +131,13 @@ export function attachAmazonPages(listings, pages) {
     n++;
     const o = l.obs;
     const hasOwn = o && (o.price != null || o.review_count != null || o.title != null);
-    if (hasOwn || !p.dataAt) continue;
+    if (!p.dataAt) continue;
+    if (hasOwn) {   // e.g. hourly price from the Pricing API: the page read adds what that source lacks
+      const add = { rating: p.rating, review_count: p.rating_count, title: p.title, image_count: p.image_count,
+        description_chars: p.description_chars, bullet_count: p.bullet_count, has_video: p.has_video };
+      for (const [k, v] of Object.entries(add)) if (o[k] == null && v != null) o[k] = v;
+      continue;
+    }
     l.obs = {
       ...(o || {}), listing_id: l.listing_id, last_status: "ok", last_status_detail: null, method: "amazon_pages",
       last_attempt_at: p.last_attempt_at, data_observed_at: p.data_observed_at, data_status: "ok",

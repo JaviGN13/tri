@@ -3,7 +3,7 @@
 import { buildCatalogue } from "./model.js";
 import { loadLocal } from "./local.js";
 import { loadSupabase, loadAmazonSupabase } from "./supabase.js";
-import { normaliseAmazon, attachAmazonVendor } from "./amazon.js";
+import { normaliseAmazon, attachAmazonVendor, attachAmazonPricing } from "./amazon.js";
 import { normalisePages, attachAmazonPages } from "./amazonPages.js";
 
 const THUMBS = "img/products/";
@@ -56,5 +56,6 @@ export async function loadCatalogue(auth) {
   cat.amazonPages = normalisePages(amazon);
   attachAmazonPages(cat.listings, cat.amazonPages);
   attachAmazonVendor(cat.listings, cat.amazon);   // after page data, which wins
+  attachAmazonPricing(cat.listings);   // hourly Buy Box (Seller Pricing API) unless a page read is newer
   return cat;
 }

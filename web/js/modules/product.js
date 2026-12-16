@@ -129,7 +129,8 @@ function offers(p) {
           o.bullet_count != null && `${o.bullet_count} viñetas`, o.description_chars != null && `${num(o.description_chars)} car.`].filter(Boolean).join(" · ") || "—"),
         h("td", { class: "nowrap small" }, dateTime(o.data_observed_at),
           o.method === "amazon_pages" && h("div", { class: "muted" }, "lector Amazon.es (PC)"),
-          o.method === "amazon_vendor" && h("div", { class: "muted" }, "Amazon Vendor (catálogo y stock 1P)")));
+          o.method === "amazon_vendor" && h("div", { class: "muted" }, "Amazon Vendor (catálogo y stock 1P)"),
+          o.method === "spapi_pricing" && h("div", { class: "muted" }, "API de precios de Amazon (cada hora)")));
     }))));
 }
 

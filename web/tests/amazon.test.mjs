@@ -49,10 +49,28 @@ test("vendor catalog + stock fill Amazon listings without page data", async () =
   const l2 = { retailer: "Amazon", asin: "B2", listing_id: 2, product, obs: null };
   const own = { retailer: "Amazon", asin: "B1", listing_id: 3, product, obs: { price: 30, title: "x" } };
   const other = { retailer: "PcComponentes", asin: "B1", listing_id: 4, product, obs: null };
-  assert.equal(attachAmazonVendor([l1, l2, own, other], az), 2);
+  assert.equal(attachAmazonVendor([l1, l2, own, other], az), 3);
+  assert.equal(own.obs.title, "x"); assert.equal(own.obs.availability, "in_stock");   // own data kept, gaps filled
   assert.equal(l1.obs.availability, "in_stock"); assert.equal(l1.obs.image_count, 7);
   assert.equal(l1.obs.method, "amazon_vendor"); assert.equal(l1.obs.price, undefined);
   assert.equal(l2.obs.availability, "out_of_stock"); assert.equal(l2.obs.title, null);
   assert.equal(own.obs.method, undefined); assert.equal(other.obs, null);
   assert.equal(contentScore(l1), 100);
+});
+
+test("hourly Pricing API fills Buy Box; vendor catalog and page reads add the rest", async () => {
+  const { attachAmazonVendor, attachAmazonPricing } = await import("../js/data/amazon.js");
+  const { attachAmazonPages } = await import("../js/data/amazonPages.js");
+  const { contentScore } = await import("../js/data/scoring.js");
+  const obs = (asin, buybox) => ({ method: "spapi_pricing", price: 24.9, availability: "in_stock",
+    data_observed_at: "2026-12-16T15:00:00Z", extra: JSON.stringify({ buybox, offers: 3, lowest_price: 22 }) });
+  const product = { model: "Tapo C200" };
+  const l1 = { retailer: "Amazon", asin: "B1", listing_id: 1, product, obs: obs("B1", "amazon") };
+  const l2 = { retailer: "Amazon", asin: "B2", listing_id: 2, product, obs: obs("B2", "third_party") };
+  attachAmazonPages([l1, l2], { rows: [{ asin: "B2", dataAt: new Date("2026-12-10"), rating: 4.5, rating_count: 20, buybox: "brand" }] });
+  attachAmazonVendor([l1, l2], normaliseAmazon({ items: [{ asin: "B1", title: "Tapo C200", image_count: 6, bullet_count: 5 }] }));
+  assert.equal(attachAmazonPricing([l1, l2]), 2);
+  assert.equal(l1.amazon.buybox, "amazon"); assert.equal(l2.amazon.buybox, "third_party");   // newer than the page read
+  assert.equal(l2.obs.rating, 4.5); assert.equal(l2.obs.review_count, 20); assert.equal(l2.obs.price, 24.9);
+  assert.equal(l1.obs.image_count, 6); assert.equal(l1.obs.content_from, "amazon_vendor"); assert.equal(contentScore(l1), 100);
 });
