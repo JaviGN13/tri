@@ -2,6 +2,9 @@
 
     SPAPI_CLIENT_ID, SPAPI_CLIENT_SECRET   LWA app credentials
     SPAPI_REFRESH_TOKEN_<LABEL>            one per authorised vendor account (e.g. _SPAIN, _ES)
+    SELLER_LWA_CLIENT_ID, SELLER_LWA_CLIENT_SECRET, SELLER_REFRESH_TOKEN
+                                           optional Seller Central app with its own LWA credentials (account
+                                           "seller"); used for seller-only APIs (Product Pricing), never vendor reports
     SP_API_REGION                          eu | na | fe (default eu)
     SPAPI_MARKETPLACE                      marketplace id (A1RKKUPIHCS9HS) or a country name/code (ES, Spain)
 """
@@ -48,6 +51,9 @@ class ConfigError(RuntimeError):
 class Account:
     label: str            # lower-case suffix of the secret name: SPAPI_REFRESH_TOKEN_SPAIN -> "spain"
     refresh_token: str
+    kind: str = "vendor"               # "vendor" | "seller"
+    client_id: str | None = None       # own LWA app (seller); None = the config's client
+    client_secret: str | None = None
 
     def __repr__(self) -> str:  # never show the token
         return f"Account({self.label!r})"
@@ -82,6 +88,17 @@ def resolve_marketplace(value: str | None) -> str:
     raise ConfigError("SPAPI_MARKETPLACE is not a marketplace id (A1RKKUPIHCS9HS) nor a known country (ES / Spain)")
 
 
+def _seller_account(env) -> Account | None:
+    token = (env.get("SELLER_REFRESH_TOKEN") or "").strip()
+    if not token:
+        return None
+    cid = (env.get("SELLER_LWA_CLIENT_ID") or "").strip()
+    secret = (env.get("SELLER_LWA_CLIENT_SECRET") or "").strip()
+    if bool(cid) != bool(secret):
+        raise ConfigError("SELLER_LWA_CLIENT_ID and SELLER_LWA_CLIENT_SECRET must be set together")
+    return Account("seller", token, kind="seller", client_id=cid or None, client_secret=secret or None)
+
+
 def load_config(env=os.environ) -> SpApiConfig:
     env = _with_aliases(env)
     missing = [k for k in ("SPAPI_CLIENT_ID", "SPAPI_CLIENT_SECRET") if not env.get(k, "").strip()]
@@ -100,7 +117,10 @@ def load_config(env=os.environ) -> SpApiConfig:
         raise ConfigError("SP_API_REGION must be eu, na or fe")
     accounts = tuple(Account(k[len(TOKEN_PREFIX):].lower(), v.strip())
                      for k, v in sorted(env.items()) if k.startswith(TOKEN_PREFIX) and v.strip())
+    seller = _seller_account(env)
+    if seller:
+        accounts = accounts + (seller,)
     if not accounts:
-        raise ConfigError(f"No {TOKEN_PREFIX}<LABEL> variables found")
+        raise ConfigError(f"No {TOKEN_PREFIX}<LABEL> or SELLER_REFRESH_TOKEN variables found")
     return SpApiConfig(env["SPAPI_CLIENT_ID"].strip(), env["SPAPI_CLIENT_SECRET"].strip(), region,
                        ENDPOINTS[region], resolve_marketplace(env.get("SPAPI_MARKETPLACE")), accounts)

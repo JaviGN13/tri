@@ -210,7 +210,7 @@ def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = No
     db.add(run)
     db.commit()
     stats, out, asins = Counter(), {"mode": mode, "marketplace_id": cfg.marketplace_id, "accounts": {}}, set()
-    catalog_client = None
+    catalog_client = pricing_client = None
     for account in cfg.accounts:
         if only_accounts and account.label not in only_accounts:
             continue
@@ -224,13 +224,18 @@ def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = No
             out["accounts"][account.label] = "auth_failed"
             continue
         out["accounts"][account.label] = "auth_ok"
+        if account.kind == "seller":   # Seller app: seller-only APIs (pricing), never vendor reports
+            pricing_client = pricing_client or client
+            continue
         catalog_client = catalog_client or client
         _run_reports(db, client, cfg, run.id, keys, days, today, stats, asins)
+    catalog_client = catalog_client or pricing_client
     if catalog and catalog_client:
         all_asins = asins | _wtb_asins(db) | {a for a in db.scalars(select(AmazonVendorMetric.asin).distinct())}
         out["catalog"] = sync_catalog(db, catalog_client, cfg, all_asins, run.id)
         if mode == "check" and all_asins:
-            out["pricing_api"] = check_pricing(db, catalog_client, cfg, sorted(all_asins)[0], run.id)
+            for c in {id(x): x for x in (catalog_client, pricing_client) if x}.values():
+                out.setdefault("pricing_api", {})[c.account.label] = check_pricing(db, c, cfg, sorted(all_asins)[0], run.id)
     run.finished_at = utcnow()
     run.status = "completed" if any(v == "auth_ok" for v in out["accounts"].values()) else "failed"
     out["reports"] = dict(stats)
@@ -282,7 +287,8 @@ def write_config_error(message: str, path: Path | None = None) -> str:
     from tri.modules.amazon_vendor.config import TOKEN_PREFIX
     names = ["SPAPI_CLIENT_ID", "SPAPI_CLIENT_SECRET", "SP_API_REGION", "SPAPI_MARKETPLACE"]
     present = {n: bool(os.environ.get(n, "").strip()) for n in names}
-    tokens = sorted(k for k, v in os.environ.items() if k.startswith(TOKEN_PREFIX) and v.strip())
+    tokens = sorted(k for k, v in os.environ.items()
+                    if (k.startswith(TOKEN_PREFIX) or k == "SELLER_REFRESH_TOKEN") and v.strip())
     lines = ["# Amazon SP-API: acceso por cuenta", "", f"Generado: {utcnow().isoformat()} UTC", "",
              f"**No se pudo leer la configuración:** {message}", "",
              "| Variable | ¿Llega al job? |", "|---|---|"]
