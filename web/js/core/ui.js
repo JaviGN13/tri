@@ -85,7 +85,7 @@ function listingTable(listings) {
 }
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
-const AVAIL_ES = { in_stock: "En stock", out_of_stock: "Agotado", preorder: "Reserva", unknown: "Stock desconocido" };
+const AVAIL_ES = { in_stock: "En stock", limited: "Stock limitado", in_store_only: "Solo en tienda física", out_of_stock: "Agotado", preorder: "Reserva", unknown: "Stock desconocido" };
 
 /** What the retailer page showed last time (price, stock, reviews), or why there is no data. */
 export function pageSummary(l) {
@@ -103,7 +103,8 @@ export function pageSummary(l) {
   const line2 = [o.availability && AVAIL_ES[o.availability],
     o.review_count != null && (o.review_count ? `${(o.rating ?? 0).toFixed(1)}★ (${num(o.review_count)})` : "Sin opiniones"),
     o.image_count != null && `${num(o.image_count)} imágenes`].filter(Boolean).join(" · ");
-  return h("div", { title: `Leída ${dateTime(o.data_observed_at)}` }, ...parts, line2 && h("div", { class: "muted small" }, line2));
+  const stale = statusOf(l) === "stale" && chip(OBS_STATUS.stale.label, `status ${OBS_STATUS.stale.tone}`);
+  return h("div", { title: `Leída ${dateTime(o.data_observed_at)}` }, ...parts, line2 && h("div", { class: "muted small" }, line2), stale);
 }
 
 /** Variant links split into official ones and, separately, unofficial ones (manual / web search). */

@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildCatalogue } from "../js/data/model.js";
-import { productScore, retailerScores, reviewStats, priceScore, trustScore, contentScore, referencePrice, titleHasModel } from "../js/data/scoring.js";
-import { coverageByRetailer, hasData, reasonOf } from "../js/data/coverage.js";
+import { productScore, retailerScores, reviewStats, priceScore, trustScore, contentScore, referencePrice, titleHasModel, priceRatio, indicators, isAvailable } from "../js/data/scoring.js";
+import { coverageByRetailer, hasData, reasonOf, statusOf } from "../js/data/coverage.js";
 
 const variant = (o) => ({ brand: "Tapo", section: "Smart Home", category: "Cámaras", pack_size: 1, wtb_status: "has_links",
   product_id: 1, canonical_product_id: 1, model: "Tapo C230", web_model: "Tapo C230", ...o });
@@ -32,7 +32,7 @@ const OBS = [
 test("price: PVPR is the reference; at or below = 100, 4 points per 1 % above", () => {
   const cat = catalogue(OBS);
   const tapo = at(cat, "Tienda Oficial Tapo"), alcampo = at(cat, "Alcampo");
-  assert.deepEqual(referencePrice(tapo.variant), { value: 46.99, basis: "PVPR" });
+  assert.deepEqual(referencePrice(tapo.variant), { value: 46.99, basis: "PVPR de la tienda oficial" });
   assert.equal(priceScore(tapo), 100);
   const pct = (51.7 / 46.99 - 1) * 100;
   assert.ok(Math.abs(priceScore(alcampo) - (100 - pct * 4)) < 1e-9);
@@ -55,8 +55,9 @@ test("trust: rating and volume, zero reviews = 0, unknown = null", () => {
 
 test("content: points per signal", () => {
   const cat = catalogue(OBS);
-  assert.equal(contentScore(at(cat, "Tienda Oficial Tapo")), 15 + 25 * (6 / 6) + 20 + 15 + 0 + 15);
-  assert.equal(contentScore(at(cat, "Alcampo")), 15 + 25 * (3 / 6) + 10 + 15 + 0 + 0);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+  near(contentScore(at(cat, "Tienda Oficial Tapo")), (100 * (15 + 25 * (6 / 6) + 20 + 15 + 0)) / 85);
+  near(contentScore(at(cat, "Alcampo")), (100 * (15 + 25 * (3 / 6) + 10 + 15 + 0)) / 85);
   assert.equal(contentScore(at(cat, "FNAC")), null);
   assert.ok(titleHasModel("Deco BE65(Pack de 3) | Wi-Fi 7", "Deco BE65"));
   assert.ok(!titleHasModel("Repetidor RE200", "RE450"));
@@ -149,4 +150,39 @@ test("Amazon page reads attach to Amazon listings: Buy Box and, when the page re
   assert.equal(m.buybox, 0);
   assert.equal(m.buyboxBase, 1);
   assert.equal(m.reviews, 312);
+});
+
+test("stock: limited availability counts as in stock (PC reader writes 'limited')", () => {
+  assert.ok(isAvailable("limited") && isAvailable("in_stock"));
+  assert.ok(!isAvailable("in_store_only") && !isAvailable("out_of_stock"));
+  const cat = catalogue([{ listing_id: 2, last_status: "ok", price: 40, availability: "limited" },
+    { listing_id: 3, last_status: "ok", price: 41, availability: "out_of_stock" }]);
+  const m = indicators([], cat.listings);
+  assert.equal(m.stock, 0.5);
+});
+
+test("price: a price far from the reference is an outlier, kept out of score and index", () => {
+  const cat = catalogue([{ listing_id: 1, last_status: "ok", price: 30, recommended_price: 30 },
+    { listing_id: 2, last_status: "ok", price: 284 }, { listing_id: 3, last_status: "ok", price: 33 }]);
+  const lm = at(cat, "Alcampo");
+  assert.ok(priceRatio(lm).outlier);
+  assert.equal(priceScore(lm), null);
+  const m = indicators([], cat.listings);
+  assert.equal(m.priceOutliers, 1);
+  assert.equal(m.priceIndexBase, 2);
+  assert.ok(m.priceIndex < 120);
+});
+
+test("price: without the official store's PVPR, the median PVPR is used (one wrong PVPR does not move it)", () => {
+  const cat = catalogue([{ listing_id: 2, last_status: "ok", price: 40, recommended_price: 45 },
+    { listing_id: 3, last_status: "ok", price: 41, recommended_price: 46 }, { listing_id: 4, last_status: "ok", price: 42, recommended_price: 400 }]);
+  assert.deepEqual(referencePrice(at(cat, "Alcampo").variant), { value: 46, basis: "PVPR (mediana de las tiendas)" });
+});
+
+test("coverage: data older than 7 days is stale", () => {
+  const now = Date.parse("2026-12-17T12:00:00Z");
+  const cat = catalogue([{ listing_id: 2, last_status: "ok", price: 40, data_observed_at: "2026-12-01T10:00:00Z" },
+    { listing_id: 3, last_status: "ok", price: 40, data_observed_at: "2026-12-16T10:00:00Z" }]);
+  assert.equal(statusOf(at(cat, "Alcampo"), now), "stale");
+  assert.equal(statusOf(at(cat, "MediaMarkt"), now), "ok");
 });

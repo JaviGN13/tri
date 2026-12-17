@@ -1,4 +1,4 @@
-// Scorecard UI: four blocks (Presencia, Precio, Reputación, Ficha y conversión) plus the Índice TRI.
+// Scorecard UI: four blocks (Presencia, Precio, Reputación, Calidad de ficha) plus the Índice TRI.
 // Scores are shown in three status colours (good / so-so / poor, J's palette) so a table reads at a glance; tables have a grouped
 // header (block → its score and indicators); the scoreboard sums up the current filter. Values come from
 // data/scoring.js; nothing here computes a score.
@@ -75,6 +75,10 @@ function indicatorCell(id, m) {
   const def = INDICATORS[id];
   const td = h("td", { class: `ind u-${def.unit}`, title: def.how }, indicatorValue(id, m));
   if (id === "buybox" && m?.buyboxBase) td.append(h("span", { class: "score-basis" }, `${m.buyboxBase} ficha${m.buyboxBase > 1 ? "s" : ""}`));
+  if (id === "priceIndex" && m?.priceIndexBase) {
+    td.append(h("span", { class: "score-basis" }, `${m.priceIndexBase} ficha${m.priceIndexBase > 1 ? "s" : ""}` +
+      (m.priceOutliers ? ` · ${m.priceOutliers} fuera de rango` : "")));
+  }
   return td;
 }
 

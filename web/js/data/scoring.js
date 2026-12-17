@@ -29,9 +29,10 @@ export const PILLARS = [
       "Debajo de la nota: estrellas y valoración media de las fichas (ponderada por nº de opiniones) y total de opiniones.",
   },
   {
-    id: "content", label: "Ficha y conversión", short: "Ficha", status: "partial", color: "content",
+    id: "content", label: "Calidad de ficha", short: "Ficha", status: "partial", color: "content",
     how: "Provisional. Título con el modelo 15; imágenes 25 (6 o más = 25); descripción 20 (500+ caracteres = 20, " +
-      "150+ = 10); especificaciones 15; vídeo 10; en stock 15 (reserva 7).",
+      "150+ = 10); especificaciones 15; vídeo 10; sobre 85 puntos y llevado a 0-100. La disponibilidad no cuenta aquí: " +
+      "se mide aparte (indicador En stock).",
   },
 ];
 
@@ -43,7 +44,17 @@ export const PRESENCE_POINTS = { officialProduct: 100, unofficialProduct: 75, ge
 export const PRICE_RULES = { pointsPerPctAbove: 4 };
 export const TRUST_RULES = { ratingWeight: 0.6, volumeWeight: 0.4, ratingFloor: 3, fullVolume: 100 };
 export const CONTENT_POINTS = { title: 15, images: 25, fullImages: 6, description: 20, descriptionFull: 500,
-  descriptionMin: 150, specs: 15, video: 10, inStock: 15, preorder: 7 };
+  descriptionMin: 150, specs: 15, video: 10 };
+const CONTENT_MAX = CONTENT_POINTS.title + CONTENT_POINTS.images + CONTENT_POINTS.description + CONTENT_POINTS.specs + CONTENT_POINTS.video;
+
+/** Stock states that mean "can be bought online now". The PC reader writes "limited" for LimitedAvailability. */
+export const AVAILABLE = new Set(["in_stock", "limited"]);
+export const isAvailable = (a) => AVAILABLE.has(a);
+
+/** A price more than this many times the reference (or less than its inverse) is almost always a wrong
+ *  association (another variant, a pack, a third-party seller): it is kept out of scores and indexes and
+ *  flagged in the Radar instead. */
+export const PRICE_OUTLIER_FACTOR = 3;
 
 /** Retailers that only sell some brands. */
 const RETAILER_BRANDS = { "Tienda Oficial Tapo": ["Tapo"] };
@@ -76,11 +87,19 @@ export function presenceFor(product, retailer) {
 
 // ---------------------------------------------------------------- Price
 
-/** Reference price of a variant: PVPR shown anywhere, else official store regular price, else lowest elsewhere. */
+const median = (xs) => {
+  const v = [...xs].sort((a, b) => a - b);
+  return v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
+};
+
+/** Reference price of a variant: PVPR (the official store's, else the median of the PVPRs shown), else official
+ *  store regular price, else lowest elsewhere. */
 export function referencePrice(variant, excludeListing = null) {
   const obs = variant.listings.map((l) => [l, l.obs]).filter(([, o]) => o && isNum(o.price));
+  const officialPvpr = obs.filter(([l]) => l.is_official_store).map(([, o]) => o.recommended_price).filter(isNum);
+  if (officialPvpr.length) return { value: Math.max(...officialPvpr), basis: "PVPR de la tienda oficial" };
   const pvpr = obs.map(([, o]) => o.recommended_price).filter(isNum);
-  if (pvpr.length) return { value: Math.max(...pvpr), basis: "PVPR" };
+  if (pvpr.length) return { value: median(pvpr), basis: pvpr.length > 1 ? "PVPR (mediana de las tiendas)" : "PVPR" };
   const official = obs.filter(([l]) => l.is_official_store).map(([, o]) => (isNum(o.regular_price) ? o.regular_price : o.price));
   if (official.length && !(excludeListing && excludeListing.is_official_store)) {
     return { value: Math.max(...official), basis: "precio de la tienda oficial" };
@@ -90,12 +109,20 @@ export function referencePrice(variant, excludeListing = null) {
   return null;
 }
 
-export function priceScore(listing) {
+/** Price / reference of one listing: { ratio, ref, outlier }, or null without price or reference. */
+export function priceRatio(listing) {
   const o = listing.obs;
   if (!o || !isNum(o.price) || !listing.variant) return null;
   const ref = referencePrice(listing.variant, listing);
   if (!ref || !(ref.value > 0)) return null;
-  const pctAbove = (o.price / ref.value - 1) * 100;
+  const ratio = o.price / ref.value;
+  return { ratio, ref, outlier: ratio > PRICE_OUTLIER_FACTOR || ratio < 1 / PRICE_OUTLIER_FACTOR };
+}
+
+export function priceScore(listing) {
+  const r = priceRatio(listing);
+  if (!r || r.outlier) return null;
+  const pctAbove = (r.ratio - 1) * 100;
   return pctAbove <= 0 ? 100 : clamp(100 - pctAbove * PRICE_RULES.pointsPerPctAbove, 0, 100);
 }
 
@@ -149,11 +176,9 @@ export function contentScore(listing) {
   if (isNum(o.description_chars)) s += o.description_chars >= P.descriptionFull ? P.description : o.description_chars >= P.descriptionMin ? P.description / 2 : 0;
   if (o.has_specs) s += P.specs;
   if (o.has_video) s += P.video;
-  if (o.availability === "in_stock") s += P.inStock;
-  else if (o.availability === "preorder") s += P.preorder;
   // Vendor catalog data (no page read yet) has no description, specs or video: score only what it can show.
-  if (o.content_from === "amazon_vendor") return (100 * s) / (P.title + P.images + P.inStock);
-  return s;
+  if (o.content_from === "amazon_vendor") return (100 * s) / (P.title + P.images);
+  return (100 * s) / CONTENT_MAX;
 }
 
 const LISTING_SCORERS = { price: priceScore, trust: trustScore, content: contentScore };
@@ -259,7 +284,9 @@ export const INDICATORS = {
     how: "Pendiente: posición del producto en el buscador de cada tienda. Aún no se mide; no hay fuente." },
   priceIndex: { block: "price", label: "Índice precio", unit: "index",
     how: "Precio actual / precio de referencia × 100 (PVPR, o precio de la tienda oficial, o el más bajo de otra tienda). " +
-      "100 = en referencia; menos de 100 = más barato; más de 100 = más caro." },
+      "100 = en referencia; menos de 100 = más barato; más de 100 = más caro. Las fichas con un precio más de 3 veces " +
+      "por encima o por debajo de la referencia no cuentan (casi siempre son otra variante, un pack o un vendedor externo): " +
+      "el Radar las marca para revisar." },
   buybox: { block: "price", label: "Buy Box", unit: "pct",
     how: "Fichas de Amazon.es leídas en las que la oferta destacada (Buy Box) la tiene Amazon o la tienda oficial " +
       "de la marca, y no un tercero. Solo Amazon muestra Buy Box. Fuente: API de precios de Amazon (cada hora) o lectura de la ficha." },
@@ -272,7 +299,8 @@ export const INDICATORS = {
   video: { block: "content", label: "Vídeo", unit: "pct", how: "Fichas leídas que tienen vídeo." },
   complete: { block: "content", label: "Ficha completa", unit: "pct",
     how: "Fichas con todo lo básico: modelo en el título, 6+ imágenes, descripción de 500+ caracteres y especificaciones (o 5+ viñetas en Amazon)." },
-  stock: { block: "content", label: "En stock", unit: "pct", how: "Fichas leídas que muestran el producto disponible para comprar. En Amazon, mientras no haya lectura de la ficha, " +
+  stock: { block: "presence", label: "En stock", unit: "pct", how: "Fichas leídas que muestran el producto disponible para comprar " +
+    "(también con disponibilidad limitada). En Amazon, mientras no haya lectura de la ficha, " +
     "se usa el stock propio de Amazon (1P) del último informe de inventario Vendor." },
 };
 
@@ -302,11 +330,8 @@ export function isCompletePage(l) {
 export function indicators(presence, listings) {
   const pages = pagesOf(listings);
   const content = pages.filter((l) => HAS_CONTENT(l.obs));
-  const priced = pages.map((l) => {
-    if (!isNum(l.obs?.price) || !l.variant) return null;
-    const ref = referencePrice(l.variant, l);
-    return ref && ref.value > 0 ? (l.obs.price / ref.value) * 100 : null;
-  }).filter((x) => x !== null);
+  const ratios = pages.map(priceRatio).filter(Boolean);
+  const priced = ratios.filter((r) => !r.outlier).map((r) => r.ratio * 100);
   const amazon = pages.filter((l) => l.amazon?.dataAt);
   const stocked = pages.filter((l) => l.obs?.availability && l.obs.availability !== "unknown");
   const reviews = reviewStats(listings);
@@ -315,6 +340,8 @@ export function indicators(presence, listings) {
     assortment: share(presence, (v) => v >= PRESENCE_POINTS.unofficialProduct),
     search: null,
     priceIndex: mean(priced),
+    priceIndexBase: priced.length,
+    priceOutliers: ratios.length - priced.length,
     buybox: share(amazon, (l) => BUYBOX_HELD.has(l.amazon.buybox)),
     buyboxBase: amazon.length,
     rating: reviews?.count ? reviews.rating : null,
@@ -323,7 +350,7 @@ export function indicators(presence, listings) {
     video: share(content.filter((l) => l.obs.has_video != null), (l) => l.obs.has_video),
     // Vendor catalog data has no description: those pages can't be judged complete or incomplete.
     complete: share(content.filter((l) => l.obs.content_from !== "amazon_vendor" || l.obs.description_chars != null), isCompletePage),
-    stock: share(stocked, (l) => l.obs.availability === "in_stock"),
+    stock: share(stocked, (l) => isAvailable(l.obs.availability)),
     pages: content.length,
   };
 }
