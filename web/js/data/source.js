@@ -2,7 +2,7 @@
 
 import { buildCatalogue } from "./model.js";
 import { loadLocal } from "./local.js";
-import { loadSupabase, loadAmazonSupabase } from "./supabase.js";
+import { loadSupabase, loadAmazonSupabase, loadAmazonDailySupabase } from "./supabase.js";
 import { normaliseAmazon, attachAmazonVendor, attachAmazonPricing } from "./amazon.js";
 import { normalisePages, attachAmazonPages } from "./amazonPages.js";
 
@@ -44,7 +44,14 @@ async function loadAmazon(auth) {
   }
 }
 
+/**
+ * The catalogue, ready to show. With Supabase the daily Vendor figures are still on their way: `cat.amazonDaily`
+ * is a promise that adds them to `cat` (Amazon Vendor, Radar, 1P stock); it never rejects.
+ */
 export async function loadCatalogue(auth) {
+  const dailyRows = auth.mode === "supabase"
+    ? loadAmazonDailySupabase(auth.client).catch((err) => { console.warn("Amazon Vendor:", err.message || err); return null; })
+    : null;
   const [raw, thumbs, amazon] = await Promise.all([
     auth.mode === "supabase" ? loadSupabase(auth.client) : loadLocal(),
     loadThumbnails(),
@@ -57,5 +64,11 @@ export async function loadCatalogue(auth) {
   attachAmazonPages(cat.listings, cat.amazonPages);
   attachAmazonVendor(cat.listings, cat.amazon);   // after page data, which wins
   attachAmazonPricing(cat.listings);   // hourly Buy Box (Seller Pricing API) unless a page read is newer
+  cat.amazonDaily = dailyRows && dailyRows.then((daily) => {
+    cat.amazonDaily = null;
+    if (!daily?.length) return;
+    cat.amazon = normaliseAmazon({ ...amazon, daily });
+    attachAmazonVendor(cat.listings, cat.amazon);
+  });
   return cat;
 }
