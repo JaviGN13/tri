@@ -6,5 +6,9 @@
   if (saved === "light" || saved === "dark") t = saved;
   else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) t = "light";
   document.documentElement.setAttribute("data-theme", t);
-  try { if (localStorage.getItem("tri.lang") === "en") document.documentElement.lang = "en"; } catch (e) { /* default */ }
+  try {
+    var l = localStorage.getItem("tri.lang");
+    if (l === "en") document.documentElement.lang = "en";
+    else if (l === "zh") document.documentElement.lang = "zh-CN";
+  } catch (e) { /* default */ }
 })();

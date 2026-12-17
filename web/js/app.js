@@ -10,7 +10,7 @@ import { moduleById, DEFAULT_MODULE, NAV } from "./modules/registry.js";
 import { summaryScores, retailerScores } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
-import { getLang, setLang, watch } from "./core/i18n.js";
+import { getLang, setLang, watch, LANGS, LANG_LABEL } from "./core/i18n.js";
 import { setUnreadBadge } from "./modules/alerts.js";
 import { unreadCount } from "./data/notifications.js";
 
@@ -63,8 +63,8 @@ function prefs(remount) {
   const lang = getLang();
   return h("div", { class: "prefs" },
     h("div", { class: "segmented lang", role: "group", "aria-label": "Idioma" },
-      ["es", "en"].map((l) => h("button", { class: l === lang ? "on" : "", "aria-pressed": String(l === lang),
-        onclick: () => { if (l !== getLang()) { setLang(l); remount(); } } }, l.toUpperCase()))),
+      LANGS.map((l) => h("button", { class: l === lang ? "on" : "", "aria-pressed": String(l === lang),
+        onclick: () => { if (l !== getLang()) { setLang(l); remount(); } } }, LANG_LABEL[l]))),
     h("button", { class: "btn icon-btn", "aria-label": theme() === "light" ? "Modo oscuro" : "Modo claro",
       title: theme() === "light" ? "Modo oscuro" : "Modo claro",
       onclick: () => { setTheme(theme() === "light" ? "dark" : "light"); remount(); } }, icon(theme() === "light" ? "moon" : "sun", 18)));

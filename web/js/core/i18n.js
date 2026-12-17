@@ -1,21 +1,25 @@
-// Interface language (ES / EN). The UI is written in Spanish; in English mode every text node and the
+// Interface language (ES / EN / ZH). The UI is written in Spanish; in English or Chinese mode every text node and the
 // title / placeholder / aria-label attributes rendered inside the app are translated from this dictionary
 // (exact phrases first, then patterns for texts with numbers). Data (product names, categories, retailer
 // names, reasons recorded by the pipelines) is never translated: only UI phrases listed here change.
 // A phrase that is missing simply stays in Spanish.
 
 import { PILLARS, INDICATORS } from "../data/scoring.js";
+import { EXACT_ZH, PATTERNS_ZH, PILLAR_HOW_ZH, INDICATOR_ZH } from "./i18n-zh.js";
 
 const KEY = "tri.lang";
-export const LANGS = ["es", "en"];
+export const LANGS = ["es", "en", "zh"];
+/** Label on the language switch and value of <html lang> for each language. */
+export const LANG_LABEL = { es: "ES", en: "EN", zh: "中文" };
+const HTML_LANG = { es: "es", en: "en", zh: "zh-CN" };
 
 export function getLang() {
-  try { return localStorage.getItem(KEY) === "en" ? "en" : "es"; } catch { return "es"; }
+  try { const l = localStorage.getItem(KEY); return LANGS.includes(l) ? l : "es"; } catch { return "es"; }
 }
 
 export function setLang(lang) {
   try { localStorage.setItem(KEY, lang); } catch { /* private mode: session only */ }
-  document.documentElement.lang = lang;
+  document.documentElement.lang = HTML_LANG[lang] || "es";
 }
 
 const PILLAR_HOW_EN = {
@@ -203,9 +207,14 @@ const EXACT = {
     "“Instantly” arrives with the next check (every hour). Digests group the day's or week's notifications into one email and appear under Notifications at that time.",
 };
 
-for (const p of PILLARS) if (PILLAR_HOW_EN[p.id]) EXACT[p.how] = PILLAR_HOW_EN[p.id];
-for (const [k, [label, how]] of Object.entries(INDICATOR_EN)) {
-  if (INDICATORS[k]) { EXACT[INDICATORS[k].label] = label; EXACT[INDICATORS[k].how] = how; }
+for (const p of PILLARS) {
+  if (PILLAR_HOW_EN[p.id]) EXACT[p.how] = PILLAR_HOW_EN[p.id];
+  if (PILLAR_HOW_ZH[p.id]) EXACT_ZH[p.how] = PILLAR_HOW_ZH[p.id];
+}
+for (const [dict, labels] of [[EXACT, INDICATOR_EN], [EXACT_ZH, INDICATOR_ZH]]) {
+  for (const [k, [label, how]] of Object.entries(labels)) {
+    if (INDICATORS[k]) { dict[INDICATORS[k].label] = label; dict[INDICATORS[k].how] = how; }
+  }
 }
 
 // Texts with numbers or names inside. `$n` = captured group.
@@ -233,9 +242,14 @@ const PATTERNS = [
   [/^(\d+) sin leer$/, "$1 unread"],
   [/^(.+) · TRI$/, (m, t) => `${EXACT[t] || t} · TRI`],
 ];
+PATTERNS_ZH.push([/^(.+) · TRI$/, (m, t) => `${EXACT_ZH[t] || t} · TRI`]);
+
+const DICTS = { en: [EXACT, PATTERNS], zh: [EXACT_ZH, PATTERNS_ZH] };
 
 export function translate(text) {
-  if (getLang() !== "en" || !text) return text;
+  const d = DICTS[getLang()];
+  if (!d || !text) return text;
+  const [EXACT, PATTERNS] = d;
   const lead = text.match(/^\s*/)[0], trail = text.match(/\s*$/)[0];
   const core = text.slice(lead.length, text.length - trail.length);
   if (!core) return text;
@@ -252,7 +266,7 @@ const ATTRS = ["title", "placeholder", "aria-label"];
 
 /** Translates the texts and attributes under `root` in place (no-op in Spanish). */
 export function translateTree(root) {
-  if (getLang() !== "en" || !root) return;
+  if (getLang() === "es" || !root) return;
   if (root.nodeType === Node.TEXT_NODE) {
     const t = translate(root.nodeValue);
     if (t !== root.nodeValue) root.nodeValue = t;
@@ -278,13 +292,13 @@ export function translateTree(root) {
 
 let observer = null;
 
-/** Keeps everything rendered under `root` translated while English is on. */
+/** Keeps everything rendered under `root` translated while English or Chinese is on. */
 export function watch(root) {
-  document.documentElement.lang = getLang();
+  document.documentElement.lang = HTML_LANG[getLang()];
   if (observer) observer.disconnect();
   translateTree(root);
   observer = new MutationObserver((records) => {
-    if (getLang() !== "en") return;
+    if (getLang() === "es") return;
     for (const r of records) {
       if (r.type === "characterData") translateTree(r.target);
       else if (r.type === "attributes") translateTree(r.target.nodeType === 1 ? r.target : null);
