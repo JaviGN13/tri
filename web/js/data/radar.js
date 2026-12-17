@@ -9,6 +9,7 @@ import { asinSummary } from "./amazon.js";
 import { referencePrice, retailerApplies, titleHasModel } from "./scoring.js";
 import { RETAILER_ORDER } from "./model.js";
 import { detectLanguage, LANGS } from "./language.js";
+import { keywordHealth } from "./keywords.js";
 
 export const TYPES = {
   risk: { label: "Riesgo", plural: "Riesgos", tone: "bad" },
@@ -40,6 +41,9 @@ export const RULES = [
     how: "El producto tiene ficha en varias tiendas principales y en esta no hay ningún enlace de compra. La tienda puede " +
       "venderlo igualmente: TRI solo sabe que no hay enlace (oficial, manual ni de búsqueda).",
     params: { min: { label: "Presente en al menos N tiendas", value: 3 } } },
+  { id: "keyword_missing", type: "opportunity", label: "Keyword prioritaria ausente de los títulos",
+    how: "Keyword de prioridad A del repositorio que no aparece en ningún título leído de su categoría en esa tienda.",
+    params: { pages: { label: "Mínimo de títulos leídos", value: 3 } } },
   { id: "traffic_conversion", type: "opportunity", label: "Mucho tráfico, poca conversión (Amazon)",
     how: "Glance views de Amazon Vendor en el periodo por encima del umbral y conversión (unidades / glance views) por debajo de " +
       "una fracción de la mediana de los ASIN con tráfico.",
@@ -211,6 +215,19 @@ export function radarFindings(cat, products, config = defaultConfig()) {
           evidence: `${hi.retailer} ${eur(hi.obs.price)} · ${lo.retailer} ${eur(lo.obs.price)} (+${fmt(pct, 1)} %)` +
             (v.label ? ` · ${v.label}` : ""),
           source: { label: "Fichas de tienda", at: [hi.obs.data_observed_at, lo.obs.data_observed_at].filter(Boolean).sort()[0] || null } }));
+      }
+    }
+  }
+
+  if (on("keyword_missing") && (cat.keywords || []).length) {
+    const kws = cat.keywords.filter((k) => k.priority === "A" && k.categories.length);
+    const rets = MAIN_RETAILERS.filter((r) => cat.retailers.includes(r)).concat(cat.retailers.includes("Tienda Oficial Tapo") ? ["Tienda Oficial Tapo"] : []);
+    for (const k of keywordHealth(kws, products, rets)) {
+      for (const [r, cell] of Object.entries(k.cells)) {
+        if (!cell || cell.hits > 0 || cell.pages < c("keyword_missing", "pages")) continue;
+        out.push({ ...finding("keyword_missing", { retailer: r, value: k.score ?? 0,
+          evidence: `«${k.keyword}» (${k.subcategory}) no aparece en ninguno de los ${cell.pages} títulos leídos`,
+          source: { label: "Repositorio de keywords + títulos de fichas", at: k.importedAt } }), key: `keyword_missing|${k.keyword}|${r}` });
       }
     }
   }

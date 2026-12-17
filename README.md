@@ -20,6 +20,7 @@ los principios del proyecto.
 | Precios, stock y promociones cada hora: Tienda Oficial Tapo (nube) y Amazon, PcComponentes, El Corte Inglés y MediaMarkt (navegador en un PC en España) | ✅ | `tri/modules/price_monitor/` · [guía](docs/price_monitor.md) |
 | Avisos por usuario: temas, cuándo (al momento / resumen diario / semanal) y dónde (plataforma / email) | ✅ (email pendiente de cuenta SMTP) | `tri/modules/notifications/` · [guía](docs/notifications.md) |
 | Opportunity Radar v1: riesgos, oportunidades e insights por reglas configurables, con evidencia, fuente y fecha | ✅ (calculado en la web con los datos ya cargados) | `web/js/data/radar.js` · web: *Radar* |
+| Salud de keywords: keywords del repositorio (Excel) presentes en los títulos de nuestras fichas por tienda; regla del Radar para keywords A ausentes | ✅ (keywords solo en Supabase: `import-keywords`) | `tri/imports/keywords.py` · `web/js/data/keywords.js` · web: *Salud de keywords* |
 | Analytics | pendiente (huecos en la web) | — |
 
 Componentes reutilizables para los siguientes módulos: `tri/core/http.py` (cliente HTTP con ritmo humano,
@@ -48,6 +49,8 @@ python -m tri.cli verify-links                # --retailer Amazon, --limit 50, -
 python -m tri.cli links-template && python -m tri.cli import-links fichero.xlsx
 # Enlaces encontrados por búsqueda web (config/search_found_links.csv, fuente "search", no oficiales)
 python -m tri.cli import-search-links
+# Repositorio de keywords (Excel, hoja Repositorio) a la base de datos; solo con TRI_DATABASE_URL (Supabase)
+python -m tri.cli import-keywords Repositorio_Keywords.xlsx
 # Fichas de tienda: precio, stock, opiniones y contenido de cada enlace (Tienda Tapo y Alcampo hoy)
 python -m tri.cli observe-pages               # --retailer Alcampo, --limit 20, --only "Tapo C230"
 # Precio, stock y promociones de las tiendas monitorizadas (lo que corre cada hora)

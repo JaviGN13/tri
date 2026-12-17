@@ -2,7 +2,8 @@
 
 import { buildCatalogue } from "./model.js";
 import { loadLocal } from "./local.js";
-import { loadSupabase, loadAmazonSupabase } from "./supabase.js";
+import { loadSupabase, loadAmazonSupabase, loadKeywordsSupabase } from "./supabase.js";
+import { normaliseKeywords } from "./keywords.js";
 import { normaliseAmazon, attachAmazonVendor, attachAmazonPricing } from "./amazon.js";
 import { normalisePages, attachAmazonPages } from "./amazonPages.js";
 
@@ -45,13 +46,16 @@ async function loadAmazon(auth) {
 }
 
 export async function loadCatalogue(auth) {
-  const [raw, thumbs, amazon] = await Promise.all([
+  const [raw, thumbs, amazon, keywords] = await Promise.all([
     auth.mode === "supabase" ? loadSupabase(auth.client) : loadLocal(),
     loadThumbnails(),
     loadAmazon(auth),
+    // The keyword repository lives only in Supabase (the repository is public): nothing in local mode.
+    auth.mode === "supabase" ? loadKeywordsSupabase(auth.client) : Promise.resolve([]),
   ]);
   const cat = applyThumbnails(buildCatalogue(raw), thumbs);
   cat.mode = auth.mode;
+  cat.keywords = normaliseKeywords(keywords);
   cat.amazon = normaliseAmazon(amazon);
   cat.amazonPages = normalisePages(amazon);
   attachAmazonPages(cat.listings, cat.amazonPages);
