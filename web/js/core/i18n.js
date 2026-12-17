@@ -110,7 +110,7 @@ const EXACT = {
   "Enlace": "Link", "Ficha ↗": "Page ↗", "Genérico ↗": "Generic ↗", "Sin enlace": "No link", "Referencia": "Reference",
   "Índice": "Index", "Contenido": "Content", "Leída": "Read", "sin referencia": "no reference", "sin leer": "not read",
   "Solo Amazon muestra Buy Box": "Only Amazon shows a Buy Box", "Esta ficha aún no se ha leído desde el PC en España": "This page has not been read from the PC in Spain yet",
-  "lector Amazon.es (PC)": "Amazon.es reader (PC)", "Unidad": "Single unit", "PVPR": "RRP", "precio de la tienda oficial": "official store price",
+  "lector Amazon.es (PC)": "Amazon.es reader (PC)", "lectura desde el PC": "read from the PC", "Unidad": "Single unit", "PVPR": "RRP", "precio de la tienda oficial": "official store price",
   "precio más bajo en otra tienda": "lowest price at another retailer",
   "Sin enlaces de compra: no hay fichas de tienda que leer.": "No purchase links: no retailer pages to read.",
   "En stock": "In stock", "Agotado": "Out of stock", "Reserva": "Pre-order", "Desconocido": "Unknown", "Stock desconocido": "Stock unknown",

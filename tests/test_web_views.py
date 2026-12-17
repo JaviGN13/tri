@@ -71,6 +71,41 @@ def test_web_observations_keep_last_data_after_a_blocked_visit(tmp_path):
     assert rows[id2]["last_status"] == "no_source" and rows[id2]["price"] is None
 
 
+def test_web_observations_use_newer_pc_price_readings(tmp_path):
+    from datetime import datetime, timezone
+    from tri.db.models import ListingObservation, PriceObservation
+    eng = create_engine(f"sqlite:///{tmp_path / 'm.db'}")
+    Base.metadata.create_all(eng)
+    create_views(eng)
+    t = lambda h: datetime(2026, 12, 16, h, tzinfo=timezone.utc)
+    with Session(eng) as db:
+        r = Retailer(name="MediaMarkt", domain="mediamarkt.es")
+        p = Product(source="t", product_key="/x55/", model="Deco X55", official_url="u", status="active")
+        db.add_all([r, p]); db.flush()
+        v = ProductVariant(product=p, variant_key="default"); db.add(v); db.flush()
+        new = lambda url, pid: RetailerListing(variant_id=v.id, retailer_id=r.id, original_url=url, link_type="product",
+                                               found_on="both", retailer_product_id=pid)
+        same1, same2, newer, unread = new("a", "1"), new("a?x", "1"), new("b", "2"), new("c", "3")
+        db.add_all([same1, same2, newer, unread]); db.flush()
+        price = lambda key, value, h: PriceObservation(retailer_id=r.id, offer_key=key, price=value, source="pc_browser",
+                                                       availability="in_stock", first_seen_at=t(h), last_seen_at=t(h))
+        db.add_all([
+            ListingObservation(listing_id=same1.id, observed_at=t(8), status="no_source", status_detail="sin fuente"),
+            price("1", 210, 9), price("2", 50, 9)])
+        db.flush()
+        db.add_all([price("1", 198.62, 10),
+                    ListingObservation(listing_id=newer.id, observed_at=t(11), status="ok", price=45, title="X55")])
+        ids = same1.id, same2.id, newer.id, unread.id
+        db.commit()
+    with eng.connect() as c:
+        rows = {x["listing_id"]: x for x in c.execute(text("SELECT * FROM web_observations")).mappings().all()}
+    for i in ids[:2]:                                                   # two links to the same page share its reading
+        assert (float(rows[i]["price"]), rows[i]["last_status"], rows[i]["last_status_detail"]) == (198.62, "ok", None)
+        assert rows[i]["method"] == "pc_browser" and rows[i]["title"] is None      # no content was read
+    assert float(rows[ids[2]]["price"]) == 45 and rows[ids[2]]["title"] == "X55"   # the newer full reading wins
+    assert ids[3] not in rows
+
+
 def test_web_views_leave_out_excluded_retailers(tmp_path):
     eng = create_engine(f"sqlite:///{tmp_path / 'x.db'}")
     Base.metadata.create_all(eng)

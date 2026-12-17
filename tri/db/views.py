@@ -46,24 +46,47 @@ WEB_VIEWS: dict[str, str] = {
     """,
     # Latest state of each listing's retailer page: the last attempt (status, why there is no data) and the
     # values of the last successful read, so one blocked visit does not erase the last known data.
+    # Stores the cloud cannot read (MediaMarkt...) are read on a PC into price_observations (source pc_browser):
+    # when that reading (m) is newer it gives price and stock. It has no content or reviews, so those stay as they
+    # were. Listings that link to the same retailer page share its reading, as the reader visits each page once.
+    # The CASTs keep the column types: CREATE OR REPLACE VIEW cannot change them.
     "web_observations": """
-        SELECT l.id AS listing_id, a.status AS last_status, a.status_detail AS last_status_detail,
-               a.observed_at AS last_attempt_at, a.method,
-               d.observed_at AS data_observed_at, d.status AS data_status, d.page_url,
-               d.currency, d.price, d.regular_price, d.recommended_price, d.availability,
+        SELECT l.id AS listing_id,
+               CAST(CASE WHEN m.id IS NOT NULL AND (a.id IS NULL OR m.last_seen_at > a.observed_at)
+                    THEN 'ok' ELSE a.status END AS VARCHAR(32)) AS last_status,
+               CASE WHEN m.id IS NOT NULL AND (a.id IS NULL OR m.last_seen_at > a.observed_at)
+                    THEN NULL ELSE a.status_detail END AS last_status_detail,
+               CASE WHEN m.id IS NOT NULL AND (a.id IS NULL OR m.last_seen_at > a.observed_at)
+                    THEN m.last_seen_at ELSE a.observed_at END AS last_attempt_at,
+               CAST(CASE WHEN m.id IS NOT NULL THEN m.source ELSE a.method END AS VARCHAR(64)) AS method,
+               CASE WHEN m.id IS NOT NULL THEN m.last_seen_at ELSE d.observed_at END AS data_observed_at,
+               CAST(CASE WHEN m.id IS NOT NULL AND d.id IS NULL THEN 'partial' ELSE d.status END
+                    AS VARCHAR(32)) AS data_status,
+               CASE WHEN m.id IS NOT NULL THEN m.offer_url ELSE d.page_url END AS page_url,
+               CASE WHEN m.id IS NOT NULL THEN m.currency ELSE d.currency END AS currency,
+               CASE WHEN m.id IS NOT NULL THEN m.price ELSE d.price END AS price,
+               CASE WHEN m.id IS NOT NULL THEN m.regular_price ELSE d.regular_price END AS regular_price,
+               CASE WHEN m.id IS NOT NULL THEN m.recommended_price ELSE d.recommended_price END AS recommended_price,
+               CASE WHEN m.id IS NOT NULL THEN m.availability ELSE d.availability END AS availability,
                d.rating, d.review_count, d.title, d.image_count, d.description_chars, d.bullet_count,
                d.has_specs, d.has_video, d.gtin, d.extra
         FROM retailer_listings l
         JOIN retailers r ON r.id = l.retailer_id
         JOIN product_variants v ON v.id = l.variant_id
         JOIN products p ON p.id = v.product_id
-        JOIN (SELECT listing_id, MAX(id) AS id FROM listing_observations GROUP BY listing_id) la
+        LEFT JOIN (SELECT listing_id, MAX(id) AS id FROM listing_observations GROUP BY listing_id) la
              ON la.listing_id = l.id
-        JOIN listing_observations a ON a.id = la.id
+        LEFT JOIN listing_observations a ON a.id = la.id
         LEFT JOIN (SELECT listing_id, MAX(id) AS id FROM listing_observations
                    WHERE status IN ('ok', 'partial') GROUP BY listing_id) ld ON ld.listing_id = l.id
         LEFT JOIN listing_observations d ON d.id = ld.id
-        WHERE l.active = TRUE AND p.status = 'active' AND r.name NOT IN {EXCLUDED}
+        LEFT JOIN (SELECT retailer_id, offer_key, MAX(id) AS id FROM price_observations
+                   WHERE source = 'pc_browser' GROUP BY retailer_id, offer_key) lp
+             ON lp.retailer_id = l.retailer_id AND l.link_type = 'product'
+                AND lp.offer_key = COALESCE(l.retailer_product_id, l.final_url, l.clean_url, l.original_url)
+        LEFT JOIN price_observations m
+             ON m.id = lp.id AND (d.id IS NULL OR m.last_seen_at > d.observed_at)
+        WHERE (a.id IS NOT NULL OR m.id IS NOT NULL) AND l.active = TRUE AND p.status = 'active' AND r.name NOT IN {EXCLUDED}
     """,
     "web_runs": """
         SELECT id AS run_id, module, status, started_at, finished_at
