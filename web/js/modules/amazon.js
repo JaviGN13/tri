@@ -60,6 +60,7 @@ export default {
     const header = pageHeader("Amazon Vendor",
       "Datos de las cuentas Vendor de TP-Link en Amazon.es (SP-API). Ventas pedidas a precio de venta de Amazon; " +
       "los datos diarios se publican unas 72 h después del cierre del día.");
+    if (cat.amazonDaily) return [header, emptyState("Cargando las ventas de Amazon…")];
     if (!az || (!az.daily.length && !az.access.length)) {
       return [header, emptyState(cat.mode === "supabase"
         ? "Aún no hay datos de Amazon. Se cargan con el workflow «Amazon Vendor (SP-API)» en GitHub Actions."

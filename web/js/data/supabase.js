@@ -2,16 +2,24 @@
 
 const PAGE = 1000; // PostgREST default max rows per request
 
-async function fetchAll(client, view, orderBy) {
-  const rows = [];
-  for (let from = 0; ; from += PAGE) {
+/** All rows of a view. `parallel` > 1 asks for several pages at once after the first (views with many pages). */
+async function fetchAll(client, view, orderBy, parallel = 1) {
+  const page = async (n) => {
     let query = client.from(view).select("*");
     for (const col of [orderBy].flat()) query = query.order(col);
-    const { data, error } = await query.range(from, from + PAGE - 1);
+    const { data, error } = await query.range(n * PAGE, (n + 1) * PAGE - 1);
+    if (error?.code === "PGRST103") return [];   // page past the end (asked for in parallel)
     if (error) throw new Error(`Supabase (${view}): ${error.message}`);
-    rows.push(...data);
-    if (data.length < PAGE) return rows;
+    return data;
+  };
+  const rows = await page(0);
+  let last = rows.length;
+  for (let n = 1; last === PAGE; n += parallel) {
+    const pages = await Promise.all(Array.from({ length: parallel }, (_, i) => page(n + i)));
+    for (const p of pages) rows.push(...p);
+    last = pages.at(-1).length;
   }
+  return rows;
 }
 
 export async function loadSupabase(client) {
@@ -28,8 +36,7 @@ export async function loadSupabase(client) {
 const optional = (p) => p.catch((err) => { console.warn(err.message || err); return []; });
 
 export async function loadAmazonSupabase(client) {
-  const [daily, items, access, pages, offers, reviews, history] = await Promise.all([
-    optional(fetchAll(client, "web_amazon_daily", ["day", "account", "asin"])),
+  const [items, access, pages, offers, reviews, history] = await Promise.all([
     optional(fetchAll(client, "web_amazon_items", "asin")),
     optional(fetchAll(client, "web_amazon_access", ["account", "report_key"])),
     optional(fetchAll(client, "web_amazon_pages", "asin")),
@@ -37,10 +44,14 @@ export async function loadAmazonSupabase(client) {
     optional(fetchAll(client, "web_amazon_reviews", ["asin", "review_id"])),
     optional(fetchAll(client, "web_amazon_page_history", ["asin", "observed_at"])),
   ]);
-  return { daily, items, access, pages, offers, reviews, history };
+  return { daily: [], items, access, pages, offers, reviews, history };
 }
 
 /** Keyword repository (table `keywords`). Optional: an empty list until the Excel has been imported. */
 export async function loadKeywordsSupabase(client) {
   return optional(fetchAll(client, "keywords", "id"));
 }
+
+/** Vendor figures per ASIN and day: by far the largest view (tens of thousands of rows), so the app shows the
+ * rest first and adds these when they arrive. */
+export const loadAmazonDailySupabase = (client) => fetchAll(client, "web_amazon_daily", ["day", "account", "asin"], 5);

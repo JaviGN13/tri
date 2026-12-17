@@ -144,6 +144,9 @@ async function boot() {
     };
     const mount = () => { main = shell(auth, cat, mount); watch(root); render(main, cat); badge(); };
     mount();
+    cat.amazonDaily?.then(() => {   // large Amazon figures arrive after the first screen: draw it again with them
+      if (parseHash().route !== "alerts") render(main, cat, document.activeElement?.dataset?.focusKey);
+    });
     setInterval(badge, 5 * 60 * 1000);   // new notifications arrive with the hourly job
     if (!location.hash.startsWith("#/")) history.replaceState(null, "", "#/");
     window.addEventListener("hashchange", (e) => {
