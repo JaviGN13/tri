@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildCatalogue } from "../js/data/model.js";
-import { productScore, retailerScores, reviewStats, priceScore, trustScore, contentScore, referencePrice, titleHasModel, priceRatio, indicators, isAvailable } from "../js/data/scoring.js";
+import { productScore, retailerScores, reviewStats, priceScore, trustScore, contentScore, referencePrice, titleHasModel, priceRatio, indicators, isAvailable, presenceFor, PRESENCE_POINTS } from "../js/data/scoring.js";
 import { coverageByRetailer, hasData, reasonOf, statusOf } from "../js/data/coverage.js";
 
 const variant = (o) => ({ brand: "Tapo", section: "Smart Home", category: "Cámaras", pack_size: 1, wtb_status: "has_links",
@@ -185,4 +185,19 @@ test("coverage: data older than 7 days is stale", () => {
     { listing_id: 3, last_status: "ok", price: 40, data_observed_at: "2026-12-16T10:00:00Z" }]);
   assert.equal(statusOf(at(cat, "Alcampo"), now), "stale");
   assert.equal(statusOf(at(cat, "MediaMarkt"), now), "ok");
+});
+
+test("presence: a product page found by search counts like an official one; WTB quality is separate", () => {
+  const cat = buildCatalogue({
+    variants: [variant({ variant_id: 1 })],
+    listings: [listing(1, "Alcampo", { found_on: "both", link_type: "product" }),
+      listing(2, "MediaMarkt", { found_on: "search", link_type: "product" }),
+      listing(3, "FNAC", { found_on: "both", link_type: "search" })],
+    observations: [],
+  });
+  const m = indicators([], cat.listings);
+  assert.equal(m.wtb, 0.5, "1 of 2 official links goes to a product page");
+  const p = cat.products[0];
+  assert.equal(presenceFor(p, "MediaMarkt"), presenceFor(p, "Alcampo"));
+  assert.equal(presenceFor(p, "FNAC"), PRESENCE_POINTS.generic);
 });

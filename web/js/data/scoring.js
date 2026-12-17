@@ -11,9 +11,10 @@ import { fold } from "../core/format.js";
 export const PILLARS = [
   {
     id: "presence", label: "Presencia", short: "Presencia", status: "live", color: "presence",
-    how: "Presencia de cada producto en cada tienda según los enlaces de compra: ficha de producto enlazada " +
-      "desde la web oficial = 100; ficha encontrada por búsqueda web o añadida a mano = 75; solo enlace genérico " +
-      "(búsqueda o categoría de la tienda) = 30; sin enlace = 0. La posición en el buscador de cada tienda aún no se mide.",
+    how: "Presencia comercial de cada producto en cada tienda: ficha de producto = 100, venga de la web oficial, de una " +
+      "búsqueda web o añadida a mano; solo enlace genérico (búsqueda o categoría de la tienda) = 30; sin enlace = 0. " +
+      "La calidad de los enlaces de la web oficial (Dónde comprar) se mide aparte, en el indicador WTB oficial. " +
+      "La posición en el buscador de cada tienda aún no se mide.",
   },
   {
     id: "price", label: "Precio", short: "Precio", status: "partial", color: "price",
@@ -39,7 +40,12 @@ export const PILLARS = [
 /** Equal weights for now; the overall score uses only the pillars that have data. */
 export const WEIGHTS = { presence: 0.25, price: 0.25, trust: 0.25, content: 0.25 };
 
-export const PRESENCE_POINTS = { officialProduct: 100, unofficialProduct: 75, generic: 30, none: 0 };
+export const PRESENCE_POINTS = { officialProduct: 100, unofficialProduct: 100, generic: 30, none: 0 };
+
+/** Methodology version of the scores and the Índice TRI. Change it whenever points, weights or rules change. */
+export const METHOD_VERSION = { id: "1.1", date: "2026-12-17",
+  notes: "Presencia comercial sin penalizar fichas no enlazadas desde la web oficial; stock fuera de Calidad de ficha; " +
+    "precios fuera de rango excluidos del índice de precio." };
 
 export const PRICE_RULES = { pointsPerPctAbove: 4 };
 export const TRUST_RULES = { ratingWeight: 0.6, volumeWeight: 0.4, ratingFloor: 3, fullVolume: 100 };
@@ -280,6 +286,9 @@ const BUYBOX_HELD = new Set(["amazon", "brand"]);
 export const INDICATORS = {
   assortment: { block: "presence", label: "Surtido", unit: "pct",
     how: "Parte de los pares producto × tienda que tienen ficha de producto (no solo un enlace genérico)." },
+  wtb: { block: "presence", label: "WTB oficial", unit: "pct",
+    how: "Enlaces de compra de la web oficial (Dónde comprar) que llevan a la ficha del producto y no a una búsqueda o " +
+      "categoría de la tienda. Mide la calidad del Dónde comprar, no la presencia en la tienda." },
   search: { block: "presence", label: "Buscador", unit: "pct", pending: true,
     how: "Pendiente: posición del producto en el buscador de cada tienda. Aún no se mide; no hay fuente." },
   priceIndex: { block: "price", label: "Índice precio", unit: "index",
@@ -338,6 +347,7 @@ export function indicators(presence, listings) {
   const imgs = content.map((l) => l.obs.image_count).filter(isNum);
   return {
     assortment: share(presence, (v) => v >= PRESENCE_POINTS.unofficialProduct),
+    wtb: share(listings.filter((l) => l.origin === "official"), (l) => l.link_type === "product"),
     search: null,
     priceIndex: mean(priced),
     priceIndexBase: priced.length,
