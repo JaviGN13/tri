@@ -6,6 +6,7 @@
     python -m tri.cli verify-links [--limit N] [--retailer Amazon]
     python -m tri.cli links-template   # Excel to fill in missing links
     python -m tri.cli import-links <file.xlsx>
+    python -m tri.cli import-keywords <file.xlsx>
     python -m tri.cli import-search-links [file.csv]   # links found by web search (source: search)
     python -m tri.cli observe-pages [--retailer Alcampo] [--limit N]   # price, reviews, content per listing
     python -m tri.cli data-gaps        # what each scorecard pillar is missing, per retailer
@@ -81,6 +82,8 @@ def main(argv=None) -> int:
     t.add_argument("--out", default="exports/TRI_plantilla_enlaces_faltantes.xlsx")
     im = sub.add_parser("import-links", help="Import a filled links template (source: manual)")
     im.add_argument("file")
+    ik = sub.add_parser("import-keywords", help="Import the keyword repository Excel (sheet Repositorio) into the database")
+    ik.add_argument("file")
     sl = sub.add_parser("import-search-links", help="Import links found by web search (source: search)")
     sl.add_argument("file", nargs="?")
     sl.add_argument("--no-check", action="store_true", help="Do not request the pages")
@@ -202,6 +205,10 @@ def main(argv=None) -> int:
         from pathlib import Path
         from tri.imports.manual_links import import_links
         print(json.dumps(import_links(Path(a.file)), indent=2))
+    elif a.cmd == "import-keywords":
+        from pathlib import Path
+        from tri.imports.keywords import import_keywords
+        print(json.dumps(import_keywords(Path(a.file)), indent=2, ensure_ascii=False))
     elif a.cmd == "import-search-links":
         from pathlib import Path
         from tri.imports.search_links import DEFAULT_FILE, import_search_links

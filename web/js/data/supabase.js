@@ -47,6 +47,11 @@ export async function loadAmazonSupabase(client) {
   return { daily: [], items, access, pages, offers, reviews, history };
 }
 
+/** Keyword repository (table `keywords`). Optional: an empty list until the Excel has been imported. */
+export async function loadKeywordsSupabase(client) {
+  return optional(fetchAll(client, "keywords", "id"));
+}
+
 /** Vendor figures per ASIN and day: by far the largest view (tens of thousands of rows), so the app shows the
  * rest first and adds these when they arrive. */
 export const loadAmazonDailySupabase = (client) => fetchAll(client, "web_amazon_daily", ["day", "account", "asin"], 5);

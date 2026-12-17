@@ -53,6 +53,7 @@ const EXACT = {
   "Tiendas": "Retailers", "Productos": "Products", "Categorías": "Categories", "Enlaces de compra": "Purchase links",
   "Cobertura de datos": "Data coverage", "Amazon Vendor": "Amazon Vendor", "Amazon.es: fichas": "Amazon.es: pages",
   "Stock": "Stock", "Promociones": "Promotions", "Analytics": "Analytics", "Alertas": "Alerts",
+  "Salud de keywords": "Keyword health", "En algún título": "In some title", "En ningún título": "In no title",
   "Radar": "Radar", "Riesgos": "Risks", "Oportunidades": "Opportunities", "Insights": "Insights", "Riesgo": "Risk",
   "Oportunidad": "Opportunity", "Hallazgos": "Findings", "Reglas": "Rules", "Señal": "Signal", "Evidencia": "Evidence",
   "Fuente": "Source", "Productos afectados": "Products affected", "Activa": "On", "Umbrales": "Thresholds",

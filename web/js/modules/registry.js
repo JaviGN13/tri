@@ -16,6 +16,7 @@ import amazon from "./amazon.js";
 import amazonPages from "./amazonPages.js";
 import alerts from "./alerts.js";
 import radar from "./radar.js";
+import keywords from "./keywords.js";
 import { plannedModules } from "./planned.js";
 
 export const modules = [
@@ -24,6 +25,7 @@ export const modules = [
   { ...categories, group: "scorecard", question: "Qué familias de producto van mejor y cuáles necesitan trabajo." },
   { ...product, group: "page", parent: "products" },
   { ...wtb, group: "rail", icon: "links" },
+  { ...keywords, group: "rail" },
   { ...coverage, group: "rail", icon: "coverage" },
   { ...amazon, group: "rail", icon: "amazon" },
   { ...amazonPages, group: "rail", icon: "shelf" },

@@ -618,3 +618,31 @@ class NotificationCursor(Base):
     name: Mapped[str] = mapped_column(String(64), primary_key=True)
     last_id: Mapped[int] = mapped_column(Integer, default=0)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+# --- Keywords ---------------------------------------------------------------------------------------------
+# J's keyword repository (Excel), imported with `python -m tri.cli import-keywords <file.xlsx>`. Kept only in the
+# database (Supabase), never in the public repository. The web measures "keyword health" from it.
+
+class Keyword(Base):
+    """One search keyword to track, with the attributes of the keyword repository. Re-importing updates rows
+    by keyword; keywords no longer in the file are kept but marked inactive (history is not lost)."""
+    __tablename__ = "keywords"
+    __table_args__ = (UniqueConstraint("keyword", name="uq_keyword"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    keyword: Mapped[str] = mapped_column(String(200))
+    category: Mapped[Optional[str]] = mapped_column(String(120))
+    subcategory: Mapped[Optional[str]] = mapped_column(String(120))
+    product_type: Mapped[Optional[str]] = mapped_column(String(120))
+    feature: Mapped[Optional[str]] = mapped_column(String(120))
+    use_case: Mapped[Optional[str]] = mapped_column(String(120))
+    intent: Mapped[Optional[str]] = mapped_column(String(64))
+    keyword_type: Mapped[Optional[str]] = mapped_column(String(64))
+    synonym_group: Mapped[Optional[str]] = mapped_column(String(32))
+    is_group_main: Mapped[Optional[bool]] = mapped_column(Boolean)
+    demand_score: Mapped[Optional[float]] = mapped_column(Float)
+    priority: Mapped[Optional[str]] = mapped_column(String(4))
+    recommended_use: Mapped[Optional[str]] = mapped_column(Text)
+    source_file: Mapped[Optional[str]] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
