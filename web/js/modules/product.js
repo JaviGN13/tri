@@ -6,13 +6,14 @@ import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
 import { productTitle, chip, emptyState, variantLinks, gapHints } from "../core/ui.js";
 import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status, badge } from "../core/scorecard.js";
-import { productScore, retailerApplies, referencePrice, priceScore } from "../data/scoring.js";
+import { productScore, retailerApplies, priceRatio, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
 import { OBS_STATUS, statusOf, reasonOf } from "../data/coverage.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const AVAIL = { in_stock: ["En stock", "ok"], out_of_stock: ["Agotado", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
+const AVAIL = { in_stock: ["En stock", "ok"], limited: ["Stock limitado", "ok"], in_store_only: ["Solo en tienda física", "warn"],
+  out_of_stock: ["Agotado", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
 
 const SECTION_LOOK = { resumen: ["scorecard", 1], tiendas: ["store", 2], fichas: ["promos", 3], enlaces: ["links", 4] };
 
@@ -101,8 +102,9 @@ function offers(p) {
     h("tbody", {}, ls.map((l) => {
       const o = l.obs;
       const has = o && (o.price != null || o.review_count != null || o.title != null);
-      const ref = has && o.price != null ? referencePrice(l.variant, l) : null;
-      const idx = ref && ref.value > 0 ? (o.price / ref.value) * 100 : null;
+      const pr = has ? priceRatio(l) : null;
+      const ref = pr?.ref ?? null;
+      const idx = pr ? pr.ratio * 100 : null;
       const ps = has ? priceScore(l) : null;
       const st = OBS_STATUS[statusOf(l)] || OBS_STATUS.not_visited;
       const variant = [l.variant.retailModel, l.variant.label].filter(Boolean).join(" · ") || "Unidad";
@@ -120,7 +122,8 @@ function offers(p) {
           o.regular_price != null && h("div", {}, h("s", { class: "muted small" }, eur.format(o.regular_price)))),
         h("td", { class: "small" }, ref ? [eur.format(ref.value), h("div", { class: "muted" }, ref.basis)] : h("span", { class: "muted" }, "sin referencia")),
         h("td", { class: "num ind" }, idx == null ? "—"
-          : h("span", { class: `ind-val tint b-${idx <= 100 ? "good" : idx <= 110 ? "mid" : "bad"}`, title: ps != null ? `Nota de precio ${Math.round(ps)}` : "" }, Math.round(idx))),
+          : h("span", { class: `ind-val tint b-${idx <= 100 ? "good" : idx <= 110 ? "mid" : "bad"}`, title: ps != null ? `Nota de precio ${Math.round(ps)}` : "" }, Math.round(idx)),
+          pr?.outlier && h("div", { class: "muted small" }, "fuera de rango: revisar asociación")),
         h("td", {}, av ? chip(av[0], `status ${av[1]}`) : "—"),
         h("td", {}, buyboxCell(l)),
         h("td", { class: "nowrap" }, o.review_count == null ? "—" : o.review_count === 0 ? h("span", { class: "muted small" }, "Sin opiniones")
@@ -128,6 +131,7 @@ function offers(p) {
         h("td", { class: "small" }, [o.image_count != null && `${o.image_count} img`, o.has_video && "vídeo",
           o.bullet_count != null && `${o.bullet_count} viñetas`, o.description_chars != null && `${num(o.description_chars)} car.`].filter(Boolean).join(" · ") || "—"),
         h("td", { class: "nowrap small" }, dateTime(o.data_observed_at),
+          statusOf(l) === "stale" && h("div", {}, chip(OBS_STATUS.stale.label, `status ${OBS_STATUS.stale.tone}`)),
           o.method === "amazon_pages" && h("div", { class: "muted" }, "lector Amazon.es (PC)"),
           o.method === "pc_browser" && h("div", { class: "muted" }, "lectura desde el PC"),
           o.method === "amazon_vendor" && h("div", { class: "muted" }, "Amazon Vendor (catálogo y stock 1P)"),

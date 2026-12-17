@@ -4,6 +4,7 @@
 export const OBS_STATUS = {
   ok: { label: "Con datos", tone: "ok" },
   partial: { label: "Datos parciales", tone: "warn" },
+  stale: { label: "Datos caducados", tone: "warn" },
   blocked: { label: "Bloqueada", tone: "bad" },
   robots: { label: "robots.txt", tone: "bad" },
   not_found: { label: "Ficha no existe", tone: "bad" },
@@ -25,14 +26,22 @@ export function hasData(listing, pillar) {
   return HAS[pillar](listing.obs);
 }
 
-export function statusOf(listing) {
-  return listing.obs?.last_status || "not_visited";
+/** Data older than this is shown as stale ("Datos caducados"): it is still used, but flagged. */
+export const STALE_DAYS = 7;
+
+export function statusOf(listing, now = Date.now()) {
+  const o = listing.obs;
+  const st = o?.last_status || "not_visited";
+  const at = o?.data_observed_at || o?.last_attempt_at;
+  if ((st === "ok" || st === "partial") && at && now - new Date(at).getTime() > STALE_DAYS * 86400000) return "stale";
+  return st;
 }
 
 /** Why a listing has no data (Spanish, from the pipeline), or a generic text. */
 export function reasonOf(listing) {
   const o = listing.obs;
   if (!o) return "Aún no visitada por el lector de fichas.";
+  if (statusOf(listing) === "stale") return `Última lectura con datos hace más de ${STALE_DAYS} días.`;
   return o.last_status_detail || OBS_STATUS[o.last_status]?.label || o.last_status;
 }
 

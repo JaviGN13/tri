@@ -6,7 +6,7 @@
 // approvals. Thresholds are editable in the Radar page and kept in the browser (localStorage).
 
 import { asinSummary } from "./amazon.js";
-import { referencePrice, retailerApplies, titleHasModel } from "./scoring.js";
+import { priceRatio, isAvailable, retailerApplies, titleHasModel, PRICE_OUTLIER_FACTOR } from "./scoring.js";
 import { RETAILER_ORDER } from "./model.js";
 import { detectLanguage, LANGS } from "./language.js";
 import { keywordHealth } from "./keywords.js";
@@ -26,6 +26,9 @@ export const RULES = [
   { id: "price_above", type: "risk", label: "Precio por encima de la referencia",
     how: "Precio actual por encima del precio de referencia de la misma variante (PVPR, tienda oficial o el más bajo en otra tienda).",
     params: { pct: { label: "% por encima", value: 10 } } },
+  { id: "price_outlier", type: "risk", label: "Precio fuera de rango: revisar asociación",
+    how: `Precio más de ${PRICE_OUTLIER_FACTOR} veces por encima o por debajo de la referencia de la variante. Casi siempre ` +
+      "es un enlace a otra variante, a un pack o a un vendedor externo. No cuenta en el índice de precio hasta revisarlo.", params: {} },
   { id: "buybox_lost", type: "risk", label: "Buy Box en manos de un tercero o sin Buy Box",
     how: "Ficha de Amazon.es leída donde la oferta destacada no es de Amazon ni de la tienda oficial.", params: {} },
   { id: "low_rating", type: "risk", label: "Valoración baja",
@@ -145,19 +148,22 @@ export function radarFindings(cat, products, config = defaultConfig()) {
       out.push(finding("out_of_stock", { product: l.product, retailer: l.retailer, listing: l,
         evidence: o.method === "amazon_vendor" ? "Stock 1P de Amazon = 0 unidades" : "La ficha muestra agotado", source: src }));
     }
-    if (on("price_above") && isNum(o.price) && l.variant) {
-      const ref = referencePrice(l.variant, l);
-      const pct = ref && ref.value > 0 ? (o.price / ref.value - 1) * 100 : null;
-      if (pct !== null && pct > c("price_above", "pct")) {
+    const pr = priceRatio(l);
+    if (pr?.outlier && on("price_outlier")) {
+      out.push(finding("price_outlier", { product: l.product, retailer: l.retailer, listing: l, value: pr.ratio * 100,
+        evidence: `${eur(o.price)} frente a ${eur(pr.ref.value)} (${pr.ref.basis}): índice ${fmt(pr.ratio * 100)}`, source: src }));
+    } else if (pr && on("price_above")) {
+      const pct = (pr.ratio - 1) * 100;
+      if (pct > c("price_above", "pct")) {
         out.push(finding("price_above", { product: l.product, retailer: l.retailer, listing: l, value: pct,
-          evidence: `${eur(o.price)} frente a ${eur(ref.value)} (${ref.basis}): +${fmt(pct, 1)} %`, source: src }));
+          evidence: `${eur(o.price)} frente a ${eur(pr.ref.value)} (${pr.ref.basis}): +${fmt(pct, 1)} %`, source: src }));
       }
     }
     if (on("low_rating") && isNum(o.rating) && (o.review_count ?? 0) >= c("low_rating", "reviews") && o.rating < c("low_rating", "rating")) {
       out.push(finding("low_rating", { product: l.product, retailer: l.retailer, listing: l, value: o.rating,
         evidence: `${fmt(o.rating, 1)} ★ con ${fmt(o.review_count)} opiniones`, source: src }));
     }
-    if (on("few_reviews") && o.availability === "in_stock" && isNum(o.rating) && o.rating >= c("few_reviews", "rating") &&
+    if (on("few_reviews") && isAvailable(o.availability) && isNum(o.rating) && o.rating >= c("few_reviews", "rating") &&
         isNum(o.review_count) && o.review_count < c("few_reviews", "reviews")) {
       out.push(finding("few_reviews", { product: l.product, retailer: l.retailer, listing: l, value: o.review_count,
         evidence: `${fmt(o.rating, 1)} ★ con solo ${fmt(o.review_count)} opiniones, en stock`, source: src }));
