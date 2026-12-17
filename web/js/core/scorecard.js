@@ -14,7 +14,7 @@ const dot = () => h("span", { class: "bdot", "aria-hidden": "true" });
 /** Icon of each block, in a round badge tinted with the block colour. */
 const BLOCK_ICON = { presence: "links", price: "promos", trust: "star", content: "shelf", overall: "scorecard" };
 export const badge = (name, size = 16) => h("span", { class: "badge", "aria-hidden": "true" }, icon(name, size));
-import { PILLARS, INDICATORS, indicatorsOf } from "../data/scoring.js";
+import { METHOD_VERSION, PILLARS, INDICATORS, indicatorsOf } from "../data/scoring.js";
 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct0 = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 0 });
@@ -277,7 +277,8 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
         h("div", { class: "sb-index-body" }, donut(s), h("div", { class: "sb-index-side" },
           h("div", { class: "sb-index-status" }, status(s.overall), target(s.overall)),
           donutKey(s),
-          h("p", { class: "sb-basis" }, `${s.basis ?? 0} de ${PILLARS.length} bloques con datos`))),
+          h("p", { class: "sb-basis" }, `${s.basis ?? 0} de ${PILLARS.length} bloques con datos`),
+          h("p", { class: "sb-basis", title: METHOD_VERSION.notes }, `Metodología v${METHOD_VERSION.id} (${METHOD_VERSION.date})`))),
         extra.length > 0 && h("dl", { class: "sb-stats" }, extra.map(([label, value, cls]) =>
           h("div", { class: cls || "" }, h("dt", {}, label), h("dd", {}, value))))),
       chart && h("div", { class: "sb-card sb-chart" },

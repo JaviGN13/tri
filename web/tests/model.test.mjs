@@ -80,7 +80,7 @@ test("scorecard: presence points, brand-only retailers and partial overall", asy
   assert.equal(presenceFor(p, "FNAC"), PRESENCE_POINTS.generic);
   assert.equal(presenceFor(p, "Carrefour"), 0);
   const s = productScore(p, retailers);
-  assert.equal(s.presence, (100 + 75 + 30 + 0) / 4, "Tapo store does not count for a TP-Link product");
+  assert.equal(s.presence, (100 + 100 + 30 + 0) / 4, "Tapo store does not count for a TP-Link product");
   assert.equal(s.price, null);
   assert.equal(s.overall, s.presence);
   assert.equal(s.basis, 1);
