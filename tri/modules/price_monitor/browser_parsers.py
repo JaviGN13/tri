@@ -121,6 +121,37 @@ def parse_jsonld_page(raw: dict) -> Optional[Offer]:
     )
 
 
+def _num(v, kind):
+    try:
+        return kind(float(str(v).replace(",", ".")))
+    except (TypeError, ValueError):
+        return None
+
+
+def page_content(raw: dict) -> dict:
+    """Title, images, description length, specifications and reviews of a MediaMarkt page, from the same reading as
+    its price. What the page does not show stays None: no rating block does not mean "0 reviews"."""
+    products = _products(raw.get("jsonld"))
+    if not products:
+        return {}
+    p = products[0]
+    images = p.get("image")
+    images = [i for i in (images if isinstance(images, list) else [images]) if i]
+    rating = _first(p.get("aggregateRating"))
+    rating = rating if isinstance(rating, dict) else {}
+    count = _num(rating.get("reviewCount") if rating.get("reviewCount") is not None else rating.get("ratingCount"), int)
+    specs = raw.get("specs_chars")
+    return {
+        "title": _name(p.get("name")) or raw.get("h1"),
+        "image_count": len(images) or None,
+        "description_chars": raw.get("description_chars"),
+        "has_specs": None if specs is None else specs > 0,
+        "has_video": True if raw.get("gallery_video") else None,     # not seen in the gallery: unknown, not "no"
+        "review_count": count,
+        "rating": _num(rating.get("ratingValue"), float) if count else None,
+    }
+
+
 def amazon_offer(data: dict, asin: str, url: str) -> Optional[Offer]:
     """Amazon.es page fields (amazon_pages.parsers.parse_page) -> Offer. None when no price and no stock info."""
     if data.get("price") is None and not data.get("availability_status"):

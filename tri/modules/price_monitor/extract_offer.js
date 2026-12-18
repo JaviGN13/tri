@@ -36,6 +36,17 @@
     .filter((t) => t.length <= 60);
   out.seller_texts = inScope("[data-test='additional-info-branded'], #winner-vendor, #product-card-vendor-info, [class*='seller'], [class*='vendor']", 4)
     .filter((t) => t.length <= 120);
+  // Content sections of the page (MediaMarkt): only how long they are, never the text itself. null = no such section.
+  const length = (sel) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const copy = el.cloneNode(true);
+    copy.querySelectorAll("script, style, noscript").forEach((x) => x.remove());
+    return clean(copy.textContent).length;
+  };
+  out.description_chars = length("#description-content");
+  out.specs_chars = length("#features-content");
+  out.gallery_video = !!document.querySelector("[data-test='mms-pdp-gallery'] video, [data-test='mms-pdp-gallery'] iframe[src*='youtube'], [data-test='mms-pdp-gallery'] [data-test*='video']");
   out.not_found = !out.jsonld.length && /no encontrad|no existe|404|ya no está disponible/i.test(title + " " + body.slice(0, 300));
   return out;
 }

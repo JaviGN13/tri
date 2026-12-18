@@ -17,6 +17,7 @@ import logging
 import os
 import random
 import time
+from datetime import timedelta
 from pathlib import Path
 from typing import Optional
 from urllib.parse import urlsplit
@@ -25,9 +26,9 @@ from sqlalchemy import func, select
 
 from tri.config import ROOT, settings
 from tri.core.http import PoliteClient
-from tri.db.models import PriceObservation, Retailer, RetailerListing, ScrapingRun, utcnow
+from tri.db.models import ListingObservation, PriceObservation, Retailer, RetailerListing, ScrapingRun, utcnow
 from tri.db.session import get_session, init_db
-from tri.modules.price_monitor.browser_parsers import amazon_offer, parse_jsonld_page
+from tri.modules.price_monitor.browser_parsers import amazon_offer, page_content, parse_jsonld_page
 from tri.modules.price_monitor.pipeline import record_offers
 
 log = logging.getLogger(__name__)
@@ -37,6 +38,8 @@ EXTRACT_JS = (HERE / "extract_offer.js").read_text(encoding="utf-8")
 PROFILE_DIR = ROOT / "data" / "price_browser_profile"   # git-ignored
 SOURCE = "pc_browser"
 BROWSER_RETAILERS = ("Amazon", "PcComponentes", "El Corte Inglés", "MediaMarkt", "Leroy Merlin")
+CONTENT_RETAILERS = ("MediaMarkt",)      # content and reviews are read too, in the same page view as the price
+CONTENT_REFRESH = timedelta(hours=24)    # unchanged content is confirmed once a day
 AMAZON_DP = "https://www.amazon.es/dp/"
 # "Reject" buttons of the cookie banners (privacy-preserving choice). Accept is never clicked.
 COOKIE_REJECT = ("#sp-cc-rejectall-link", "#onetrust-reject-all-handler", "#pwa-consent-layer-deny-all-button",
@@ -71,6 +74,33 @@ def targets(db, retailer: Retailer) -> list[dict]:
                            .group_by(PriceObservation.offer_key)).all())
     out.sort(key=lambda t: (t["key"] in last, str(last.get(t["key"]) or "")))
     return out
+
+
+def record_content(db, run, retailer: Retailer, offer) -> int:
+    """Content and reviews of the page just read -> one ``ListingObservation`` per listing that links to it.
+    A new row only when something changed or the last one is a day old. Returns the rows added."""
+    if not offer.content:
+        return 0
+    now, added = utcnow(), 0
+    for l in db.scalars(select(RetailerListing).where(
+            RetailerListing.retailer_id == retailer.id, RetailerListing.active.is_(True),
+            RetailerListing.link_type == "product")):
+        if (l.retailer_product_id or l.final_url or l.clean_url or l.original_url) != offer.offer_key:
+            continue
+        last = db.scalars(select(ListingObservation).where(
+            ListingObservation.listing_id == l.id, ListingObservation.method == SOURCE)
+            .order_by(ListingObservation.id.desc()).limit(1)).first()
+        if last is not None and all(getattr(last, k) == v for k, v in offer.content.items()):
+            seen = last.observed_at if last.observed_at.tzinfo else last.observed_at.replace(tzinfo=now.tzinfo)
+            if now - seen < CONTENT_REFRESH:
+                continue
+        db.add(ListingObservation(
+            listing_id=l.id, run_id=run.id, observed_at=now, status="ok", method=SOURCE, page_url=offer.url,
+            currency=offer.currency, price=offer.price, regular_price=offer.regular_price,
+            recommended_price=offer.recommended_price, availability=offer.availability, gtin=offer.gtin,
+            **offer.content))
+        added += 1
+    return added
 
 
 def _reject_cookies(page) -> None:
@@ -115,6 +145,8 @@ def read_page(page, retailer: str, t: dict) -> tuple[str, Optional[object], Opti
             return "not_found", None, f"HTTP {http}"
         _scroll_a_bit(page)
         offer = parse_jsonld_page(raw)
+        if offer is not None and retailer in CONTENT_RETAILERS:
+            offer.content = page_content(raw)
     if offer is None or offer.price is None and offer.availability is None:
         return "no_data", None, "La página no muestra precio ni disponibilidad reconocibles"
     offer.offer_key, offer.listing_id = t["key"], t["listing_id"]
@@ -187,6 +219,7 @@ def run_browser_monitor(minutes: float = 45, retailers: Optional[list[str]] = No
                     if offer is not None:
                         r = record_offers(db, run, shops[name], [offer], SOURCE, complete=False)
                         s["changed_or_new"] += r["new"] + r["changed"]
+                        s["content"] = s.get("content", 0) + record_content(db, run, shops[name], offer)
                         db.commit()
                         log.info("%s %s · %s € · %s · %s", name, t["key"][:40], offer.price, offer.availability,
                                  "promo" if offer.on_promo else "-")

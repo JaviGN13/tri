@@ -26,6 +26,7 @@ class Offer:
     evidence: dict = field(default_factory=dict)  # raw values as read, to audit the parsing
     currency: str = "EUR"
     handle: Optional[str] = None                 # Shopify handle (Tienda Oficial Tapo)
+    content: dict = field(default_factory=dict)   # images, description, reviews of the same page view (MediaMarkt)
     listing_id: Optional[int] = None             # Where to Buy listing this reading came from, when known
 
     @property

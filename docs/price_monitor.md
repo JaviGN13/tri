@@ -16,7 +16,7 @@ Módulo `tri/modules/price_monitor/`. Dos partes que escriben en la misma tabla 
 | Amazon.es (PC) | Ficha pública `/dp/<ASIN>` en el navegador del PC (los ASIN de los enlaces oficiales). Precio de la oferta destacada, precio anterior o recomendado, disponibilidad, vendedor de la Buy Box, cupón y badge de oferta. | ✅ desde el PC |
 | PcComponentes | Ficha pública en el navegador del PC: JSON-LD de la página (precio, disponibilidad, vendedor) y precio tachado del bloque de precio. | ✅ desde el PC |
 | El Corte Inglés | Igual. El precio tachado de ECI es el PVPR (la página lo rotula «PVPR»): se guarda como `recommended_price`, no como precio anterior. | ✅ desde el PC |
-| MediaMarkt | Igual. Distingue vendedor marketplace («Vendido y enviado por …») y el precio tachado. | ✅ desde el PC |
+| MediaMarkt | Igual. Distingue vendedor marketplace («Vendido y enviado por …») y el precio tachado. En la misma visita guarda título, nº de imágenes, longitud de la descripción, especificaciones y valoración en `listing_observations` (una fila cuando algo cambia o una vez al día). | ✅ desde el PC |
 | Leroy Merlin | Igual (JSON-LD de la ficha). También es marketplace: se guarda el vendedor para no confundir una oferta de terceros con el precio de Leroy Merlin. Añadida el 2026-12-15; sus enlaces vienen de búsqueda web (la web oficial no enlaza a Leroy Merlin). | ✅ desde el PC (pendiente de la primera ejecución) |
 
 Desde la nube esas cuatro tiendas bloquean (403, Cloudflare o captcha), así que `monitor-prices` no las solicita y

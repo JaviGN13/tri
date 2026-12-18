@@ -152,3 +152,65 @@ def test_mediamarkt_product_with_variants_uses_the_price_of_this_page():
 
 def test_product_group_with_only_a_price_range_gives_nothing():
     assert parse_jsonld_page(_group({"@type": "AggregateOffer", "lowPrice": 169.99, "highPrice": 198.62})) is None
+
+
+def _mediamarkt_raw(**changes):
+    raw = _group({"@type": "Offer", "price": 198.62, "availability": "https://schema.org/InStock"})
+    raw["jsonld"][0]["object"].update(image=["a", "b", "c"], aggregateRating={"ratingValue": "4.8", "ratingCount": "160"})
+    return {**raw, "url": "https://www.mediamarkt.es/x", "description_chars": 1402, "specs_chars": 2534, **changes}
+
+
+def test_mediamarkt_content_comes_from_the_same_page():
+    from tri.modules.price_monitor.browser_parsers import page_content
+    assert page_content(_mediamarkt_raw()) == {
+        "title": "Deco X55 (3)", "image_count": 3, "description_chars": 1402, "has_specs": True, "has_video": None,
+        "review_count": 160, "rating": 4.8}
+    raw = _mediamarkt_raw(description_chars=None, specs_chars=None)
+    del raw["jsonld"][0]["object"]["aggregateRating"]
+    c = page_content(raw)
+    assert (c["review_count"], c["rating"], c["description_chars"], c["has_specs"]) == (None, None, None, None)
+
+
+def test_content_is_stored_per_listing_and_reaches_the_web_view(tmp_path):
+    from sqlalchemy import create_engine, select, text
+    from sqlalchemy.orm import Session
+    from tri.db.models import (Base, ListingObservation, Product, ProductVariant, Retailer, RetailerListing,
+                               ScrapingRun)
+    from tri.db.views import create_views
+    from tri.modules.price_monitor.browser import SOURCE, record_content
+    from tri.modules.price_monitor.browser_parsers import page_content
+    from tri.modules.price_monitor.pipeline import record_offers
+    eng = create_engine(f"sqlite:///{tmp_path / 'c.db'}")
+    Base.metadata.create_all(eng)
+    create_views(eng)
+    with Session(eng) as db:
+        shop = Retailer(name="MediaMarkt", domain="mediamarkt.es")
+        p = Product(source="t", product_key="/x55/", model="Deco X55", official_url="u", status="active")
+        run = ScrapingRun(module="t")
+        db.add_all([shop, p, run]); db.flush()
+        v = ProductVariant(product=p, variant_key="default"); db.add(v); db.flush()
+        for url, pid in (("a", "1"), ("a?x", "1"), ("b", "2")):
+            db.add(RetailerListing(variant_id=v.id, retailer_id=shop.id, original_url=url, link_type="product",
+                                   found_on="both", retailer_product_id=pid))
+        db.flush()
+
+        def read(raw):
+            o = parse_jsonld_page(raw)
+            o.offer_key, o.content = "1", page_content(raw)
+            record_offers(db, run, shop, [o], SOURCE, complete=False)
+            n = record_content(db, run, shop, o)
+            db.flush()
+            return n
+
+        assert read(_mediamarkt_raw()) == 2                        # both links to the same page
+        assert read(_mediamarkt_raw()) == 0                        # nothing changed
+        assert read(_mediamarkt_raw(description_chars=2000)) == 2
+        db.commit()
+        assert len(db.scalars(select(ListingObservation)).all()) == 4
+    with eng.connect() as c:
+        rows = c.execute(text("SELECT * FROM web_observations")).mappings().all()
+    assert len(rows) == 2
+    for r in rows:
+        assert (r["title"], r["image_count"], r["description_chars"], r["review_count"], r["rating"]) == (
+            "Deco X55 (3)", 3, 2000, 160, 4.8)
+        assert float(r["price"]) == 198.62 and r["method"] == SOURCE and r["last_status"] == "ok"
