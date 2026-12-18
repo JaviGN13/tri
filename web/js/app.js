@@ -102,14 +102,20 @@ function summary(cat, params) {
 
 let previousHash = "";   // last in-app address, so the product page can go back to the exact list and filters
 
+// Tiendas lists every retailer: a Tienda filter there used to leave a single row ("solo veo Amazon").
+// One retailer is now its own page, so the Tiendas list never keeps that filter.
+const NO_RETAILER_FILTER = new Set(["retailers"]);
+
 function render(main, cat, focus) {
-  const { route, params } = parseHash();
+  let { route, params } = parseHash();
+  if (NO_RETAILER_FILTER.has(route) && params.retailer) params = setParams({ retailer: "" });
   const mod = moduleById(route) || moduleById(DEFAULT_MODULE);
   const navId = mod.parent || mod.id;
   document.body.classList.remove("nav-open");
   document.querySelectorAll(".side-link").forEach((a) => {
     a.classList.toggle("current", a.dataset.id === navId);
-    if (a.dataset.keep) a.setAttribute("href", buildHash(a.dataset.id, Object.fromEntries(SHARED.map((k) => [k, params[k]]))));
+    if (a.dataset.keep) a.setAttribute("href", buildHash(a.dataset.id, Object.fromEntries(SHARED
+      .filter((k) => !(k === "retailer" && NO_RETAILER_FILTER.has(a.dataset.id))).map((k) => [k, params[k]]))));
   });
   document.title = `${mod.title} · TRI`;
   const set = (patch, opts = {}) => {

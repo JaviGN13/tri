@@ -24,7 +24,7 @@ export default {
   description: "Puntuación de cada tienda.",
   render({ cat, params, set }) {
     const products = filterProducts(cat.products, { ...params, retailer: "" });
-    let rows = retailerScores(products, params.retailer ? [params.retailer] : cat.retailers);
+    let rows = retailerScores(products, cat.retailers);   // always every retailer; one retailer = its own page
     rows = sortRows(rows, params.sort || "-presence", {
       retailer: (r) => r.retailer, products: (r) => r.products, direct: (r) => r.direct, ...scoreAccessors(),
     });
@@ -39,7 +39,10 @@ export default {
           { label: "Con algún enlace", key: "listed" }, { label: "Con ficha de producto", key: "direct" },
           ...scoreCsvColumns(),
         ], rows) }, "Exportar CSV")),
-      productFilters(cat, params, (patch, o) => set({ ...keep, ...patch }, o)),
+      // Choosing a Tienda here opens that retailer's page (with the other filters) instead of filtering the list.
+      productFilters(cat, params, (patch, o) => (patch.retailer
+        ? (location.hash = link({ retailer: patch.retailer }))
+        : set({ ...keep, ...patch }, o))),
       scoreLegend(),
       rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "table hover scorecard" },
         scoreHead([sortHeader("Tienda", "retailer", params, set, "lead"), sortHeader("Productos", "products", params, set, "num"),
