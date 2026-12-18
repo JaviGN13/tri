@@ -201,7 +201,7 @@ export function contentScore(listing) {
   let s = 0;
   if (titleHasModel(o.title, listing.product?.model) && !isForeign(o.title)) s += P.title;   // title in another language: no points
   if (isNum(o.image_count)) s += P.images * clamp(o.image_count / P.fullImages);
-  if (isNum(o.description_chars)) s += o.description_chars >= P.descriptionFull ? P.description : o.description_chars >= P.descriptionMin ? P.description / 2 : 0;
+  if (o.has_aplus || isNum(o.description_chars)) s += hasFullDescription(o) ? P.description : o.description_chars >= P.descriptionMin ? P.description / 2 : 0;
   if (o.has_specs) s += P.specs;
   if (o.has_video) s += P.video;
   // Vendor catalog data (no page read yet) has no description, specs or video: score only what it can show.
@@ -332,7 +332,7 @@ export const INDICATORS = {
     how: "Keywords de prioridad A del repositorio que aparecen en al menos un título leído de su categoría. " +
       "Solo cuentan las keywords con títulos que revisar. Detalle en Salud de keywords." },
   complete: { block: "content", label: "Ficha completa", unit: "pct",
-    how: "Fichas con todo lo básico: modelo en el título, 6+ imágenes, descripción de 500+ caracteres y especificaciones (o 5+ viñetas en Amazon)." },
+    how: "Fichas con todo lo básico: modelo en el título, 6+ imágenes, descripción de 500+ caracteres (en Amazon vale el contenido A+) y especificaciones (o 5+ viñetas en Amazon)." },
   stock: { block: "presence", label: "En stock", unit: "pct", how: "Fichas leídas que muestran el producto disponible para comprar " +
     "(también con disponibilidad limitada). En Amazon, mientras no haya lectura de la ficha, " +
     "se usa el stock propio de Amazon (1P) del último informe de inventario Vendor." },
@@ -350,11 +350,15 @@ function pagesOf(listings) {
   return [...pages.values()];
 }
 
+/** Full description: 500+ characters, or Amazon A+ content (brand pages with A+ usually leave the plain
+ *  "Descripción del producto" block empty, because the A+ modules take its place). */
+const hasFullDescription = (o) => Boolean(o.has_aplus) || (o.description_chars ?? 0) >= CONTENT_POINTS.descriptionFull;
+
 export function isCompletePage(l) {
   const o = l.obs;
   if (!o) return false;
   return titleHasModel(o.title, l.product?.model) && !isForeign(o.title) && (o.image_count ?? 0) >= CONTENT_POINTS.fullImages &&
-    (o.description_chars ?? 0) >= CONTENT_POINTS.descriptionFull && Boolean(o.has_specs || (o.bullet_count ?? 0) >= 5);
+    hasFullDescription(o) && Boolean(o.has_specs || (o.bullet_count ?? 0) >= 5);
 }
 
 /**

@@ -171,7 +171,7 @@ export function radarFindings(cat, products, config = defaultConfig()) {
     if (on("content_gaps") && (o.title != null || o.image_count != null || o.description_chars != null)) {
       const gaps = [];
       if (isNum(o.image_count) && o.image_count < c("content_gaps", "images")) gaps.push(`${o.image_count} imágenes`);
-      if (isNum(o.description_chars) && o.description_chars < c("content_gaps", "chars")) gaps.push(`descripción de ${fmt(o.description_chars)} caracteres`);
+      if (!o.has_aplus && isNum(o.description_chars) && o.description_chars < c("content_gaps", "chars")) gaps.push(`descripción de ${fmt(o.description_chars)} caracteres`);
       if (o.title && l.product && !titleHasModel(o.title, l.product.model)) gaps.push("título sin el modelo");
       if (gaps.length) {
         out.push(finding("content_gaps", { product: l.product, retailer: l.retailer, listing: l, value: gaps.length,
