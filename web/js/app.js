@@ -42,7 +42,7 @@ function sidebar(auth, cat) {
     h("nav", { class: "side-nav" }, NAV.map((g) => h("div", { class: "side-group" },
       h("div", { class: "side-label" }, g.label),
       g.items.map((m) => h("a", { href: buildHash(m.id), class: `side-link t-${(tone++ % 5) + 1} ${m.status === "planned" ? "planned" : ""}`,
-        dataset: { id: m.id, keep: g.keep ? "1" : "" } }, h("span", { class: "ico" }, icon(m.icon || "scorecard", 16)), h("span", {}, m.title)))))),
+        dataset: { id: m.id, keep: g.keep || m.keep ? "1" : "" } }, h("span", { class: "ico" }, icon(m.icon || "scorecard", 16)), h("span", {}, m.title)))))),
     h("div", { class: "side-foot" },
       h("div", { class: `source ${cat.mode}` }, cat.mode === "supabase" ? "Datos en vivo" : "Copia local de datos"),
       h("div", { class: "muted small" }, "Última extracción", h("br"), cat.lastRun ? dateTime(cat.lastRun.finished) : "—"),
@@ -91,12 +91,12 @@ function summary(cat, params) {
   const without = variants.filter((v) => !v.listings.length).length;
   const links = variants.flatMap((v) => v.listings).filter((l) => !params.retailer || l.retailer === params.retailer).length;
   const scope = [params.retailer || "Todas las tiendas", params.brand, params.category || params.section].filter(Boolean).join(" · ");
-  const bars = retailerScores(products, cat.retailers);
+  const bars = retailerScores(products, cat.retailers);   // each retailer name opens its page
   return scoreboard(s, { scope, bars, current: params.retailer, kpis: [
     { label: "Productos", value: num(products.length), hint: `${num(variants.length)} variantes`, icon: "box" },
     { label: "Tiendas", value: num(retailers.length), hint: params.retailer ? "filtrada" : "en seguimiento", icon: "store" },
     { label: "Enlaces de compra", value: num(links), hint: "de la web oficial y otros", icon: "links" },
-    { label: "Variantes sin enlaces", value: num(without), hint: without ? "revisar en Enlaces de compra" : "todas tienen enlace", icon: "alerts", alert: without > 0 },
+    { label: "Variantes sin enlaces", value: num(without), hint: without ? "revisar en Enlaces de compra" : "todas tienen enlace", icon: "alerts", alert: without > 0, href: without ? buildHash("wtb", { links: "none" }) : "" },
   ] });
 }
 
@@ -117,7 +117,7 @@ function render(main, cat, focus) {
     render(main, cat, opts.keepFocus);
   };
   const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params)] : [];
-  const back = mod.group === "page" && previousHash && !previousHash.startsWith("#/product?") ? previousHash : "";
+  const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
   if (focus) {
     const el = main.querySelector(`[data-focus-key="${focus}"]`);

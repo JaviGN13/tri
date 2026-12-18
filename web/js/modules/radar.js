@@ -6,7 +6,7 @@ import { h, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { filterProducts } from "../data/model.js";
-import { pageHeader, productFilters, emptyState, chip, kpi, productHref } from "../core/ui.js";
+import { pageHeader, productFilters, emptyState, chip, kpi, productHref, retailerLink } from "../core/ui.js";
 import { RULES, TYPES, radarFindings, sortFindings, mergeConfig, defaultConfig } from "../data/radar.js";
 
 const KEY = "tri.radar.rules";
@@ -64,7 +64,7 @@ function findingsView(cat, params, set) {
           h("td", {}, f.product
             ? h("a", { href: productHref(f.product), class: "strong-link" }, f.product.model)
             : h("span", { class: "muted" }, "—")),
-          h("td", {}, f.retailer || h("span", { class: "muted" }, "—")),
+          h("td", {}, f.retailer ? retailerLink(f.retailer) : h("span", { class: "muted" }, "—")),
           h("td", { class: "small" }, f.evidence),
           h("td", { class: "small nowrap" }, f.source?.label || "", h("div", { class: "muted" }, f.source?.at ? dateTime(f.source.at) : "fecha desconocida")),
           h("td", { class: "url" }, f.url ? extLink(f.url, "abrir") : "")))))))

@@ -29,6 +29,28 @@ export const INDICATOR_ZH = {
 };
 
 export const EXACT_ZH = {
+  // Retailer page
+  "Seguimiento": "监控",
+  "Ficha de tienda": "零售商详情",
+  "Todo sobre una tienda en una página.": "一页查看零售商的全部信息。",
+  "Datos de la tienda": "零售商数据",
+  "Solo enlace genérico": "仅通用链接",
+  "De la web oficial": "来自官网",
+  "Con precio o stock leído": "已读取价格或库存",
+  "Última lectura": "最近读取",
+  "Por categoría": "按类别",
+  "Todos": "全部",
+  "Genérico": "通用",
+  "Nota precio": "价格评分",
+  "Ver todo en Radar": "在雷达中查看全部",
+  "Ver en Cobertura de datos": "在数据覆盖中查看",
+  "Esta tienda no está en seguimiento.": "未跟踪此零售商。",
+  "Ningún producto con este tipo de enlace.": "没有此链接类型的产品。",
+  "El Radar no tiene señales para esta tienda con los filtros actuales.": "在当前筛选条件下，雷达没有此零售商的信号。",
+  "Riesgos, oportunidades e insights de esta tienda.": "此零售商的风险、机会和洞察。",
+  "Qué fichas de esta tienda se han podido leer y por qué faltan datos.": "此零售商哪些页面已读取，以及缺少数据的原因。",
+  "Nota de cada bloque por familia de producto, peor primero. Pulsa una para ver sus productos.": "按产品系列的各模块评分，最差的在前。点击查看其产品。",
+  "Enlace, último precio y stock leídos, y la nota de cada bloque en esta tienda. Pulsa uno para ver su ficha.": "链接、最近读取的价格和库存，以及此零售商各模块评分。点击打开产品详情。",
   // Shell and navigation
   "Retail Intelligence": "Retail Intelligence", "Scorecard": "评分卡", "Datos": "数据", "Próximamente": "即将推出",
   "Tiendas": "零售商", "Productos": "产品", "Categorías": "品类", "Enlaces de compra": "购买链接",
@@ -194,6 +216,14 @@ export const EXACT_ZH = {
 
 // Texts with numbers or names inside. `$n` = captured group. Same order as the English patterns.
 export const PATTERNS_ZH = [
+  [/^(.+) productos del catálogo aplican a esta tienda$/, "目录中有 $1 个产品适用于此零售商"],
+  [/^Abrir (.+) ↗$/, "打开 $1 ↗"],
+  [/^Nota de cada bloque en (.+), con sus indicadores\.$/, "$1 各模块评分及其指标。"],
+  [/^Se muestran (\d+) de (.+)\.$/, "显示 $1 / $2。"],
+  [/^Motivo principal sin datos: (.+)$/, "缺少数据的主要原因：$1"],
+  [/^(Todos|Con ficha|Genérico|Sin enlace) \((.+)\)$/, (m, t, n) => `${({ Todos: "全部", "Con ficha": "有产品页", "Genérico": "通用", "Sin enlace": "无链接" })[t]} (${n})`],
+  [/^(Precio|Reputación|Calidad de ficha): con datos$/, (m, t) => `${({ Precio: "价格", "Reputación": "口碑", "Calidad de ficha": "页面质量" })[t]}：有数据`],
+  [/^(Riesgos|Oportunidades|Insights) (.+)$/, (m, t, n) => `${({ Riesgos: "风险", Oportunidades: "机会", Insights: "洞察" })[t]} ${n}`],
   [/^(.+) productos · (.+) variantes · puntuación en todas las tiendas$/, "$1 个产品 · $2 个变体 · 所有零售商评分"],
   [/^(.+) productos · (.+) variantes · puntuación en (.+)$/, "$1 个产品 · $2 个变体 · $3 评分"],
   [/^(.+) tiendas · (.+) productos en el filtro$/, "$1 个零售商 · 筛选中 $2 个产品"],

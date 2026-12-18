@@ -481,3 +481,13 @@ td.chips .chip { margin: 0 4px 4px 0; }
   .alert-item { grid-template-columns: 12px 1fr; }
   .alert-actions { grid-column: 2; justify-content: flex-start; }
 }
+
+/* Retailer page */
+.panel-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.panel-tools .chips { margin-bottom: 0; }
+.facts-list.cols { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); column-gap: 24px; margin-bottom: 12px; }
+a.kpi-card { color: inherit; text-decoration: none; }
+a.kpi-card:hover { filter: brightness(0.97); }
+a.bar-label { text-decoration: none; }
+a.bar-label:hover { color: var(--text); text-decoration: underline; }

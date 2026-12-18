@@ -6,7 +6,7 @@ import { num, pct, dateTime } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { filterProducts } from "../data/model.js";
 import { coverageByRetailer, hasData, reasonOf, statusOf, OBS_STATUS, DATA_PILLAR_IDS } from "../data/coverage.js";
-import { pageHeader, productFilters, emptyState, chip, kpi } from "../core/ui.js";
+import { pageHeader, productFilters, emptyState, chip, kpi, retailerLink } from "../core/ui.js";
 
 const PILLAR_LABEL = { price: "Precio", trust: "Reputación", content: "Ficha" };
 
@@ -68,7 +68,7 @@ export default {
           DATA_PILLAR_IDS.map((p) => h("th", { class: "num" }, PILLAR_LABEL[p])),
           h("th", {}, "Estado de la última visita"), h("th", {}, "Por qué faltan datos"), h("th", {}, "Última visita"))),
         h("tbody", {}, rows.map((r) => h("tr", {},
-          h("td", {}, h("strong", {}, r.retailer)), h("td", { class: "num" }, num(r.listings)),
+          h("td", {}, retailerLink(r.retailer)), h("td", { class: "num" }, num(r.listings)),
           DATA_PILLAR_IDS.map((p) => ratioCell(r[p], r.listings)),
           h("td", { class: "chips" }, statusChips(r.statuses)),
           h("td", { class: "small" }, r.mainGap || h("span", { class: "muted" }, "—")),

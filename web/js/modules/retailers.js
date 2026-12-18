@@ -29,7 +29,7 @@ export default {
       retailer: (r) => r.retailer, products: (r) => r.products, direct: (r) => r.direct, ...scoreAccessors(),
     });
     const keep = { sort: params.sort, view: params.view };
-    const link = (r) => buildHash("products", { retailer: r.retailer, brand: params.brand, section: params.section, category: params.category, q: params.q, view: params.view });
+    const link = (r) => buildHash("retailer", { name: r.retailer, brand: params.brand, section: params.section, category: params.category, q: params.q, view: params.view });
 
     return [
       pageHeader(null, `${num(rows.length)} tiendas · ${num(products.length)} productos en el filtro`,
