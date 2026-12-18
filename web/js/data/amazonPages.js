@@ -134,7 +134,7 @@ export function attachAmazonPages(listings, pages) {
     if (!p.dataAt) continue;
     if (hasOwn) {   // e.g. hourly price from the Pricing API: the page read adds what that source lacks
       const add = { rating: p.rating, review_count: p.rating_count, title: p.title, image_count: p.image_count,
-        description_chars: p.description_chars, bullet_count: p.bullet_count, has_video: p.has_video };
+        description_chars: p.description_chars, bullet_count: p.bullet_count, has_video: p.has_video, has_aplus: p.has_aplus };
       for (const [k, v] of Object.entries(add)) if (o[k] == null && v != null) o[k] = v;
       continue;
     }
@@ -146,7 +146,7 @@ export function attachAmazonPages(listings, pages) {
       availability: AMAZON_STOCK[p.availability_status] || (p.availability_status ? "unknown" : null),
       rating: p.rating ?? null, review_count: p.rating_count ?? null, title: p.title ?? null, image_count: p.image_count ?? null,
       description_chars: p.description_chars ?? null, bullet_count: p.bullet_count ?? null, has_specs: null,
-      has_video: p.has_video ?? null, gtin: null,
+      has_video: p.has_video ?? null, has_aplus: p.has_aplus ?? null, gtin: null,
     };
   }
   return n;

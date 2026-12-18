@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalisePages, pageTotals, buyboxOf, contentGaps } from "../js/data/amazonPages.js";
+import { normalisePages, pageTotals, buyboxOf, contentGaps, attachAmazonPages } from "../js/data/amazonPages.js";
 
 const base = { data_observed_at: "2026-12-04T10:00:00+00:00", last_status: "ok", has_buybox: true, has_aplus: true,
   image_count: 7, bullet_count: 5, has_video: true };
@@ -49,4 +49,25 @@ test("totals count only pages that were read", () => {
   assert.deepEqual([t.amazon, t.brand, t.thirdParty, t.noBuybox, t.outOfStock], [1, 1, 1, 1, 1]);
   assert.equal(t.badRecent, 1);
   assert.ok(Math.abs(t.rating - (4.6 * 100 + 4.0 * 300) / 400) < 1e-9);
+});
+
+test("Amazon A+ content counts as the description for a complete page", async () => {
+  const { isCompletePage, contentScore } = await import("../js/data/scoring.js");
+  const page = { asin: "B0CS6TWC4C", dataAt: 1, data_observed_at: "2026-12-17T22:10:51Z", title: "Mercusys Halo H1500X (2-Pack) Sistema WiFi 6 Mesh",
+    image_count: 7, bullet_count: 6, description_chars: 0, has_aplus: true, has_video: false };
+  const listing = () => ({ retailer: "Amazon", asin: "B0CS6TWC4C", listing_id: 1, product: { model: "Halo H1500X" } });
+  // Page read only (no other source).
+  const a = listing();
+  attachAmazonPages([a], { rows: [page] });
+  assert.equal(a.obs.has_aplus, true);
+  assert.ok(isCompletePage(a));
+  assert.equal(contentScore(a), (100 * (15 + 25 + 20)) / 85);
+  // Hourly price already there: the page read fills content, A+ included.
+  const b = { ...listing(), obs: { price: 74.19 } };
+  attachAmazonPages([b], { rows: [page] });
+  assert.ok(isCompletePage(b));
+  // Without A+ an empty description still fails.
+  const c = listing();
+  attachAmazonPages([c], { rows: [{ ...page, has_aplus: false }] });
+  assert.equal(isCompletePage(c), false);
 });
