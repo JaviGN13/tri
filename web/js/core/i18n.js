@@ -32,7 +32,10 @@ const PILLAR_HOW_EN = {
   trust: "Provisional. 60 % average rating (3★ or less = 0, 5★ = 100) and 40 % number of reviews (log scale, 100 reviews " +
     "or more = 100). Page without reviews = 0. Retailer that shows no reviews: no data.",
   content: "Provisional. Title with the model 15; images 25 (6 or more = 25); description 20 (500+ characters = 20, " +
-    "150+ = 10); specifications 15; video 10; in stock 15 (pre-order 7).",
+    "150+ = 10; on Amazon A+ counts as the description); specifications 15 (on Amazon, 5+ bullets); video 10. Brand content " +
+    "only where the retailer shows it: A+ 15 (Amazon; in the Tapo Official Store, the Details tab with the official page) and " +
+    "Brand Story 10 (Amazon). Out of 85 points (100 in the Tapo store, 110 on Amazon) scaled to 0-100: other retailers lose " +
+    "nothing for not having them. Availability does not count here (see the In stock indicator).",
 };
 
 const INDICATOR_EN = {
@@ -46,6 +49,8 @@ const INDICATOR_EN = {
   reviews: ["Reviews", "Total reviews on the pages read (a page linked from several variants counts once)."],
   images: ["Images", "Average images per page. 6 or more is a full gallery."],
   video: ["Video", "Pages read that have a video."],
+  aplus: ["A+", "Amazon.es pages read that have A+ content (brand modules below the description). Only Amazon shows it."],
+  brandStory: ["Brand Story", "Amazon.es pages read that have a Brand Story (the “From the brand” carousel). Only Amazon shows it."],
   complete: ["Complete page", "Pages with all the basics: model in the title, 6+ images, 500+ character description and " +
     "specifications (or 5+ bullets on Amazon)."],
   stock: ["In stock", "Pages read that show the product available to buy."],
@@ -171,7 +176,7 @@ const EXACT = {
   "Tu email aún no está confirmado. Revisa la invitación que recibiste.": "Your email is not confirmed yet. Check the invitation you received.",
   // Common
   "Sí": "Yes", "No": "No", "sí": "yes", "Sin datos": "No data", "sin datos": "no data", "Valoración": "Rating", "Imágenes": "Images",
-  "Vídeo": "Video", "Viñetas": "Bullets", "Precio (EUR)": "Price (EUR)", "Valoración media": "Average rating",
+  "Vídeo": "Video", "Sin A+": "No A+", "Sin Brand Story": "No Brand Story", "Viñetas": "Bullets", "Precio (EUR)": "Price (EUR)", "Valoración media": "Average rating",
   "Vendedor Buy Box": "Buy Box seller", "Envío Buy Box": "Buy Box ships from", "Cupón": "Coupon", "Último intento": "Last attempt",
   "Última visita": "Last visit", "Primera vez": "First seen", "Previsión": "Forecast", "Conversión": "Conversion",
   "Ventas pedidas": "Ordered revenue", "Unidades pedidas": "Ordered units", "Stock vendible": "Sellable stock", "Tráfico": "Traffic",

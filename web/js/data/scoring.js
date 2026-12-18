@@ -54,7 +54,10 @@ export const PILLARS = [
   {
     id: "content", label: "Calidad de ficha", short: "Ficha", status: "partial", color: "content",
     how: "Provisional. Título con el modelo 15; imágenes 25 (6 o más = 25); descripción 20 (500+ caracteres = 20, " +
-      "150+ = 10); especificaciones 15; vídeo 10; sobre 85 puntos y llevado a 0-100. La disponibilidad no cuenta aquí: " +
+      "150+ = 10; en Amazon el A+ cuenta como descripción); especificaciones 15 (en Amazon, 5+ viñetas); vídeo 10. " +
+      "Contenido de marca solo donde la tienda lo muestra: A+ 15 (Amazon; en la Tienda Oficial Tapo, la pestaña Detalles " +
+      "con la página oficial) y Brand Story 10 (Amazon). Sobre 85 puntos (100 en la Tienda Tapo, 110 en Amazon) y " +
+      "llevado a 0-100: las demás tiendas no pierden puntos por no tenerlo. La disponibilidad no cuenta aquí: " +
       "se mide aparte (indicador En stock).",
   },
 ];
@@ -65,14 +68,14 @@ export const WEIGHTS = { presence: 0.25, price: 0.25, trust: 0.25, content: 0.25
 export const PRESENCE_POINTS = { officialProduct: 100, unofficialProduct: 100, generic: 30, none: 0 };
 
 /** Methodology version of the scores and the Índice TRI. Change it whenever points, weights or rules change. */
-export const METHOD_VERSION = { id: "1.1", date: "2026-12-17",
-  notes: "Presencia comercial sin penalizar fichas no enlazadas desde la web oficial; stock fuera de Calidad de ficha; " +
-    "precios fuera de rango excluidos del índice de precio." };
+export const METHOD_VERSION = { id: "1.2", date: "2026-12-18",
+  notes: "Calidad de ficha: A+ y Brand Story puntúan donde la tienda los muestra (Amazon; A+ también en la Tienda Tapo); " +
+    "en Amazon el A+ cuenta como descripción y 5+ viñetas como especificaciones." };
 
 export const PRICE_RULES = { pointsPerPctAbove: 4 };
 export const TRUST_RULES = { ratingWeight: 0.6, volumeWeight: 0.4, ratingFloor: 3, fullVolume: 100 };
 export const CONTENT_POINTS = { title: 15, images: 25, fullImages: 6, description: 20, descriptionFull: 500,
-  descriptionMin: 150, specs: 15, video: 10 };
+  descriptionMin: 150, specs: 15, video: 10, aplus: 15, brandStory: 10 };
 const CONTENT_MAX = CONTENT_POINTS.title + CONTENT_POINTS.images + CONTENT_POINTS.description + CONTENT_POINTS.specs + CONTENT_POINTS.video;
 
 /** Stock states that mean "can be bought online now". The PC reader writes "limited" for LimitedAvailability. */
@@ -201,12 +204,17 @@ export function contentScore(listing) {
   let s = 0;
   if (titleHasModel(o.title, listing.product?.model) && !isForeign(o.title)) s += P.title;   // title in another language: no points
   if (isNum(o.image_count)) s += P.images * clamp(o.image_count / P.fullImages);
-  if (o.has_aplus || isNum(o.description_chars)) s += hasFullDescription(o) ? P.description : o.description_chars >= P.descriptionMin ? P.description / 2 : 0;
-  if (o.has_specs) s += P.specs;
-  if (o.has_video) s += P.video;
   // Vendor catalog data (no page read yet) has no description, specs or video: score only what it can show.
-  if (o.content_from === "amazon_vendor") return (100 * s) / (P.title + P.images);
-  return (100 * s) / CONTENT_MAX;
+  if (o.content_from === "amazon_vendor" && o.description_chars == null && o.has_aplus == null) return (100 * s) / (P.title + P.images);
+  if (o.has_aplus || isNum(o.description_chars)) s += hasFullDescription(o) ? P.description : o.description_chars >= P.descriptionMin ? P.description / 2 : 0;
+  if (o.has_specs || (listing.retailer === "Amazon" && (o.bullet_count ?? 0) >= 5)) s += P.specs;
+  if (o.has_video) s += P.video;
+  // Brand content counts only where the retailer can show it, so other retailers are not penalised.
+  let max = CONTENT_MAX;
+  const aplus = aplusOf(listing), story = brandStoryOf(listing);
+  if (aplus != null) { max += P.aplus; if (aplus) s += P.aplus; }
+  if (story != null) { max += P.brandStory; if (story) s += P.brandStory; }
+  return (100 * s) / max;
 }
 
 const LISTING_SCORERS = { price: priceScore, trust: trustScore, content: contentScore };
@@ -328,6 +336,11 @@ export const INDICATORS = {
   images: { block: "content", label: "Imágenes", unit: "avg",
     how: "Media de imágenes por ficha. 6 o más es una galería completa." },
   video: { block: "content", label: "Vídeo", unit: "pct", how: "Fichas leídas que tienen vídeo." },
+  aplus: { block: "content", label: "A+", unit: "pct", retailers: ["Amazon", "Tienda Oficial Tapo"],
+    how: "Fichas leídas con contenido de marca enriquecido: A+ en Amazon.es (módulos bajo la descripción) y, en la " +
+      "Tienda Oficial Tapo, la pestaña Detalles con la página oficial del producto. No aplica a las demás tiendas." },
+  brandStory: { block: "content", label: "Brand Story", unit: "pct", retailers: ["Amazon"],
+    how: "Fichas de Amazon.es leídas que tienen Brand Story (el carrusel «De la marca»). Solo aplica a Amazon." },
   keywords: { block: "content", label: "Keywords", unit: "pct",
     how: "Keywords de prioridad A del repositorio que aparecen en al menos un título leído de su categoría. " +
       "Solo cuentan las keywords con títulos que revisar. Detalle en Salud de keywords." },
@@ -339,7 +352,24 @@ export const INDICATORS = {
 };
 
 export const INDICATOR_IDS = Object.keys(INDICATORS);
-export const indicatorsOf = (block) => INDICATOR_IDS.filter((k) => INDICATORS[k].block === block);
+/** Indicators of a block. With `retailer`, those that do not apply to that retailer (A+, Brand Story) are left out. */
+export const indicatorsOf = (block, retailer = "") => INDICATOR_IDS.filter((k) => INDICATORS[k].block === block &&
+  (!retailer || indicatorApplies(k, retailer)));
+export const indicatorApplies = (id, retailer) => !INDICATORS[id].retailers || INDICATORS[id].retailers.includes(retailer);
+
+const extraOf = (o) => { try { return typeof o.extra === "string" ? JSON.parse(o.extra) : o.extra || {}; } catch { return {}; } };
+
+/** Brand-enriched content: Amazon A+, or the official product page embedded in the Tapo store ("Detalles").
+ *  null where it does not apply (other retailers) or was not read. */
+export function aplusOf(l) {
+  const o = l.obs;
+  if (!o) return null;
+  if (l.retailer === "Amazon") return o.has_aplus ?? null;
+  // The Tapo store page read keeps its extras (sku, tags…); no extras = the page was not read.
+  if (l.retailer === "Tienda Oficial Tapo") return o.extra != null && HAS_CONTENT(o) ? Boolean(extraOf(o).official_details_embedded) : null;
+  return null;
+}
+const brandStoryOf = (l) => (l.retailer === "Amazon" ? l.obs?.has_brand_story ?? null : null);
 
 const share = (items, test) => (items.length ? items.filter(test).length / items.length : null);
 
@@ -388,6 +418,8 @@ export function indicators(presence, listings) {
     reviews: reviews ? reviews.count : null,
     images: mean(imgs),
     video: share(content.filter((l) => l.obs.has_video != null), (l) => l.obs.has_video),
+    aplus: share(content.filter((l) => aplusOf(l) != null), aplusOf),
+    brandStory: share(content.filter((l) => brandStoryOf(l) != null), brandStoryOf),
     // Vendor catalog data has no description: those pages can't be judged complete or incomplete.
     complete: share(content.filter((l) => l.obs.content_from !== "amazon_vendor" || l.obs.description_chars != null), isCompletePage),
     stock: share(stocked, (l) => isAvailable(l.obs.availability)),

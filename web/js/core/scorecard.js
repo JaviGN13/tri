@@ -14,7 +14,7 @@ const dot = () => h("span", { class: "bdot", "aria-hidden": "true" });
 /** Icon of each block, in a round badge tinted with the block colour. */
 const BLOCK_ICON = { presence: "links", price: "promos", trust: "star", content: "shelf", overall: "scorecard" };
 export const badge = (name, size = 16) => h("span", { class: "badge", "aria-hidden": "true" }, icon(name, size));
-import { METHOD_VERSION, PILLARS, INDICATORS, indicatorsOf } from "../data/scoring.js";
+import { METHOD_VERSION, PILLARS, INDICATORS, indicatorsOf, indicatorApplies } from "../data/scoring.js";
 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct0 = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 0 });
@@ -71,8 +71,9 @@ export function indicatorValue(id, m) {
   return h("span", attrs, indicatorText(id, v));
 }
 
-function indicatorCell(id, m) {
+function indicatorCell(id, m, retailer = "") {
   const def = INDICATORS[id];
+  if (retailer && !indicatorApplies(id, retailer)) return h("td", { class: `ind u-${def.unit}`, title: def.how }, h("span", { class: "ind-val none" }, "no aplica"));
   const td = h("td", { class: `ind u-${def.unit}`, title: def.how }, indicatorValue(id, m));
   if (id === "buybox" && m?.buyboxBase) td.append(h("span", { class: "score-basis" }, `${m.buyboxBase} ficha${m.buyboxBase > 1 ? "s" : ""}`));
   if (id === "keywords" && m?.keywordsBase) td.append(h("span", { class: "score-basis" }, `${m.keywordsBase} keyword${m.keywordsBase > 1 ? "s" : ""}`));
@@ -133,14 +134,14 @@ export function scoreHead(lead, params, set) {
   const d = detailed(params);
   lead.forEach((th) => th.setAttribute("rowspan", "2"));
   const top = h("tr", { class: "grp-row" }, lead,
-    PILLARS.map((p) => h("th", { class: `grp c-${p.color}`, colspan: d ? 1 + indicatorsOf(p.id).length : 1, title: p.how },
+    PILLARS.map((p) => h("th", { class: `grp c-${p.color}`, colspan: d ? 1 + indicatorsOf(p.id, params.retailer).length : 1, title: p.how },
       dot(), h("span", { class: "grp-name" }, p.label),
       p.status !== "live" && h("span", { class: "grp-note" }, "datos parciales"))),
     h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how }, dot(), h("span", { class: "grp-name" }, OVERALL.label)));
   const sub = h("tr", { class: "sub-row" },
     PILLARS.map((p) => [
       (() => { const th = sortHeader("Nota", p.id, params, set, `score-h c-${p.color} first`); th.title = p.how; return th; })(),
-      d && indicatorsOf(p.id).map((k) => {
+      d && indicatorsOf(p.id, params.retailer).map((k) => {
         const th = sortHeader(INDICATORS[k].label, `m_${k}`, params, set, `ind-h c-${p.color}`);
         th.title = INDICATORS[k].how;
         return th;
@@ -166,7 +167,7 @@ export function scoreCells(row, params, hints = {}) {
         cell.append(h("span", { class: "score-stars" }, stars(row.reviews.rating),
           h("span", { class: "stars-text" }, `${dec1.format(row.reviews.rating)} (${num(row.reviews.count)})`)));
       }
-      return [cell, d && indicatorsOf(p.id).map((k) => indicatorCell(k, row.m))];
+      return [cell, d && indicatorsOf(p.id, params.retailer).map((k) => indicatorCell(k, row.m, row.retailer))];
     }),
     overallCell(row),
   ];
@@ -254,7 +255,7 @@ function target(v) {
  * of the Índice TRI by retailer (`bars` = retailerScores rows), then one card per block with its score, the distance
  * to 70, a bar in the block colour and its indicators. Without `main`: only the block cards.
  */
-export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, bars = null, current = "" } = {}) {
+export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, bars = null, current = "", retailer = current } = {}) {
   const big = (v) => isVal(v) ? h("span", { class: "sb-num" }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
   const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
     h("div", { class: "sb-head" }, badge(BLOCK_ICON[p.id]), p.label,
@@ -262,7 +263,7 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
     h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100")),
     target(s[p.id]),
     h("div", { class: "meter block" }, h("span", { style: `width:${isVal(s[p.id]) ? Math.round(s[p.id]) : 0}%` })),
-    h("dl", { class: "sb-inds" }, indicatorsOf(p.id).map((k) => h("div", { title: INDICATORS[k].how },
+    h("dl", { class: "sb-inds" }, indicatorsOf(p.id, retailer).map((k) => h("div", { title: INDICATORS[k].how },
       h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
   if (!main) return h("section", { class: "scoreboard no-main", "aria-label": "Resumen del scorecard" }, blocks);
   const chart = bars && retailerBars(bars, current);
@@ -309,11 +310,11 @@ export function scoreLegend() {
 const csvNum = (v, d = 0) => (isVal(v) ? Number(v.toFixed(d)) : "sin datos");
 
 /** CSV columns for every block score, indicator and the Índice TRI. `pick(row)` returns the score row. */
-export function scoreCsvColumns(pick = (r) => r) {
+export function scoreCsvColumns(pick = (r) => r, retailer = "") {
   return [
     ...PILLARS.flatMap((p) => [
       { label: `${p.label}: nota`, value: (r) => csvNum(pick(r)[p.id]) },
-      ...indicatorsOf(p.id).map((k) => {
+      ...indicatorsOf(p.id, retailer).map((k) => {
         const u = INDICATORS[k].unit;
         const label = `${p.label}: ${INDICATORS[k].label}${u === "pct" ? " (%)" : u === "stars" ? " (★ de 5)" : ""}`;
         return { label, value: (r) => { const v = pick(r).m?.[k]; return u === "pct" ? csvNum(isVal(v) ? v * 100 : v) : csvNum(v, u === "count" || u === "index" ? 0 : 1); } };

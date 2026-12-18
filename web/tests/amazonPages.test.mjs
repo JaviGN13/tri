@@ -61,7 +61,8 @@ test("Amazon A+ content counts as the description for a complete page", async ()
   attachAmazonPages([a], { rows: [page] });
   assert.equal(a.obs.has_aplus, true);
   assert.ok(isCompletePage(a));
-  assert.equal(contentScore(a), (100 * (15 + 25 + 20)) / 85);
+  // Title 15 + 7 images 25 + A+ as description 20 + 6 bullets as specs 15 + A+ 15, out of 85 + A+ 15 (no Brand Story read).
+  assert.equal(contentScore(a), (100 * (15 + 25 + 20 + 15 + 15)) / 100);
   // Hourly price already there: the page read fills content, A+ included.
   const b = { ...listing(), obs: { price: 74.19 } };
   attachAmazonPages([b], { rows: [page] });
@@ -70,4 +71,37 @@ test("Amazon A+ content counts as the description for a complete page", async ()
   const c = listing();
   attachAmazonPages([c], { rows: [{ ...page, has_aplus: false }] });
   assert.equal(isCompletePage(c), false);
+});
+
+test("A+ and Brand Story from the PC page read reach the scorecard indicators", async () => {
+  const { retailerIndicators } = await import("../js/data/scoring.js");
+  const base = { dataAt: 1, data_observed_at: "2026-12-17T22:10:51Z", title: "Tapo C200", image_count: 7, bullet_count: 6, description_chars: 0 };
+  const rows = [{ ...base, asin: "A1", has_aplus: true, has_brand_story: true }, { ...base, asin: "A2", has_aplus: true, has_brand_story: false }];
+  const product = { model: "Tapo C200", brand: "Tapo" };
+  const listings = ["A1", "A2"].map((asin, i) => ({ retailer: "Amazon", asin, listing_id: i, product, clean_url: `https://www.amazon.es/dp/${asin}` }));
+  attachAmazonPages(listings, { rows });
+  assert.equal(listings[1].obs.has_brand_story, false);
+  const m = retailerIndicators([{ ...product, variants: [{ listings }] }], "Amazon");
+  assert.equal(m.aplus, 1);
+  assert.equal(m.brandStory, 0.5);
+});
+
+test("A+ and Brand Story score only where the retailer shows them", async () => {
+  const { contentScore, aplusOf } = await import("../js/data/scoring.js");
+  const product = { model: "Tapo C200" };
+  const obs = { title: "Tapo C200", image_count: 6, description_chars: 600, bullet_count: 0, has_specs: true, has_video: false };
+  // Amazon: A+ yes, Brand Story no -> out of 85 + 15 + 10.
+  const az = { retailer: "Amazon", product, obs: { ...obs, has_aplus: true, has_brand_story: false } };
+  assert.equal(contentScore(az), (100 * (15 + 25 + 20 + 15 + 15)) / 110);
+  // Tapo store: A+ = official Detalles page embedded (page read extras).
+  const tapo = { retailer: "Tienda Oficial Tapo", product, obs: { ...obs, extra: { official_details_embedded: true } } };
+  assert.equal(aplusOf(tapo), true);
+  assert.equal(contentScore(tapo), (100 * (15 + 25 + 20 + 15 + 15)) / 100);
+  const tapoNo = { retailer: "Tienda Oficial Tapo", product, obs: { ...obs, extra: '{"sku":"X"}' } };
+  assert.equal(aplusOf(tapoNo), false);
+  assert.equal(contentScore(tapoNo), (100 * 75) / 100);
+  // Any other retailer: not applicable, no penalty.
+  const pcc = { retailer: "PcComponentes", product, obs: { ...obs, has_aplus: true } };
+  assert.equal(aplusOf(pcc), null);
+  assert.equal(contentScore(pcc), (100 * 75) / 85);
 });
