@@ -4,7 +4,7 @@
 import { h, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
-import { productTitle, chip, emptyState, variantLinks, gapHints } from "../core/ui.js";
+import { productTitle, chip, emptyState, variantLinks, gapHints, retailerLink } from "../core/ui.js";
 import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status, badge } from "../core/scorecard.js";
 import { productScore, retailerApplies, priceRatio, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
@@ -51,7 +51,6 @@ function factSheet(p, s) {
       fact("Variantes", num(p.variants.length)),
       fact("Enlaces de compra", num(p.listingCount)),
       fact("Tiendas con ficha", num(withPage)),
-      fact("Opiniones", s.m.reviews == null ? "—" : num(s.m.reviews)),
       fact("Variantes sin enlaces", num(without), without ? "alert" : ""),
       fact("Extraído", dateTime(p.extractedAt)))),
     p.aliases.length > 0 && h("p", { class: "notice info small" },
@@ -75,7 +74,7 @@ function perRetailer(p, cat, params) {
     scoreHead([h("th", { class: "lead" }, "Tienda"), h("th", {}, "Enlace")], { ...params, sort: "" }, () => {}),
     h("tbody", {},
       rows.map((r) => h("tr", {},
-        h("td", { class: "lead" }, h("strong", {}, r.retailer)),
+        h("td", { class: "lead" }, retailerLink(r.retailer)),
         h("td", {}, r.ls.length ? extLink(linkOf(r.ls).clean_url || linkOf(r.ls).original_url, linkOf(r.ls).link_type === "product" ? "Ficha ↗" : "Genérico ↗",
           `chip ${linkOf(r.ls).link_type === "product" ? "retailer" : "warn"}`) : chip("Sin enlace", "status bad")),
         scoreCells(r, params, gapHints(p, r.retailer)))),

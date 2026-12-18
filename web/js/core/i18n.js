@@ -52,6 +52,28 @@ const INDICATOR_EN = {
 };
 
 const EXACT = {
+  // Retailer page
+  "Seguimiento": "Monitoring",
+  "Ficha de tienda": "Retailer page",
+  "Todo sobre una tienda en una página.": "Everything about a retailer on one page.",
+  "Datos de la tienda": "Retailer facts",
+  "Solo enlace genérico": "Generic link only",
+  "De la web oficial": "From the official site",
+  "Con precio o stock leído": "With price or stock read",
+  "Última lectura": "Last read",
+  "Por categoría": "By category",
+  "Todos": "All",
+  "Genérico": "Generic",
+  "Nota precio": "Price score",
+  "Ver todo en Radar": "See all in Radar",
+  "Ver en Cobertura de datos": "See in Data coverage",
+  "Esta tienda no está en seguimiento.": "This retailer is not tracked.",
+  "Ningún producto con este tipo de enlace.": "No product with this link type.",
+  "El Radar no tiene señales para esta tienda con los filtros actuales.": "Radar has no signals for this retailer with the current filters.",
+  "Riesgos, oportunidades e insights de esta tienda.": "Risks, opportunities and insights for this retailer.",
+  "Qué fichas de esta tienda se han podido leer y por qué faltan datos.": "Which pages of this retailer could be read and why data is missing.",
+  "Nota de cada bloque por familia de producto, peor primero. Pulsa una para ver sus productos.": "Score of each block by product family, worst first. Click one to see its products.",
+  "Enlace, último precio y stock leídos, y la nota de cada bloque en esta tienda. Pulsa uno para ver su ficha.": "Link, last price and stock read, and each block's score at this retailer. Click one to open its page.",
   // Shell and navigation
   "Retail Intelligence": "Retail Intelligence", "Scorecard": "Scorecard", "Datos": "Data", "Próximamente": "Coming soon",
   "Tiendas": "Retailers", "Productos": "Products", "Categorías": "Categories", "Enlaces de compra": "Purchase links",
@@ -219,6 +241,14 @@ for (const [dict, labels] of [[EXACT, INDICATOR_EN], [EXACT_ZH, INDICATOR_ZH]]) 
 
 // Texts with numbers or names inside. `$n` = captured group.
 const PATTERNS = [
+  [/^(.+) productos del catálogo aplican a esta tienda$/, "$1 catalogue products apply to this retailer"],
+  [/^Abrir (.+) ↗$/, "Open $1 ↗"],
+  [/^Nota de cada bloque en (.+), con sus indicadores\.$/, "Score of each block at $1, with its indicators."],
+  [/^Se muestran (\d+) de (.+)\.$/, "Showing $1 of $2."],
+  [/^Motivo principal sin datos: (.+)$/, "Main reason for missing data: $1"],
+  [/^(Todos|Con ficha|Genérico|Sin enlace) \((.+)\)$/, (m, t, n) => `${({ Todos: "All", "Con ficha": "With page", "Genérico": "Generic", "Sin enlace": "No link" })[t]} (${n})`],
+  [/^(Precio|Reputación|Calidad de ficha): con datos$/, (m, t) => `${({ Precio: "Price", "Reputación": "Reputation", "Calidad de ficha": "Page quality" })[t]}: with data`],
+  [/^(Riesgos|Oportunidades|Insights) (.+)$/, (m, t, n) => `${({ Riesgos: "Risks", Oportunidades: "Opportunities", Insights: "Insights" })[t]} ${n}`],
   [/^(.+) productos · (.+) variantes · puntuación en todas las tiendas$/, "$1 products · $2 variants · scored at all retailers"],
   [/^(.+) productos · (.+) variantes · puntuación en (.+)$/, "$1 products · $2 variants · scored at $3"],
   [/^(.+) tiendas · (.+) productos en el filtro$/, "$1 retailers · $2 products in the filter"],

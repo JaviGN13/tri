@@ -234,7 +234,7 @@ export function retailerBars(rows, current = "") {
   if (!sorted.length) return null;
   return h("div", { class: "bars" },
     sorted.map((r) => h("div", { class: `bar-row ${current && r.retailer === current ? "on" : ""} ${current && r.retailer !== current ? "dim" : ""}` },
-      h("span", { class: "bar-label", title: r.retailer }, r.retailer),
+      h("a", { class: "bar-label", title: r.retailer, href: `#/retailer?name=${encodeURIComponent(r.retailer)}` }, r.retailer),
       h("div", { class: "bar-track" }, contributions(r).map(({ p, pts }) =>
         h("span", { class: `c-${p.color}`, style: `width:${pts}%`, title: `${p.label}: ${Math.round(pts)} puntos` }))),
       h("span", { class: "bar-val" }, Math.round(r.overall)))),
@@ -268,7 +268,7 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
   const chart = bars && retailerBars(bars, current);
   return h("section", { class: "scoreboard", "aria-label": "Resumen del scorecard" },
     kpis.length > 0 && h("div", { class: "sb-kpis" }, kpis.map((k, i) =>
-      h("div", { class: `kpi-card t-${(i % 5) + 1} ${k.alert ? "alert" : ""}` },
+      h(k.href ? "a" : "div", { class: `kpi-card t-${(i % 5) + 1} ${k.alert ? "alert" : ""}`, href: k.href || undefined },
         badge(k.icon, 18),
         h("div", { class: "kpi-card-body" }, h("span", { class: "kpi-card-label" }, k.label),
           h("strong", { class: "kpi-card-value" }, k.value), k.hint && h("span", { class: "kpi-card-hint" }, k.hint))))),

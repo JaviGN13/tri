@@ -138,6 +138,12 @@ export function gapHints(p, retailer) {
 /** Address of a product's own page. */
 export const productHref = (p) => buildHash("product", { id: p.id });
 
+/** Address of a retailer's own page. */
+export const retailerHref = (name) => buildHash("retailer", { name });
+
+/** Retailer name that opens its page. */
+export const retailerLink = (name, cls = "strong-link") => h("a", { href: retailerHref(name), class: cls }, name);
+
 /** Opens the product's own page (not a panel over the list). */
 export function openProduct(p) {
   location.hash = productHref(p);
