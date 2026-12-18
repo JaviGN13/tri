@@ -46,6 +46,8 @@ const INDICATOR_EN = {
   reviews: ["Reviews", "Total reviews on the pages read (a page linked from several variants counts once)."],
   images: ["Images", "Average images per page. 6 or more is a full gallery."],
   video: ["Video", "Pages read that have a video."],
+  aplus: ["A+", "Amazon.es pages read that have A+ content (brand modules below the description). Only Amazon shows it."],
+  brandStory: ["Brand Story", "Amazon.es pages read that have a Brand Story (the “From the brand” carousel). Only Amazon shows it."],
   complete: ["Complete page", "Pages with all the basics: model in the title, 6+ images, 500+ character description and " +
     "specifications (or 5+ bullets on Amazon)."],
   stock: ["In stock", "Pages read that show the product available to buy."],
@@ -171,7 +173,7 @@ const EXACT = {
   "Tu email aún no está confirmado. Revisa la invitación que recibiste.": "Your email is not confirmed yet. Check the invitation you received.",
   // Common
   "Sí": "Yes", "No": "No", "sí": "yes", "Sin datos": "No data", "sin datos": "no data", "Valoración": "Rating", "Imágenes": "Images",
-  "Vídeo": "Video", "Viñetas": "Bullets", "Precio (EUR)": "Price (EUR)", "Valoración media": "Average rating",
+  "Vídeo": "Video", "Sin A+": "No A+", "Sin Brand Story": "No Brand Story", "Viñetas": "Bullets", "Precio (EUR)": "Price (EUR)", "Valoración media": "Average rating",
   "Vendedor Buy Box": "Buy Box seller", "Envío Buy Box": "Buy Box ships from", "Cupón": "Coupon", "Último intento": "Last attempt",
   "Última visita": "Last visit", "Primera vez": "First seen", "Previsión": "Forecast", "Conversión": "Conversion",
   "Ventas pedidas": "Ordered revenue", "Unidades pedidas": "Ordered units", "Stock vendible": "Sellable stock", "Tráfico": "Traffic",

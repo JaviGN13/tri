@@ -328,6 +328,10 @@ export const INDICATORS = {
   images: { block: "content", label: "Imágenes", unit: "avg",
     how: "Media de imágenes por ficha. 6 o más es una galería completa." },
   video: { block: "content", label: "Vídeo", unit: "pct", how: "Fichas leídas que tienen vídeo." },
+  aplus: { block: "content", label: "A+", unit: "pct",
+    how: "Fichas de Amazon.es leídas que tienen contenido A+ (módulos de marca bajo la descripción). Solo Amazon lo muestra." },
+  brandStory: { block: "content", label: "Brand Story", unit: "pct",
+    how: "Fichas de Amazon.es leídas que tienen Brand Story (el carrusel «De la marca»). Solo Amazon lo muestra." },
   keywords: { block: "content", label: "Keywords", unit: "pct",
     how: "Keywords de prioridad A del repositorio que aparecen en al menos un título leído de su categoría. " +
       "Solo cuentan las keywords con títulos que revisar. Detalle en Salud de keywords." },
@@ -388,6 +392,8 @@ export function indicators(presence, listings) {
     reviews: reviews ? reviews.count : null,
     images: mean(imgs),
     video: share(content.filter((l) => l.obs.has_video != null), (l) => l.obs.has_video),
+    aplus: share(content.filter((l) => l.obs.has_aplus != null), (l) => l.obs.has_aplus),
+    brandStory: share(content.filter((l) => l.obs.has_brand_story != null), (l) => l.obs.has_brand_story),
     // Vendor catalog data has no description: those pages can't be judged complete or incomplete.
     complete: share(content.filter((l) => l.obs.content_from !== "amazon_vendor" || l.obs.description_chars != null), isCompletePage),
     stock: share(stocked, (l) => isAvailable(l.obs.availability)),

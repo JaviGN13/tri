@@ -105,7 +105,7 @@ export function pageTotals(rows) {
     thirdParty: count((r) => r.buybox === "third_party"), noBuybox: count((r) => r.buybox === "none"),
     outOfStock: count((r) => r.availability_status === "out_of_stock"),
     withOffers: count((r) => (r.other_offers_count ?? 0) > 1),
-    noAplus: count((r) => !r.has_aplus), withGaps: count((r) => r.gaps.length > 0),
+    noAplus: count((r) => !r.has_aplus), noBrandStory: count((r) => !r.has_brand_story), withGaps: count((r) => r.gaps.length > 0),
     rating: votes ? rated.reduce((a, r) => a + r.rating * r.rating_count, 0) / votes : null, votes,
     badRecent: read.reduce((a, r) => a + r.reviews.filter((v) => v.rating != null && v.rating <= 2
       && v.review_date && Date.parse(v.review_date) >= since).length, 0),
@@ -134,7 +134,7 @@ export function attachAmazonPages(listings, pages) {
     if (!p.dataAt) continue;
     if (hasOwn) {   // e.g. hourly price from the Pricing API: the page read adds what that source lacks
       const add = { rating: p.rating, review_count: p.rating_count, title: p.title, image_count: p.image_count,
-        description_chars: p.description_chars, bullet_count: p.bullet_count, has_video: p.has_video, has_aplus: p.has_aplus };
+        description_chars: p.description_chars, bullet_count: p.bullet_count, has_video: p.has_video, has_aplus: p.has_aplus, has_brand_story: p.has_brand_story };
       for (const [k, v] of Object.entries(add)) if (o[k] == null && v != null) o[k] = v;
       continue;
     }
@@ -146,7 +146,7 @@ export function attachAmazonPages(listings, pages) {
       availability: AMAZON_STOCK[p.availability_status] || (p.availability_status ? "unknown" : null),
       rating: p.rating ?? null, review_count: p.rating_count ?? null, title: p.title ?? null, image_count: p.image_count ?? null,
       description_chars: p.description_chars ?? null, bullet_count: p.bullet_count ?? null, has_specs: null,
-      has_video: p.has_video ?? null, has_aplus: p.has_aplus ?? null, gtin: null,
+      has_video: p.has_video ?? null, has_aplus: p.has_aplus ?? null, has_brand_story: p.has_brand_story ?? null, gtin: null,
     };
   }
   return n;

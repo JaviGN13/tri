@@ -29,6 +29,7 @@ const CSV = [
   { label: "Valoración", value: (r) => r.rating ?? "" }, { label: "Nº valoraciones", value: (r) => r.rating_count ?? "" },
   { label: "Imágenes", value: (r) => r.image_count ?? "" }, { label: "Viñetas", value: (r) => r.bullet_count ?? "" },
   { label: "Descripción (caracteres)", value: (r) => r.description_chars ?? "" }, { label: "A+", value: (r) => yes(r.has_aplus) },
+  { label: "Brand Story", value: (r) => yes(r.has_brand_story) },
   { label: "Vídeo", value: (r) => yes(r.has_video) }, { label: "BSR", value: (r) => r.sales_rank ?? "" },
   { label: "Categoría BSR", value: (r) => r.sales_rank_category || "" }, { label: "Leída", value: (r) => r.data_observed_at || "" },
   { label: "Último intento", value: (r) => READ_ES[r.last_status]?.label || r.last_status || "" },
@@ -47,6 +48,7 @@ function contentCell(r) {
   return h("div", { class: "small" },
     `${r.image_count ?? 0} img · ${r.bullet_count ?? 0} viñetas`,
     h("div", {}, r.has_aplus ? chip("A+", "status ok") : chip("Sin A+", "status bad"), " ",
+      r.has_brand_story ? chip("Brand Story", "status ok") : chip("Sin Brand Story", "status warn"), " ",
       !!r.has_video && chip("Vídeo", "status ok")));
 }
 
@@ -177,7 +179,8 @@ export default {
         kpi("Agotadas", t.outOfStock, share(t.outOfStock), t.outOfStock ? "warn" : ""),
         kpi("Valoración media", t.rating != null ? `${t.rating.toFixed(2)}★` : "—",
           `${num(t.votes)} valoraciones · ${num(t.badRecent)} opiniones ≤2★ en 30 días`, t.badRecent ? "warn" : ""),
-        kpi("Sin A+", t.noAplus, share(t.noAplus), t.noAplus ? "warn" : "")),
+        kpi("Sin A+", t.noAplus, share(t.noAplus), t.noAplus ? "warn" : ""),
+        kpi("Sin Brand Story", t.noBrandStory, share(t.noBrandStory), t.noBrandStory ? "warn" : "")),
       rows.length ? h("section", { class: "card" },
         h("h2", {}, `Por ASIN (${num(rows.length)})`),
         rows.length > show.length && h("p", { class: "muted small" }, `Se muestran ${show.length}. El CSV incluye todos.`),

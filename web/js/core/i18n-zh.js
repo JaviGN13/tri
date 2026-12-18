@@ -23,6 +23,8 @@ export const INDICATOR_ZH = {
   reviews: ["评论", "已读取页面的评论总数（被多个变体链接的页面只计一次）。"],
   images: ["图片", "每个页面的平均图片数。6 张及以上为完整图库。"],
   video: ["视频", "已读取页面中带视频的页面。"],
+  aplus: ["A+", "已读取的 Amazon.es 页面中带 A+ 内容（描述下方的品牌模块）的页面。仅 Amazon 显示。"],
+  brandStory: ["品牌故事", "已读取的 Amazon.es 页面中带品牌故事（“品牌介绍”轮播）的页面。仅 Amazon 显示。"],
   keywords: ["关键词", "关键词库中 A 级优先关键词至少出现在其品类一个已读取标题中的比例。只统计有标题可检查的关键词。详见关键词健康度。"],
   complete: ["完整页面", "具备全部基础要素的页面：标题含型号、6 张以上图片、500 字符以上描述和规格参数（亚马逊为 5 条以上要点）。"],
   stock: ["有库存", "已读取页面中显示产品可购买的页面。"],
@@ -156,7 +158,7 @@ export const EXACT_ZH = {
   "Tu email aún no está confirmado. Revisa la invitación que recibiste.": "你的邮箱尚未确认。请查看收到的邀请邮件。",
   // Common
   "Sí": "是", "No": "否", "sí": "是", "Sin datos": "无数据", "sin datos": "无数据", "Valoración": "评分", "Imágenes": "图片",
-  "Vídeo": "视频", "Viñetas": "要点", "Precio (EUR)": "价格（欧元）", "Valoración media": "平均评分",
+  "Vídeo": "视频", "Sin A+": "无 A+", "Sin Brand Story": "无品牌故事", "Viñetas": "要点", "Precio (EUR)": "价格（欧元）", "Valoración media": "平均评分",
   "Vendedor Buy Box": "Buy Box 卖家", "Envío Buy Box": "Buy Box 发货方", "Cupón": "优惠券", "Último intento": "最近尝试",
   "Última visita": "最近访问", "Primera vez": "首次发现", "Previsión": "预测", "Conversión": "转化率",
   "Ventas pedidas": "订单销售额", "Unidades pedidas": "订单件数", "Stock vendible": "可售库存", "Tráfico": "流量",

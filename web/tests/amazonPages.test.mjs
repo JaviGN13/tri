@@ -71,3 +71,16 @@ test("Amazon A+ content counts as the description for a complete page", async ()
   attachAmazonPages([c], { rows: [{ ...page, has_aplus: false }] });
   assert.equal(isCompletePage(c), false);
 });
+
+test("A+ and Brand Story from the PC page read reach the scorecard indicators", async () => {
+  const { retailerIndicators } = await import("../js/data/scoring.js");
+  const base = { dataAt: 1, data_observed_at: "2026-12-17T22:10:51Z", title: "Tapo C200", image_count: 7, bullet_count: 6, description_chars: 0 };
+  const rows = [{ ...base, asin: "A1", has_aplus: true, has_brand_story: true }, { ...base, asin: "A2", has_aplus: true, has_brand_story: false }];
+  const product = { model: "Tapo C200", brand: "Tapo" };
+  const listings = ["A1", "A2"].map((asin, i) => ({ retailer: "Amazon", asin, listing_id: i, product, clean_url: `https://www.amazon.es/dp/${asin}` }));
+  attachAmazonPages(listings, { rows });
+  assert.equal(listings[1].obs.has_brand_story, false);
+  const m = retailerIndicators([{ ...product, variants: [{ listings }] }], "Amazon");
+  assert.equal(m.aplus, 1);
+  assert.equal(m.brandStory, 0.5);
+});
