@@ -208,7 +208,7 @@ export default {
       h("div", { class: "product-layout" },
         factSheet(name, r, rows, cov),
         h("div", { class: "product-main" },
-          section("resumen", "Resumen", `Nota de cada bloque en ${name}, con sus indicadores.`, scoreboard(r, { main: false })),
+          section("resumen", "Resumen", `Nota de cada bloque en ${name}, con sus indicadores.`, scoreboard(r, { main: false, retailer: name })),
           section("categorias", "Por categoría", "Nota de cada bloque por familia de producto, peor primero. Pulsa una para ver sus productos.",
             categoriesTable(products, cat, name, params)),
           section("productos", "Productos", "Enlace, último precio y stock leídos, y la nota de cada bloque en esta tienda. Pulsa uno para ver su ficha.",

@@ -32,7 +32,10 @@ const PILLAR_HOW_EN = {
   trust: "Provisional. 60 % average rating (3★ or less = 0, 5★ = 100) and 40 % number of reviews (log scale, 100 reviews " +
     "or more = 100). Page without reviews = 0. Retailer that shows no reviews: no data.",
   content: "Provisional. Title with the model 15; images 25 (6 or more = 25); description 20 (500+ characters = 20, " +
-    "150+ = 10); specifications 15; video 10; in stock 15 (pre-order 7).",
+    "150+ = 10; on Amazon A+ counts as the description); specifications 15 (on Amazon, 5+ bullets); video 10. Brand content " +
+    "only where the retailer shows it: A+ 15 (Amazon; in the Tapo Official Store, the Details tab with the official page) and " +
+    "Brand Story 10 (Amazon). Out of 85 points (100 in the Tapo store, 110 on Amazon) scaled to 0-100: other retailers lose " +
+    "nothing for not having them. Availability does not count here (see the In stock indicator).",
 };
 
 const INDICATOR_EN = {
