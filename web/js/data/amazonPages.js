@@ -29,6 +29,9 @@ export const READ_ES = {
 
 const BRAND_STORE = /tp-?link|tapo|mercusys/i;
 
+/** Official brand stores on Amazon.es by seller id (same list as BRAND_SELLERS in amazon_vendor/pricing.py). */
+export const BRAND_SELLERS = { A3PETVL2VD28UK: "TP-Link España Oficial" };
+
 export function buyboxOf(p) {
   if (!p.data_observed_at) return "unread";
   if (!p.has_buybox) return "none";

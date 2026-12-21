@@ -17,6 +17,9 @@ def test_parse_buybox_holders():
     assert (amz["price"], amz["buybox"], amz["offers"], amz["lowest_price"], amz["availability"]) == (29.99, "amazon", 2, 29.5, "in_stock")
     mine = pricing.parse_offers("B2", {"Summary": {"TotalOfferCount": 1}, "Offers": [_offer("ME", 19.9, winner=True, mine=True)]})
     assert mine["buybox"] == "brand"
+    official = pricing.parse_offers("B6", {"Summary": {"TotalOfferCount": 2},
+                                           "Offers": [_offer("A3PETVL2VD28UK", 39.66, winner=True), _offer("A1AT7YVPFBWXBL", 41)]})
+    assert official["buybox"] == "brand"     # TP-Link España Oficial, even when it is not the app's own account
     third = pricing.parse_offers("B3", {"Summary": {"TotalOfferCount": 1}, "Offers": [_offer("X", 15, winner=True, ship=3)]})
     assert (third["buybox"], third["price"]) == ("third_party", 18.0)
     none = pricing.parse_offers("B4", {"Summary": {"TotalOfferCount": 1}, "Offers": [_offer("X", 15)]})

@@ -112,6 +112,18 @@ def test_links_buybox_and_failed_runs(tmp_path):
     assert bb.severity == "warning" and bb.product_id == p.id and "Amazon.es a Tienda Pepe" in bb.title
 
 
+def test_buybox_to_official_store_is_not_lost(tmp_path):
+    db, *_ = _db(tmp_path)
+    detect_events(db)
+    for seller, own in (("Amazon.es", True), ("TP-Link España Oficial", False)):
+        db.add(AmazonPageObservation(asin="B0DFFPYNC7", status="ok", has_buybox=True, buybox_seller=seller,
+                                     sold_by_amazon=own, price=39.66))
+    db.commit()
+    detect_events(db)
+    bb = db.scalars(select(NotificationEvent).where(NotificationEvent.topic == "buybox_change")).one()
+    assert bb.severity == "info"
+
+
 def _events(db, *specs):
     out = []
     for i, (topic, brand, retailer, pct) in enumerate(specs):

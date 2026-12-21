@@ -2,6 +2,7 @@
 // Pure functions (no DOM) so they can be tested with node.
 
 import { parseDate } from "../core/format.js";
+import { BRAND_SELLERS } from "./amazonPages.js";
 
 export const MAPPING_ES = {
   manual: { label: "Manual", tone: "ok" },
@@ -149,9 +150,12 @@ export function attachAmazonPricing(listings) {
     if (l.retailer !== "Amazon" || o?.method !== "spapi_pricing" || !x?.buybox) continue;
     const at = parseDate(o.data_observed_at);
     if (l.amazon?.dataAt && at && l.amazon.dataAt >= at) continue;
-    l.amazon = { ...(l.amazon || {}), asin: l.asin, buybox: x.buybox, dataAt: at, source: "spapi_pricing",
+    // Readings stored before the official store was known say "third_party" for it: reclassify by seller id.
+    const official = BRAND_SELLERS[x.buybox_seller_id];
+    const buybox = official && x.buybox === "third_party" ? "brand" : x.buybox;
+    l.amazon = { ...(l.amazon || {}), asin: l.asin, buybox, dataAt: at, source: "spapi_pricing",
       other_offers_count: x.offers ?? null, other_offers_from: x.lowest_price != null ? Number(x.lowest_price) : null,
-      buybox_seller: x.buybox === "third_party" ? x.buybox_seller_id || null : null };
+      buybox_seller: official || (buybox === "third_party" ? x.buybox_seller_id || null : null) };
     n++;
   }
   return n;
