@@ -208,9 +208,12 @@ export function contentScore(listing) {
   if (o.content_from === "amazon_vendor" && o.description_chars == null && o.has_aplus == null) return (100 * s) / (P.title + P.images);
   if (o.has_aplus || isNum(o.description_chars)) s += hasFullDescription(o) ? P.description : o.description_chars >= P.descriptionMin ? P.description / 2 : 0;
   if (o.has_specs || (listing.retailer === "Amazon" && (o.bullet_count ?? 0) >= 5)) s += P.specs;
-  if (o.has_video) s += P.video;
   // Brand content counts only where the retailer can show it, so other retailers are not penalised.
+  // Video likewise: a page whose video could not be told apart from "no video" (null) is not penalised.
   let max = CONTENT_MAX;
+  const video = videoOf(listing);
+  if (video == null) max -= P.video;
+  else if (video) s += P.video;
   const aplus = aplusOf(listing), story = brandStoryOf(listing);
   if (aplus != null) { max += P.aplus; if (aplus) s += P.aplus; }
   if (story != null) { max += P.brandStory; if (story) s += P.brandStory; }
@@ -335,7 +338,8 @@ export const INDICATORS = {
     how: "Total de opiniones en las fichas leídas (una ficha enlazada desde varias variantes cuenta una vez)." },
   images: { block: "content", label: "Imágenes", unit: "avg",
     how: "Media de imágenes por ficha. 6 o más es una galería completa." },
-  video: { block: "content", label: "Vídeo", unit: "pct", how: "Fichas leídas que tienen vídeo." },
+  video: { block: "content", label: "Vídeo", unit: "pct", how: "Fichas leídas que tienen vídeo. " +
+    "MediaMarkt no cuenta: su lectura solo detecta el vídeo cuando lo ve y no puede confirmar que falte, así que el % saldría siempre 100 %." },
   aplus: { block: "content", label: "A+", unit: "pct", retailers: ["Amazon", "Tienda Oficial Tapo"],
     how: "Fichas leídas con contenido de marca enriquecido: A+ en Amazon.es (módulos bajo la descripción) y, en la " +
       "Tienda Oficial Tapo, la pestaña Detalles con la página oficial del producto. No aplica a las demás tiendas." },
@@ -369,6 +373,14 @@ export function aplusOf(l) {
   if (l.retailer === "Tienda Oficial Tapo") return o.extra != null && HAS_CONTENT(o) ? Boolean(extraOf(o).official_details_embedded) : null;
   return null;
 }
+/**
+ * Retailers whose page reading only ever records "has video" (seen) and never "no video": MediaMarkt's gallery can
+ * show a video the PC monitor does not detect, so not seeing one is unknown. A share over those readings would
+ * always be 100 %, so they are left out of the Vídeo indicator and of the content score.
+ */
+export const VIDEO_YES_ONLY = new Set(["MediaMarkt"]);
+/** Video on the page: true / false, or null where it was not read or the reading cannot say "no". */
+export const videoOf = (l) => (l.obs?.has_video == null || VIDEO_YES_ONLY.has(l.retailer) ? null : Boolean(l.obs.has_video));
 const brandStoryOf = (l) => (l.retailer === "Amazon" ? l.obs?.has_brand_story ?? null : null);
 
 const share = (items, test) => (items.length ? items.filter(test).length / items.length : null);
@@ -417,7 +429,7 @@ export function indicators(presence, listings) {
     rating: reviews?.count ? reviews.rating : null,
     reviews: reviews ? reviews.count : null,
     images: mean(imgs),
-    video: share(content.filter((l) => l.obs.has_video != null), (l) => l.obs.has_video),
+    video: share(content.filter((l) => videoOf(l) != null), videoOf),
     aplus: share(content.filter((l) => aplusOf(l) != null), aplusOf),
     brandStory: share(content.filter((l) => brandStoryOf(l) != null), brandStoryOf),
     // Vendor catalog data has no description: those pages can't be judged complete or incomplete.

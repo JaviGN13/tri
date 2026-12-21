@@ -217,3 +217,15 @@ test("content: Keywords = priority-A keywords present in at least one title of t
   setScoringKeywords([]);
   assert.equal(indicators([], cat.listings).keywords, null);
 });
+
+test("video: MediaMarkt readings only say 'yes', so they stay out of the % and are not scored", async () => {
+  const { productIndicators } = await import("../js/data/scoring.js");
+  const mm = { listing_id: 3, last_status: "ok", title: "Cámara Tapo C230", image_count: 6, description_chars: 900, has_specs: true };
+  const withVideo = catalogue([OBS[0], OBS[1], { ...mm, has_video: true }, OBS[3]]);
+  const without = catalogue([OBS[0], OBS[1], { ...mm, has_video: null }, OBS[3]]);
+  assert.equal(productIndicators(withVideo.products[0], withVideo.retailers).video, 0, "Tapo and Alcampo have no video");
+  assert.equal(productIndicators(withVideo.products[0], withVideo.retailers, "MediaMarkt").video, null, "not 100 %");
+  assert.equal(contentScore(at(withVideo, "MediaMarkt")), contentScore(at(without, "MediaMarkt")),
+    "seen or not seen, MediaMarkt's video does not move the score");
+  assert.equal(contentScore(at(without, "MediaMarkt")), 100, "complete page, unknown video: not penalised");
+});
