@@ -23,7 +23,7 @@ from sqlalchemy import func, select
 from tri.config import ROOT, settings
 from tri.db.models import (AmazonCatalogItem, AmazonOfferObservation, AmazonPageObservation, AmazonReview,
                            Retailer, RetailerListing, ScrapingRun, utcnow)
-from tri.db.session import get_session, init_db
+from tri.db.session import get_session, init_db, save
 from tri.modules.amazon_pages import parsers
 
 log = logging.getLogger(__name__)
@@ -139,6 +139,7 @@ def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headles
                                                     "headless": headless, "delay": list(delay)})
     db.add(run)
     db.commit()
+    run_id = run.id
     stats = {"asins": len(todo), "ok": 0, "not_found": 0, "error": 0, "captcha": 0, "offers": 0, "reviews_seen": 0}
     log.info("Amazon.es: %d fichas en esta ejecución", len(todo))
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
@@ -159,13 +160,14 @@ def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headles
                         page.wait_for_timeout(random.randint(800, 1500))
                     raw = page.evaluate(EXTRACT_JS)
                     if raw.get("captcha"):
-                        store(db, run.id, asin, "captcha", raw, None,
-                              "Amazon pidió un captcha: la ejecución se detiene (no se resuelve ni se rodea).")
+                        save(db, lambda: store(db, run_id, asin, "captcha", raw, None,
+                             "Amazon pidió un captcha: la ejecución se detiene (no se resuelve ni se rodea)."))
                         stats["captcha"] += 1
                         log.warning("Captcha en %s: se detiene la ejecución", asin)
                         break
                     if raw.get("not_found") or (resp is not None and resp.status == 404):
-                        store(db, run.id, asin, "not_found", raw, None, f"HTTP {resp.status if resp else '?'}")
+                        save(db, lambda: store(db, run_id, asin, "not_found", raw, None,
+                                               f"HTTP {resp.status if resp else '?'}"))
                         stats["not_found"] += 1
                         continue
                     _human_scroll(page)
@@ -175,7 +177,7 @@ def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headles
                     if offers and n_other:
                         page.wait_for_timeout(random.randint(1000, 2500))
                         offers_raw = read_offers(page)
-                    obs = store(db, run.id, asin, "ok", raw, offers_raw)
+                    obs = save(db, lambda: store(db, run_id, asin, "ok", raw, offers_raw))
                     stats["ok"] += 1
                     stats["offers"] += obs.offers_read or 0
                     stats["reviews_seen"] += len(raw.get("reviews") or [])
@@ -183,13 +185,15 @@ def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headles
                              obs.other_offers_count, obs.rating, obs.rating_count)
                 except Exception as e:  # one bad page never stops the run
                     db.rollback()
-                    store(db, run.id, asin, "error", None, None, f"{type(e).__name__}: {str(e)[:300]}")
+                    detail = f"{type(e).__name__}: {str(e)[:300]}"
+                    save(db, lambda: store(db, run_id, asin, "error", None, None, detail))
                     stats["error"] += 1
                     log.warning("Error en %s: %s", asin, e)
         finally:
             ctx.close()
-    run.finished_at = utcnow()
-    run.status = "partial" if stats["captcha"] else "completed"
-    run.stats = stats
-    db.commit()
+    def finish():
+        run.finished_at, run.stats = utcnow(), stats
+        run.status = "partial" if stats["captcha"] else "completed"
+        db.commit()
+    save(db, finish)
     return stats

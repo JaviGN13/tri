@@ -116,6 +116,9 @@ def main(argv=None) -> int:
     ra.add_argument("--no-verify", action="store_true")
     a = ap.parse_args(argv)
     _setup_logging(a.verbose)
+    if a.cmd in ("monitor-prices-pc", "amazon-pages"):
+        from tri.core.keep_awake import keep_awake
+        keep_awake()
 
     if a.cmd == "init-db":
         from tri.db.session import init_db

@@ -27,7 +27,7 @@ from sqlalchemy import func, select
 from tri.config import ROOT, settings
 from tri.core.http import PoliteClient
 from tri.db.models import ListingObservation, PriceObservation, Retailer, RetailerListing, ScrapingRun, utcnow
-from tri.db.session import get_session, init_db
+from tri.db.session import get_session, init_db, save
 from tri.modules.price_monitor.browser_parsers import amazon_offer, page_content, parse_jsonld_page
 from tri.modules.price_monitor.pipeline import record_offers
 
@@ -217,17 +217,23 @@ def run_browser_monitor(minutes: float = 45, retailers: Optional[list[str]] = No
                         continue
                     s[status] += 1
                     if offer is not None:
-                        r = record_offers(db, run, shops[name], [offer], SOURCE, complete=False)
-                        s["changed_or_new"] += r["new"] + r["changed"]
-                        s["content"] = s.get("content", 0) + record_content(db, run, shops[name], offer)
-                        db.commit()
+                        def store():
+                            r = record_offers(db, run, shops[name], [offer], SOURCE, complete=False)
+                            n = record_content(db, run, shops[name], offer)
+                            db.commit()
+                            return r["new"] + r["changed"], n
+                        changed, content = save(db, store)
+                        s["changed_or_new"] += changed
+                        s["content"] = s.get("content", 0) + content
                         log.info("%s %s · %s € · %s · %s", name, t["key"][:40], offer.price, offer.availability,
                                  "promo" if offer.on_promo else "-")
                     elif detail:
                         log.info("%s %s · %s · %s", name, t["key"][:40], status, detail)
         finally:
             ctx.close()
-    run.finished_at, run.stats = utcnow(), stats
-    run.status = "partial" if any(isinstance(v, dict) and v.get("stopped") for v in stats.values()) else "completed"
-    db.commit()
+    def finish():
+        run.finished_at, run.stats = utcnow(), stats
+        run.status = "partial" if any(isinstance(v, dict) and v.get("stopped") for v in stats.values()) else "completed"
+        db.commit()
+    save(db, finish)
     return {"run_id": run.id, "pages_read": pages_done, "retailers": stats}

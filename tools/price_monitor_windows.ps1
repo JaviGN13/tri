@@ -95,12 +95,19 @@ $Log = Join-Path $Repo "data\price_monitor_pc.log"
 $Setup = "Set-Location '$Repo'; `$env:PYTHONUTF8='1'; `$env:TRI_PG_DRIVER='pg8000'; `$env:TRI_PG_CA_FILE='config/supabase-root-ca.crt'; `$env:TRI_SKIP_SCHEMA_SETUP='1'"
 $Cmd = "$Setup; & '$VPy' -m tri.cli monitor-prices-pc --retailer '$Retailer' --minutes $Minutes --channel $Channel *>> '$Log'"
 $Action = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless powershell.exe -NoProfile -Command `"$Cmd`""
-$Trigger = New-ScheduledTaskTrigger -Daily -At $DailyAt -RandomDelay (New-TimeSpan -Minutes 5)
-$Trigger.Repetition = (New-ScheduledTaskTrigger -Once -At $DailyAt -RepetitionInterval (New-TimeSpan -Hours 1) `
-    -RepetitionDuration (New-TimeSpan -Hours $RepeatHours)).Repetition
-# Hora local sin "Z": las 9:00 siguen siendo las 9:00 tras el cambio de hora.
-$Trigger.StartBoundary = (Get-Date).Date.Add([TimeSpan]$DailyAt).ToString("yyyy-MM-ddTHH:mm:ss")
-$Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopOnIdleEnd -MultipleInstances IgnoreNew `
+# Un horario propio para cada hora. Con un solo horario diario que se repite, si el PC dormía a las 9:00 Windows
+# no lanzaba ninguna lectura en todo el día.
+function New-HourlyTriggers([datetime]$First, [int]$Hours) {
+    foreach ($h in 0..$Hours) {
+        $t = New-ScheduledTaskTrigger -Daily -At $First.AddHours($h)
+        # Hora local sin "Z": las 9:00 siguen siendo las 9:00 tras el cambio de hora.
+        $t.StartBoundary = $First.AddHours($h).ToString("yyyy-MM-ddTHH:mm:ss")
+        $t
+    }
+}
+$First = (Get-Date).Date.Add([TimeSpan]$DailyAt)
+$Trigger = New-HourlyTriggers $First $RepeatHours
+$Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -DontStopOnIdleEnd -MultipleInstances IgnoreNew `
     -ExecutionTimeLimit (New-TimeSpan -Minutes ($Minutes + 10)) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName "TRI Precios (PC)" -Action $Action -Trigger $Trigger -Settings $Settings `
     -Description "TRI: precio, stock y promociones de $Retailer; ritmo pausado, para si hay captcha" `
@@ -119,10 +126,7 @@ if (-not $SkipAmazon) {
 $NotifyLog = Join-Path $Repo "data\notifications_pc.log"
 $NotifyCmd = "$Setup; & '$VPy' -m tri.cli notify --no-email *>> '$NotifyLog'"
 $NotifyAction = New-ScheduledTaskAction -Execute "conhost.exe" -Argument "--headless powershell.exe -NoProfile -Command `"$NotifyCmd`""
-$NotifyAt = ([datetime]$DailyAt).AddMinutes(52)
-$NotifyTrigger = New-ScheduledTaskTrigger -Daily -At $NotifyAt
-$NotifyTrigger.Repetition = $Trigger.Repetition
-$NotifyTrigger.StartBoundary = $NotifyAt.ToString("yyyy-MM-ddTHH:mm:ss")
+$NotifyTrigger = New-HourlyTriggers $First.AddMinutes(52) $RepeatHours
 Register-ScheduledTask -TaskName "TRI Avisos" -Action $NotifyAction -Trigger $NotifyTrigger -Settings $Settings `
     -Description "TRI: avisos de cambios de precio, stock, promociones y Buy Box en la plataforma" -Force | Out-Null
 Start-ScheduledTask -TaskName "TRI Precios (PC)"   # primera lectura ahora, sin esperar a mañana

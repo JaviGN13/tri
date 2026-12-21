@@ -61,6 +61,11 @@ Con Smart App Control de Windows activo, las DLL sin firma de psycopg y SQLAlche
 SQLAlchemy en Python puro y pg8000, con el certificado del servidor verificado (`TRI_PG_DRIVER`, `TRI_PG_CA_FILE`). Con
 `TRI_SKIP_SCHEMA_SETUP=1` el PC solo añade datos: no toca tablas, vistas ni permisos.
 
+Cada hora tiene su propio horario en la tarea: si el PC dormía a las 9:00, la lectura arranca al despertarlo y sigue
+cada hora. Enchufado, Windows lo despierta para leer (`WakeToRun`) y no se duerme por inactividad mientras lee; no se
+cambia ningún ajuste de energía. Si se corta la red, el lector espera hasta 4 minutos y sigue. Con el PC apagado o
+hibernado no hay lecturas.
+
 Para moverlo a otro PC: repetir los 3 pasos allí y quitar la tarea del anterior
 (`Unregister-ScheduledTask -TaskName "TRI Precios (PC)" -Confirm:$false`). La tarea solo corre con el PC encendido y
 la sesión iniciada; las horas sin lectura quedan como hueco (no como «sin stock»).

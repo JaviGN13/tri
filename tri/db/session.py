@@ -6,6 +6,7 @@ import time
 from pathlib import Path
 
 from sqlalchemy import create_engine, event, inspect, text
+from sqlalchemy.exc import DBAPIError, InterfaceError, OperationalError
 from sqlalchemy.orm import sessionmaker
 
 from tri.config import ROOT, settings
@@ -27,7 +28,8 @@ def _connect_args(url: str) -> dict:
     ca = os.environ.get("TRI_PG_CA_FILE")
     if not ca:
         raise RuntimeError("TRI_PG_CA_FILE is required with TRI_PG_DRIVER=pg8000")
-    return {"ssl_context": ssl.create_default_context(cafile=str(ROOT / ca))}
+    # timeout: a PC that wakes up without network must not leave the job waiting forever.
+    return {"ssl_context": ssl.create_default_context(cafile=str(ROOT / ca)), "timeout": 120}
 
 
 def get_engine(url: str | None = None):
@@ -36,7 +38,8 @@ def get_engine(url: str | None = None):
         url = url or settings.database_url
         if url.startswith("sqlite:///"):
             Path(url.replace("sqlite:///", "")).parent.mkdir(parents=True, exist_ok=True)
-        _engine = create_engine(url, future=True, connect_args=_connect_args(url))
+        _engine = create_engine(url, future=True, connect_args=_connect_args(url),
+                                pool_pre_ping=not url.startswith("sqlite"))
         if url.startswith("sqlite"):
             @event.listens_for(_engine, "connect")
             def _fk(dbapi_conn, _):
@@ -73,12 +76,51 @@ def _migrate(eng) -> None:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
+RETRY_WAITS = (5, 10, 20, 40, 60, 60, 60)      # about 4 minutes: Wi-Fi back after sleep, router restart...
+
+
+def _connection_lost(exc: Exception) -> bool:
+    return (isinstance(exc, (InterfaceError, OperationalError, OSError))
+            or isinstance(exc, DBAPIError) and exc.connection_invalidated)
+
+
+def save(db, work, waits=RETRY_WAITS):
+    """Run ``work()`` (writes and commit). When the connection is lost, roll back, wait and run it again from the
+    start, so ``work`` must be safe to repeat. Any other error is raised as usual."""
+    for wait in (*waits, None):
+        try:
+            return work()
+        except Exception as exc:
+            if wait is None or not _connection_lost(exc):
+                raise
+            try:
+                db.rollback()
+            except Exception:
+                db.invalidate()
+            log.warning("Sin conexión con la base de datos (%s): nuevo intento en %d s", type(exc).__name__, wait)
+            time.sleep(wait)
+
+
+def wait_for_database(eng, waits=RETRY_WAITS) -> None:
+    for wait in (*waits, None):
+        try:
+            with eng.connect() as conn:
+                conn.execute(text("SELECT 1"))
+            return
+        except Exception as exc:
+            if wait is None or not _connection_lost(exc):
+                raise
+            log.warning("La base de datos todavía no responde: nuevo intento en %d s", wait)
+            time.sleep(wait)
+
+
 def init_db(url: str | None = None):
     """Create/migrate tables, views and Supabase access rules. A long job calls this from many steps; the setup
     runs once per database per process, so later steps never wait for locks held by the job's own connections."""
     eng = get_engine(url)
     if os.environ.get("TRI_SKIP_SCHEMA_SETUP") == "1":
         # A reader PC only adds rows: an older clone must never replace tables, views or access rules.
+        wait_for_database(eng)      # a PC that has just woken up may not have network yet
         return eng
     key = eng.url.render_as_string(hide_password=True)
     if key in _initialised:
