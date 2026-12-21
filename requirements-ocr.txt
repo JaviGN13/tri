@@ -1,0 +1,4 @@
+# Optional: reads the text printed on Amazon images (A+, Brand Story, gallery) to check its language.
+# Runs locally on the computer that reads Amazon.es pages; models ship inside the package (no download, no service).
+rapidocr>=3.0
+onnxruntime>=1.18

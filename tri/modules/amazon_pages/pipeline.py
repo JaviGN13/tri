@@ -18,13 +18,13 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import func, inspect, select
 
 from tri.config import ROOT, settings
-from tri.db.models import (AmazonCatalogItem, AmazonOfferObservation, AmazonPageObservation, AmazonReview,
-                           Retailer, RetailerListing, ScrapingRun, utcnow)
+from tri.db.models import (AmazonCatalogItem, AmazonContentLanguage, AmazonImageText, AmazonOfferObservation,
+                           AmazonPageObservation, AmazonReview, Retailer, RetailerListing, ScrapingRun, utcnow)
 from tri.db.session import get_session, init_db, save
-from tri.modules.amazon_pages import parsers
+from tri.modules.amazon_pages import content_lang, parsers
 
 log = logging.getLogger(__name__)
 
@@ -57,6 +57,12 @@ def asins_to_visit(db, limit: Optional[int], only: Optional[list[str]] = None, m
                            .group_by(AmazonPageObservation.asin)).all())
     ordered = sorted((a for a in asins if a), key=lambda a: (a in last, str(last.get(a) or ""), a))
     return ordered[:limit] if limit else ordered
+
+
+def _fetch_image(ctx, url: str) -> Optional[bytes]:
+    """An image file from Amazon's picture server, with the browser's own session (as the page loads it)."""
+    r = ctx.request.get(url, timeout=20000)
+    return r.body() if r.ok and r.headers.get("content-type", "").startswith("image/") else None
 
 
 def _pause(lo: float, hi: float) -> None:
@@ -93,7 +99,7 @@ def read_offers(page) -> Optional[dict]:
 
 
 def store(db, run_id: int, asin: str, status: str, raw: dict | None, offers_raw: dict | None,
-          detail: Optional[str] = None) -> AmazonPageObservation:
+          detail: Optional[str] = None, image_texts: Optional[dict] = None) -> AmazonPageObservation:
     now = utcnow()
     obs = AmazonPageObservation(run_id=run_id, asin=asin, observed_at=now, status=status, status_detail=detail,
                                 page_url=(raw or {}).get("url") or BASE + asin)
@@ -117,25 +123,71 @@ def store(db, run_id: int, asin: str, status: str, raw: dict | None, offers_raw:
             else:
                 cur.last_seen = now
                 cur.helpful_votes = r["helpful_votes"]
+        if image_texts is not None:
+            store_languages(db, obs, raw, image_texts)
     else:
         db.add(obs)
     db.commit()
     return obs
 
 
+def cached_image_texts(db, keys) -> dict[str, dict]:
+    if not keys:
+        return {}
+    rows = db.scalars(select(AmazonImageText).where(AmazonImageText.image_key.in_(list(keys))))
+    return {r.image_key: {"status": r.status, "text": r.text, "lang": r.lang, "url": r.url} for r in rows}
+
+
+def read_page_images(db, raw: dict, engine: "content_lang.OcrEngine", fetch) -> dict[str, dict]:
+    """Image texts for the A+, Brand Story and gallery pictures of a page: from the cache, OCR for new ones."""
+    todo = content_lang.images_to_read(content_lang.present_sections(raw))
+    known = cached_image_texts(db, todo)
+    if engine.available:
+        new = {k: u for k, u in todo.items() if known.get(k, {}).get("status") not in ("ok", "no_text")}
+        if new:
+            read = content_lang.read_images(fetch, engine, new)
+            now = utcnow()
+
+            def put():
+                for k, r in read.items():
+                    row = db.scalar(select(AmazonImageText).where(AmazonImageText.image_key == k))
+                    if row is None:
+                        db.add(AmazonImageText(image_key=k, read_at=now, engine=engine.name, **r))
+                    elif r["status"] != "failed" or row.status == "failed":
+                        row.url, row.status, row.text, row.lang = r["url"], r["status"], r["text"], r["lang"]
+                        row.engine, row.read_at = engine.name, now
+                db.commit()
+            save(db, put)
+            known.update(read)
+    return known
+
+
+def store_languages(db, obs: AmazonPageObservation, raw: dict, image_texts: dict) -> None:
+    for section, block in content_lang.present_sections(raw).items():
+        v = content_lang.verdict(content_lang.section_items(block, image_texts, section))
+        db.add(AmazonContentLanguage(observation_id=obs.id, asin=obs.asin, observed_at=obs.observed_at,
+                                     section=section, **v))
+
+
 def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headless: bool = True,
             offers: bool = True, delay: tuple[float, float] = (25, 60), allow_local_db: bool = False,
-            channel: Optional[str] = None, mapped_only: bool = False) -> dict:
+            channel: Optional[str] = None, mapped_only: bool = False, ocr: bool = True) -> dict:
     if settings.database_url.endswith(str(ROOT / "data" / "tri.db")) and not allow_local_db:
         raise LocalDatabaseRefused(
             "TRI_DATABASE_URL no está configurada. Los datos de Amazon se guardan solo en Supabase, no en "
             "data/tri.db (repositorio público). Añade TRI_DATABASE_URL al archivo .env o usa --allow-local-db.")
     from playwright.sync_api import sync_playwright
 
-    init_db()
+    eng = init_db()
     db = get_session()
     todo = asins_to_visit(db, limit, only, mapped_only)
-    run = ScrapingRun(module="amazon_pages", params={"limit": limit, "only": only, "offers": offers,
+    # A reader PC does not create tables (TRI_SKIP_SCHEMA_SETUP): until the cloud setup has added the language
+    # tables, pages are read as before and the language check is skipped.
+    langs_ok = all(inspect(eng).has_table(t) for t in ("amazon_content_languages", "amazon_image_texts"))
+    if not langs_ok:
+        log.warning("Faltan las tablas de idioma (amazon_content_languages): se omite la comprobación de idioma")
+    engine = content_lang.OcrEngine(enabled=ocr and langs_ok)
+    run = ScrapingRun(module="amazon_pages", params={"limit": limit, "only": only, "offers": offers, "ocr": engine.available,
                                                     "headless": headless, "delay": list(delay)})
     db.add(run)
     db.commit()
@@ -177,7 +229,14 @@ def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headles
                     if offers and n_other:
                         page.wait_for_timeout(random.randint(1000, 2500))
                         offers_raw = read_offers(page)
-                    obs = save(db, lambda: store(db, run_id, asin, "ok", raw, offers_raw))
+                    texts = None
+                    if langs_ok:
+                        try:
+                            texts = read_page_images(db, raw, engine, lambda u: _fetch_image(ctx, u))
+                        except Exception as e:     # the page data is stored anyway
+                            db.rollback()
+                            log.warning("Idioma de contenido no comprobado en %s: %s", asin, str(e)[:200])
+                    obs = save(db, lambda: store(db, run_id, asin, "ok", raw, offers_raw, image_texts=texts))
                     stats["ok"] += 1
                     stats["offers"] += obs.offers_read or 0
                     stats["reviews_seen"] += len(raw.get("reviews") or [])

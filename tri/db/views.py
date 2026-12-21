@@ -192,12 +192,22 @@ def amazon_page_views(pg: bool) -> dict[str, str]:
                    COALESCE(cp.id, p.id) AS product_id, COALESCE(ci.variant_id, wl.variant_id) AS variant_id,
                    COALESCE(cp.model, p.model) AS model, b.name AS brand, p.main_section AS section,
                    CASE WHEN ci.product_id IS NOT NULL THEN ci.mapping_method
-                        WHEN wl.variant_id IS NOT NULL THEN 'wtb_link' ELSE 'unmapped' END AS mapping_method
+                        WHEN wl.variant_id IS NOT NULL THEN 'wtb_link' ELSE 'unmapped' END AS mapping_method,
+                   -- language of A+, Brand Story and gallery (appended: CREATE OR REPLACE VIEW only adds columns at the end)
+                   la.verdict AS aplus_lang, la.units_checked AS aplus_lang_checked, la.units_total AS aplus_lang_total,
+                   la.images_read AS aplus_images_read, la.images_total AS aplus_images_total, la.foreign_items AS aplus_lang_foreign,
+                   lb.verdict AS brand_story_lang, lb.units_checked AS brand_story_lang_checked, lb.units_total AS brand_story_lang_total,
+                   lb.images_read AS brand_story_images_read, lb.images_total AS brand_story_images_total, lb.foreign_items AS brand_story_lang_foreign,
+                   li.verdict AS images_lang, li.units_checked AS images_lang_checked, li.units_total AS images_lang_total,
+                   li.images_read AS images_images_read, li.images_total AS images_images_total, li.foreign_items AS images_lang_foreign
             FROM (SELECT asin, MAX(id) AS id FROM amazon_page_observations GROUP BY asin) x
             JOIN amazon_page_observations a ON a.id = x.id
             LEFT JOIN (SELECT asin, MAX(id) AS id FROM amazon_page_observations WHERE status = 'ok'
                        GROUP BY asin) xd ON xd.asin = x.asin
             LEFT JOIN amazon_page_observations d ON d.id = xd.id
+            LEFT JOIN amazon_content_languages la ON la.observation_id = d.id AND la.section = 'aplus'
+            LEFT JOIN amazon_content_languages lb ON lb.observation_id = d.id AND lb.section = 'brand_story'
+            LEFT JOIN amazon_content_languages li ON li.observation_id = d.id AND li.section = 'images'
             {product}
         """,
         "web_amazon_offers": """

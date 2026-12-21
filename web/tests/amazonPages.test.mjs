@@ -105,3 +105,18 @@ test("A+ and Brand Story score only where the retailer shows them", async () => 
   assert.equal(aplusOf(pcc), null);
   assert.equal(contentScore(pcc), (100 * 75) / 85);
 });
+
+test("content in another language: A+, Brand Story and images", async () => {
+  const { langOf, langIssues } = await import("../js/data/amazonPages.js");
+  const p = { ...base, asin: "L1", aplus_lang: "en", aplus_lang_checked: 3, aplus_lang_total: 4,
+    aplus_lang_foreign: '[{"kind":"image","lang":"en","url":"https://m.media-amazon.com/images/S/x.jpg","sample":"Night vision"}]',
+    brand_story_lang: "es", images_lang: "mixed", images_lang_foreign: [{ kind: "image", lang: "it" }] };
+  assert.equal(langOf(p, "aplus").label, "Inglés");
+  assert.equal(langOf(p, "aplus").foreign.length, 1);
+  assert.equal(langOf(p, "brand_story").tone, "ok");
+  assert.equal(langOf({ ...base }, "aplus"), null);       // not checked yet: no verdict, no gap
+  assert.deepEqual(langIssues(p), ["A+ en inglés", "Imágenes en italiano"]);
+  assert.ok(contentGaps(p).includes("A+ en inglés"));
+  const t = pageTotals(normalisePages({ pages: [p, { ...base, asin: "L2" }] }).rows);
+  assert.equal(t.foreignContent, 1);
+});
