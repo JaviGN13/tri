@@ -74,3 +74,16 @@ test("hourly Pricing API fills Buy Box; vendor catalog and page reads add the re
   assert.equal(l2.obs.rating, 4.5); assert.equal(l2.obs.review_count, 20); assert.equal(l2.obs.price, 24.9);
   assert.equal(l1.obs.image_count, 6); assert.equal(l1.obs.content_from, "amazon_vendor"); assert.equal(contentScore(l1), 100);
 });
+
+test("Buy Box held by TP-Link España Oficial is the brand's, also in readings stored as third party", async () => {
+  const { attachAmazonPricing } = await import("../js/data/amazon.js");
+  const obs = (id) => ({ method: "spapi_pricing", data_observed_at: "2026-12-21T08:00:00Z",
+    extra: { buybox: "third_party", buybox_seller_id: id, offers: 3, lowest_price: 39.66 } });
+  const ls = [{ retailer: "Amazon", asin: "B0DFFPYNC7", obs: obs("A3PETVL2VD28UK") },
+              { retailer: "Amazon", asin: "B0X", obs: obs("AOTHER") }];
+  assert.equal(attachAmazonPricing(ls), 2);
+  assert.equal(ls[0].amazon.buybox, "brand");
+  assert.equal(ls[0].amazon.buybox_seller, "TP-Link España Oficial");
+  assert.equal(ls[1].amazon.buybox, "third_party");
+  assert.equal(ls[1].amazon.buybox_seller, "AOTHER");
+});

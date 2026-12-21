@@ -28,6 +28,11 @@ log = logging.getLogger(__name__)
 SOURCE = "spapi_item_offers"
 METHOD = "spapi_pricing"
 AMAZON_SELLER_ID = "A1AT7YVPFBWXBL"   # Amazon.es retail ("vendido por Amazon")
+# Official brand stores on Amazon.es. The Seller account that authorised the app is not necessarily one of
+# them, so ``MyOffer`` alone misses them and their Buy Box looked like a third party's.
+BRAND_SELLERS = {
+    "A3PETVL2VD28UK": "TP-Link España Oficial",
+}
 BATCH = 20
 RATE_LIMITS.setdefault("getItemOffersBatch", (0.1, 1))
 
@@ -59,8 +64,8 @@ def parse_offers(asin: str, payload: dict) -> dict:
         buybox = "none"
     elif seller_id == AMAZON_SELLER_ID:
         buybox = "amazon"
-    elif winner.get("MyOffer"):
-        buybox = "brand"     # the TP-Link Seller account that authorised the app
+    elif seller_id in BRAND_SELLERS or winner.get("MyOffer"):
+        buybox = "brand"     # an official TP-Link store, or the Seller account that authorised the app
     else:
         buybox = "third_party"
     prices = [p for p in ((_money(o.get("ListingPrice")) or 0) + (_money(o.get("Shipping")) or 0) for o in offers) if p]
@@ -152,7 +157,8 @@ def read_amazon(db, run: ScrapingRun, retailer: Retailer, client: SpApiClient, m
             offers.append(Offer(
                 offer_key=asin, url=f"https://www.amazon.es/dp/{asin}", price=r["price"],
                 availability=r["availability"],
-                seller={"amazon": "Amazon", "brand": "TP-Link (Seller)"}.get(r["buybox"], r["buybox_seller_id"]),
+                seller=("Amazon" if r["buybox"] == "amazon" else BRAND_SELLERS.get(r["buybox_seller_id"])
+                        or ("TP-Link (Seller)" if r["buybox"] == "brand" else r["buybox_seller_id"])),
                 evidence={k: r[k] for k in ("buybox", "buybox_seller_id", "offers", "lowest_price")},
                 listing_id=listings[0].id))
     error = None

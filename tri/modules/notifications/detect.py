@@ -8,6 +8,7 @@ so a re-run or an overlap never repeats one. Nothing is inferred: a value missin
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
@@ -24,6 +25,7 @@ log = logging.getLogger(__name__)
 AVAILABLE = {"in_stock", "preorder", "limited"}
 UNAVAILABLE = {"out_of_stock", "not_listed"}
 BATCH = 2000
+OFFICIAL_STORE = re.compile(r"tp-?link|tapo|mercusys", re.I)   # official brand store on Amazon.es (web: amazonPages.js)
 FAILED_RUN_LOOKBACK = timedelta(days=7)
 
 
@@ -230,7 +232,8 @@ class Detector:
             return
         if prev.has_buybox and r.has_buybox and prev.sold_by_amazon and r.sold_by_amazon:
             return              # Amazon both times, only the seller text was read differently
-        lost = (prev.sold_by_amazon and not r.sold_by_amazon) or new == "sin Buy Box"
+        ours = lambda o: bool(o.has_buybox) and (bool(o.sold_by_amazon) or bool(OFFICIAL_STORE.search(o.buybox_seller or "")))
+        lost = (ours(prev) and not ours(r)) or new == "sin Buy Box"
         c = self.ctx.asin_listing(r.asin)
         name = c.get("model") or r.model_number or r.asin
         self._emit(topic="buybox_change", dedup_key=f"buybox:{r.id}", severity="warning" if lost else "info",
