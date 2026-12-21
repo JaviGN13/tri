@@ -1,8 +1,8 @@
 # Informe de extracción y validación · TP-Link España
 
-- Ejecución del catálogo: #12, estado **completed**, inicio 2026-12-04 14:54 UTC, fin 2026-12-04 15:15 UTC
-- Verificación de enlaces: #14, 2026-12-04 15:18 UTC
-- Estadísticas de la ejecución: `{"products": 371, "variants": 422, "listings": 833, "new_listings": 2, "removed_listings": 0, "eol_flagged": 0, "no_longer_listed": 0, "equivalences_linked": 9, "canonical_missing": [], "unmapped_candidates": ["TC40GW", "TC43", "TC46", "TC60", "TC65", "TC82", "TC90G KIT", "TL13E", "TL61-5"], "listing_pages": 40, "http_requests": 498, "nav_links": 58}`
+- Ejecución del catálogo: #132, estado **completed**, inicio 2026-12-21 12:28 UTC, fin 2026-12-21 13:04 UTC
+- Verificación de enlaces: #136, 2026-12-21 13:09 UTC
+- Estadísticas de la ejecución: `{"products": 371, "variants": 422, "listings": 833, "new_listings": 0, "removed_listings": 0, "eol_flagged": 0, "no_longer_listed": 0, "equivalences_linked": 9, "canonical_missing": [], "unmapped_candidates": ["TC40GW", "TC43", "TC46", "TC60", "TC65", "TC82", "TC90G KIT", "TL13E", "TL61-5"], "listing_pages": 40, "http_requests": 498, "nav_links": 58}`
 
 ## Método
 
@@ -16,14 +16,14 @@
 
 | Sección | Productos | Variantes | Enlaces | Productos sin enlaces |
 |---|---|---|---|---|
-| Redes | 267 | 305 | 593 | 2 |
-| Smart Home | 153 | 175 | 389 | 8 |
+| Redes | 267 | 305 | 602 | 2 |
+| Smart Home | 153 | 175 | 400 | 8 |
 
-Tipos de enlace: product: 957, search: 25
+Tipos de enlace: product: 977, search: 25
 
-Estado de verificación de enlaces: No verificable (bloqueo tienda): 860, Verificado: 121, Roto (404): 1
+Estado de verificación de enlaces: No verificable (bloqueo tienda): 880, Verificado: 121, Roto (404): 1
 
-Incidencias registradas: 0 errores, 10 avisos, 84 notas.
+Incidencias registradas: 0 errores, 8 avisos, 84 notas.
 
 ## Productos excluidos de las exportaciones
 
@@ -57,8 +57,8 @@ Incidencias registradas: 0 errores, 10 avisos, 84 notas.
 - Archer TX50E (not_listed) https://www.tp-link.com/es/home-networking/pci-adapter/archer-tx50e/v3/
 - Archer TX3000E (not_listed) https://www.tp-link.com/es/home-networking/pci-adapter/archer-tx3000e/v3/
 - Archer TX20E (not_listed) https://www.tp-link.com/es/home-networking/pci-adapter/archer-tx20e/v1/
-- KE100 KIT (out_of_scope) https://www.tp-link.com/es/home-networking/smart-thermostat/ke100-kit/
 - KE100 (out_of_scope) https://www.tp-link.com/es/home-networking/smart-thermostat/ke100/
+- KE100 KIT (out_of_scope) https://www.tp-link.com/es/home-networking/smart-thermostat/ke100-kit/
 
 ## Modelos retail equivalentes
 
@@ -66,7 +66,7 @@ Equivalencias facilitadas por negocio (`config/model_equivalences.csv`). En el E
 
 | Modelo en la web | Equivale a | Enlaces del modelo retail |
 |---|---|---|
-| TC70 | Tapo C200 | 5 |
+| TC70 | Tapo C200 | 6 |
 | TC71 | Tapo C210 | 4 |
 | TC72 | Tapo C220 | 3 |
 | TC82 KIT | Tapo C400 KIT | 3 |
@@ -82,15 +82,15 @@ Posibles modelos retail sin equivalencia (pendientes de confirmar): TC40GW, TC43
 
 Para variantes sin ningún enlace en la web oficial se buscaron fichas en Amazon, MediaMarkt, PcComponentes y El Corte Inglés (`config/search_found_links.csv`, con la consulta y el título del resultado como evidencia). Solo se aceptan fichas de producto devueltas por el buscador cuyo título o URL nombra el modelo y el pack exactos; nunca se construyen URLs. Se guardan con fuente *Búsqueda web (no oficial)* y no son enlaces de *Dónde comprar*.
 
-- Enlaces añadidos: 83 en 49 modelos.
-- Estado: No verificable (bloqueo tienda): 81, Verificado: 2
+- Enlaces añadidos: 103 en 68 modelos.
+- Estado: No verificable (bloqueo tienda): 101, Verificado: 2
 - Las tiendas bloquean casi todas las visitas automáticas, así que la mayoría quedan como *no verificables*: el enlace procede del buscador, pero no se ha podido abrir para confirmarlo.
 
 ## Validación con productos de prueba
 
 | Modelo | Variante | Enlaces extraídos | Enlaces en el popup | Coinciden |
 |---|---|---|---|---|
-| Tapo C200 | — | 2 | no comprobado | — |
+| Tapo C200 | — | 3 | no comprobado | — |
 | Tapo C260 | — | 5 | no comprobado | — |
 | Deco BE65 | Paquete de 1 | 2 | no comprobado | — |
 | Deco BE65 | Paquete de 2 | 5 | no comprobado | — |
@@ -99,6 +99,7 @@ Para variantes sin ningún enlace en la web oficial se buscaron fichas en Amazon
 **Tapo C200** (https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c200/)
 
 - Amazon: https://www.amazon.es/dp/B0CDCL38KZ?maas=maas_adg_493127EC29CD8A9D19BFF358966064A9_afap_abs&ref_=aa_maas&tag=maas
+- Leroy Merlin: https://www.leroymerlin.es/productos/smart-camera-c200-86409268.html
 - Tienda Oficial Tapo: https://es.store.tapo.com/products/tapo-c200-camara-de-vigilancia-wi-fi-inteligente-360o?_pos=1&_sid=da34f6b21&_ss=r
 
 **Tapo C260** (https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c260/)

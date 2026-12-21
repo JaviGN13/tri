@@ -17,32 +17,32 @@ Cada categoría y subcategoría del menú y lo que se extrajo de ella.
 | Redes | Deco Wi-Fi Mesh IA | — | 30 | 58 | 57 | 1 | 122 |
 | Redes | Extensión de Red | Adaptadores PLC | 24 | 24 | 24 | 0 | 52 |
 | Redes | Extensión de Red | Puntos de Acceso | 4 | 4 | 4 | 0 | 8 |
-| Redes | Extensión de Red | Repetidores Wi-Fi | 27 | 27 | 26 | 1 | 58 |
+| Redes | Extensión de Red | Repetidores Wi-Fi | 27 | 27 | 26 | 1 | 62 |
 | Redes | Repetidores y Amplificador Wi-Fi | — | 5 | 5 | 5 | 0 | 10 |
 | Redes | Routers | Router Wi-Fi 4 | 1 | 1 | 1 | 0 | 1 |
 | Redes | Routers | Router Wi-Fi 5 | 2 | 2 | 2 | 0 | 2 |
-| Redes | Routers | Router Wi-Fi 6 | 5 | 5 | 5 | 0 | 7 |
+| Redes | Routers | Router Wi-Fi 6 | 5 | 5 | 5 | 0 | 8 |
 | Redes | Routers | Routers Portátiles de Viaje | 3 | 3 | 3 | 0 | 3 |
-| Redes | Routers | — | 33 | 33 | 33 | 0 | 66 |
+| Redes | Routers | — | 33 | 33 | 33 | 0 | 67 |
 | Redes | Routers 5G/4G | — | 23 | 23 | 22 | 1 | 43 |
 | Redes | Switches | Switches 5 puertos | 3 | 3 | 3 | 0 | 10 |
 | Redes | Switches | Switches 8 puertos | 3 | 3 | 3 | 0 | 7 |
 | Redes | Switches | — | 14 | 14 | 14 | 0 | 27 |
 | Redes | Wi-Fi Mesh Halo | Wi-Fi 4 Mesh | 1 | 1 | 1 | 0 | 1 |
-| Redes | Wi-Fi Mesh Halo | Wi-Fi 5 Mesh | 2 | 4 | 4 | 0 | 8 |
-| Redes | Wi-Fi Mesh Halo | Wi-Fi 6 Mesh | 4 | 8 | 8 | 0 | 14 |
+| Redes | Wi-Fi Mesh Halo | Wi-Fi 5 Mesh | 2 | 4 | 4 | 0 | 9 |
+| Redes | Wi-Fi Mesh Halo | Wi-Fi 6 Mesh | 4 | 8 | 8 | 0 | 16 |
 | Redes | Wi-Fi Mesh Halo | Wi-Fi 7 Mesh | 2 | 4 | 3 | 1 | 4 |
 | Redes | Wi-Fi Mesh Halo | — | 1 | 2 | 2 | 0 | 2 |
 | Redes | Wi-Fi Portátil | — | 11 | 11 | 11 | 0 | 21 |
-| Smart Home | Cámara de Vigilancia | — | 80 | 85 | 84 | 1 | 176 |
+| Smart Home | Cámara de Vigilancia | — | 80 | 85 | 84 | 1 | 181 |
 | Smart Home | Cámaras Inteligentes | — | 3 | 3 | 3 | 0 | 5 |
-| Smart Home | Enchufe Inteligente | — | 8 | 13 | 13 | 0 | 40 |
+| Smart Home | Enchufe Inteligente | — | 8 | 13 | 13 | 0 | 42 |
 | Smart Home | Hub Inteligente | — | 4 | 4 | 4 | 0 | 15 |
-| Smart Home | Iluminación Inteligente | — | 17 | 25 | 24 | 1 | 54 |
-| Smart Home | Interruptores y Botones | — | 6 | 6 | 6 | 0 | 20 |
+| Smart Home | Iluminación Inteligente | — | 17 | 25 | 24 | 1 | 55 |
+| Smart Home | Interruptores y Botones | — | 6 | 6 | 6 | 0 | 21 |
 | Smart Home | Robot Aspirador | Accesorios Robot Aspirador | 17 | 17 | 11 | 6 | 16 |
 | Smart Home | Robot Aspirador | Robots de Limpieza | 8 | 12 | 11 | 1 | 28 |
-| Smart Home | Sensores Inteligentes | — | 6 | 6 | 6 | 0 | 26 |
+| Smart Home | Sensores Inteligentes | — | 6 | 6 | 6 | 0 | 28 |
 | Smart Home | Timbres con Video | — | 4 | 4 | 4 | 0 | 9 |
 
 ## Páginas del menú procesadas
@@ -50,8 +50,8 @@ Cada categoría y subcategoría del menú y lo que se extrajo de ella.
 - Redes > Accesorios: https://www.tp-link.com/es/home-networking/all-accessories/
 - Redes > Accesorios > Adaptadores Hub USB-C: https://www.tp-link.com/es/home-networking/all-accessories/
 - Redes > Accesorios > Concentrador USB: https://www.tp-link.com/es/home-networking/computer-accessory/
-- Redes > Adaptadores: https://www.tp-link.com/es/home-networking/all-adapter/
 - Redes > Adaptadores: https://www.mercusys.com/es/product/adapter/
+- Redes > Adaptadores: https://www.tp-link.com/es/home-networking/all-adapter/
 - Redes > Adaptadores > Adaptador USB Bluetooth (filtro): https://www.tp-link.com/es/home-networking/all-adapter/?filterby=5867
 - Redes > Adaptadores > Adaptador USB a Ethernet: https://www.tp-link.com/es/home-networking/usb-ethernet-adapter/
 - Redes > Adaptadores > Adaptador Wi-Fi USB Mini (filtro): https://www.tp-link.com/es/home-networking/all-adapter/?filterby=5784
@@ -75,8 +75,8 @@ Cada categoría y subcategoría del menú y lo que se extrajo de ella.
 - Redes > Routers > Router Wi-Fi 6 (filtro): https://www.mercusys.com/es/product/wifi-router/?filterby=AND%7C6
 - Redes > Routers > Routers Portátiles de Viaje (filtro): https://www.tp-link.com/es/home-networking/wifi-router/?filterby=5973
 - Redes > Routers > Ver Routers: https://www.tp-link.com/es/home-networking/wifi-router/
-- Redes > Switches: https://www.tp-link.com/es/home-networking/soho-switch/
 - Redes > Switches: https://www.mercusys.com/es/product/switch/
+- Redes > Switches: https://www.tp-link.com/es/home-networking/soho-switch/
 - Redes > Switches > Switches 5 puertos (filtro): https://www.tp-link.com/es/home-networking/soho-switch/?filterby=4996
 - Redes > Switches > Switches 8 puertos (filtro): https://www.tp-link.com/es/home-networking/soho-switch/?filterby=5889
 - Redes > Wi-Fi Mesh Halo: https://www.mercusys.com/es/product/mesh/
