@@ -50,7 +50,7 @@ erDiagram
 ## Vistas para la plataforma web
 
 `tri/db/views.py` define `web_variants`, `web_listings`, `web_observations` (estado del último intento de cada ficha
-de tienda y valores de la última lectura correcta, con el precio y el stock leídos desde el PC cuando son más recientes) y `web_runs`, que `init-db` crea en SQLite y en PostgreSQL
+de tienda y valores de la última lectura correcta, con el precio y el stock leídos desde el PC cuando son más recientes) `web_price_history` (intervalos de precio de cada ficha; se lee por producto y no va en la copia pública), `web_source_health` (último dato de cada fuente) y `web_runs`, que `init-db` crea en SQLite y en PostgreSQL
 (en PostgreSQL con `security_invoker`, para que se apliquen las políticas RLS de `supabase/web_access.sql`).
 Solo exponen productos `active` y enlaces activos, con el modelo canónico ya resuelto para los modelos retail (TC).
 La web lee estas vistas en vivo (Supabase) o su copia `web/data/catalogue.json` (`python -m tri.cli export-web`).

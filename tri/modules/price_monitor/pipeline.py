@@ -1,14 +1,15 @@
 """Hourly monitor run: read each allowed source, store changes in price_observations, report the rest.
 
 History is stored as change intervals (see ``PriceObservation``): an unchanged offer only moves the latest
-row's ``last_seen_at``; a change opens a new row. An offer that vanishes from a complete store catalogue gets
+row's ``last_seen_at``; a change opens a new row. After more than ``MAX_GAP`` without readings a new row is
+opened even if the values are the same, so the history never claims a value for days nobody looked. An offer that vanishes from a complete store catalogue gets
 a ``not_listed`` row. If a catalogue read fails part-way, nothing is marked as vanished (an extraction
 failure is not evidence that the product is gone).
 """
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Iterable, Optional
 
 from sqlalchemy import func, select
@@ -22,6 +23,13 @@ from tri.modules.price_monitor.sources import MONITORED_RETAILERS, source_for
 log = logging.getLogger(__name__)
 
 COMPARED = ("price", "regular_price", "recommended_price", "availability", "seller", "on_promo", "promo_labels")
+
+MAX_GAP = timedelta(hours=36)    # longer than a night or a failed run of any monitor
+
+
+def _after_gap(last: PriceObservation, now: datetime) -> bool:
+    seen = last.last_seen_at
+    return now - (seen if seen.tzinfo else seen.replace(tzinfo=timezone.utc)) > MAX_GAP
 
 
 def _num(v) -> Optional[float]:
@@ -63,7 +71,8 @@ def record_offers(db, run: ScrapingRun, retailer: Retailer, offers: Iterable, so
         listing_id = o.listing_id or listings.get(o.offer_key) or listings.get(o.handle)
         stats["linked_to_wtb"] += listing_id is not None
         last = latest.get(o.offer_key)
-        if last is not None and _values(last) == _values(o):
+        same = last is not None and _values(last) == _values(o)
+        if same and not _after_gap(last, now):
             last.last_seen_at, last.checks, last.last_run_id = now, (last.checks or 1) + 1, run.id
             if listing_id and not last.listing_id:
                 last.listing_id = listing_id
@@ -71,6 +80,8 @@ def record_offers(db, run: ScrapingRun, retailer: Retailer, offers: Iterable, so
             continue
         if last is None:
             stats["new"] += 1
+        elif same:
+            stats["unchanged"] += 1
         else:
             stats["changed"] += 1
             stats["price_changes"] += _num(last.price) != _num(o.price)

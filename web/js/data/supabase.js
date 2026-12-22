@@ -60,6 +60,20 @@ export async function loadRecentEvents(client, days) {
   }
 }
 
+/** Price intervals of the given retailer pages in the last days. Asked for when a product page opens. */
+export async function loadPriceHistory(client, listingIds, days) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const rows = [];
+  for (let from = 0; listingIds.length; from += PAGE) {
+    const { data, error } = await client.from("web_price_history").select("*").in("listing_id", listingIds).gte("last_seen_at", since)
+      .order("listing_id").order("observation_id").range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  return rows;
+}
+
 /** Keyword repository (table `keywords`). Optional: an empty list until the Excel has been imported. */
 export async function loadKeywordsSupabase(client) {
   return optional(fetchAll(client, "keywords", "id"));

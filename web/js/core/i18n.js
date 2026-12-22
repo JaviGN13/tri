@@ -57,6 +57,23 @@ const INDICATOR_EN = {
 };
 
 const EXACT = {
+  "Tamaño del paquete": "Pack size",
+  "Histórico": "History",
+  "Histórico de precio": "Price history",
+  "Precio leído en cada tienda en los últimos 90 días. Donde la línea se corta no hubo lecturas.": "Price read at each retailer in the last 90 days. Where the line breaks there were no readings.",
+  "Último precio": "Last price",
+  "Mínimo": "Minimum",
+  "Días con lectura": "Days with readings",
+  "Mínimo de 30 días": "30-day minimum",
+  "Mínimo visto (30 días incompletos)": "Lowest seen (30 days incomplete)",
+  "Vendedor:": "Seller:",
+  "Hay precios fuera de rango sin contar: revisar asociación": "Out-of-range prices left out: check the match",
+  "El histórico se ve con sesión iniciada (datos en vivo).": "The history is shown when signed in (live data).",
+  "Cargando histórico…": "Loading history…",
+  "sin lectura": "no reading",
+  "El gráfico muestra una ficha por tienda (la más leída); la tabla las incluye todas.": "The chart shows one page per retailer (the most read one); the table includes all.",
+  "Ninguna ficha de este producto tiene lecturas de precio en los últimos 90 días.": "No page of this product has price readings in the last 90 days.",
+  "No se pudo cargar el histórico: ": "Could not load the history: ",
   "Esta semana": "This week",
   "Qué ha pasado": "What happened",
   "Antes → ahora": "Before → now",
@@ -305,6 +322,9 @@ for (const [dict, labels] of [[EXACT, INDICATOR_EN], [EXACT_ZH, INDICATOR_ZH]]) 
 
 // Texts with numbers or names inside. `$n` = captured group.
 const PATTERNS = [
+  [/^Paquete de (\d+)$/, "Pack of $1"],
+  [/^(\d+) de 30$/, "$1 of 30"],
+  [/^Histórico de precio de (.+)$/, "Price history of $1"],
   [/^Se muestran (\d+) de (.+)\. El Excel incluye todos\.$/, "Showing $1 of $2. The Excel file includes all."],
   [/^Otros (.+) cambios fueron pequeños o volvieron a su valor inicial\.$/, "Another $1 changes were small or went back to their initial value."],
   [/^(.+) productos del catálogo aplican a esta tienda$/, "$1 catalogue products apply to this retailer"],

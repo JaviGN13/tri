@@ -32,6 +32,23 @@ export const INDICATOR_ZH = {
 };
 
 export const EXACT_ZH = {
+  "Tamaño del paquete": "包装数量",
+  "Histórico": "历史",
+  "Histórico de precio": "价格历史",
+  "Precio leído en cada tienda en los últimos 90 días. Donde la línea se corta no hubo lecturas.": "过去 90 天在各零售商读取的价格。线条中断处表示没有读取数据。",
+  "Último precio": "最新价格",
+  "Mínimo": "最低价",
+  "Días con lectura": "有读取的天数",
+  "Mínimo de 30 días": "30 天最低价",
+  "Mínimo visto (30 días incompletos)": "已见最低价（30 天数据不完整）",
+  "Vendedor:": "卖家：",
+  "Hay precios fuera de rango sin contar: revisar asociación": "已排除超出范围的价格：请检查匹配",
+  "El histórico se ve con sesión iniciada (datos en vivo).": "登录后可查看历史（实时数据）。",
+  "Cargando histórico…": "正在加载历史…",
+  "sin lectura": "无读取",
+  "El gráfico muestra una ficha por tienda (la más leída); la tabla las incluye todas.": "图表每个零售商显示一个页面（读取最多的）；表格包含全部。",
+  "Ninguna ficha de este producto tiene lecturas de precio en los últimos 90 días.": "过去 90 天内该产品没有任何页面有价格读取。",
+  "No se pudo cargar el histórico: ": "无法加载历史：",
   "Esta semana": "本周",
   "Qué ha pasado": "发生了什么",
   "Antes → ahora": "之前 → 现在",
@@ -278,6 +295,9 @@ export const EXACT_ZH = {
 
 // Texts with numbers or names inside. `$n` = captured group. Same order as the English patterns.
 export const PATTERNS_ZH = [
+  [/^Paquete de (\d+)$/, "$1 件装"],
+  [/^(\d+) de 30$/, "$1 / 30"],
+  [/^Histórico de precio de (.+)$/, "$1 的价格历史"],
   [/^Se muestran (\d+) de (.+)\. El Excel incluye todos\.$/, "显示 $1 / $2。Excel 包含全部内容。"],
   [/^Otros (.+) cambios fueron pequeños o volvieron a su valor inicial\.$/, "另有 $1 项变化较小或已恢复初始值。"],
   [/^(.+) productos del catálogo aplican a esta tienda$/, "目录中有 $1 个产品适用于此零售商"],

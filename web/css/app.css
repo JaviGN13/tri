@@ -21,6 +21,7 @@
   --card-border: transparent;
   --c-block: var(--data-2); --c-overall: var(--data-2);
   --thumb-bg: #f3f6f7; --radius: 14px;
+  --s-1: #7e84fa; --s-2: #e0780c; --s-3: #1c93c9; --s-4: #e0508f;
   color-scheme: dark;
 }
 [data-theme="light"] {
@@ -34,6 +35,7 @@
   --card-border: transparent;
   --c-block: var(--data-1); --c-overall: var(--data-1);
   --thumb-bg: #f3f6f7;
+  --s-1: #4046ca; --s-2: #f68511; --s-3: #1387c9; --s-4: #de3d82;
   color-scheme: light;
 }
 
@@ -406,6 +408,26 @@ td.chips .chip { margin: 0 4px 4px 0; }
 .auth-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); text-align: left; }
 .auth-form .btn.primary { justify-content: center; padding: 9px; }
 .auth-form .btn.link { justify-self: center; }
+/* Price history chart (js/core/lineChart.js). Series colours: --s-1…4, one per retailer. */
+.pack-tabs { margin-bottom: 12px; }
+.lchart { margin-bottom: 14px; }
+.lchart-key { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; padding: 0; font-size: 12px; color: var(--muted); }
+.lchart-key li, .lchart-tip div { display: flex; align-items: center; gap: 6px; }
+.lchart i, .swatch { display: inline-block; width: 12px; height: 4px; border-radius: 2px; flex: none; vertical-align: middle; }
+.lchart-box { position: relative; }
+.lchart-plot { min-height: 250px; }
+.lchart svg { display: block; touch-action: pan-y; }
+.lchart text { fill: var(--muted); font-size: 11.5px; }
+.lchart text.lchart-name { fill: var(--text); font-size: 12px; }
+.lchart-grid { stroke: var(--line-soft); }
+.lchart-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.lchart-lead { fill: none; stroke: var(--line); }
+.lchart-cursor { stroke: var(--faint); }
+.lchart-tip { position: absolute; top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); box-shadow: var(--card-shadow);
+  font-size: 12px; white-space: nowrap; pointer-events: none; display: grid; gap: 3px; z-index: 2; }
+.lchart-tip[hidden] { display: none; }
+.lchart-tip b { margin-left: auto; padding-left: 12px; }
+
 .spinner { width: 26px; height: 26px; border: 3px solid var(--line); border-top-color: var(--brand); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
