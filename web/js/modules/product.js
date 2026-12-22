@@ -4,8 +4,8 @@
 import { h, append, clear, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
-import { productTitle, chip, emptyState, variantLinks, gapHints, retailerLink } from "../core/ui.js";
-import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status, badge } from "../core/scorecard.js";
+import { productTitle, chip, emptyState, variantLinks, gapHints, retailerLink, backLink } from "../core/ui.js";
+import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status, badge, revealDetail } from "../core/scorecard.js";
 import { productScore, retailerApplies, priceRatio, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
 import { loadPriceHistory } from "../data/supabase.js";
@@ -191,17 +191,16 @@ export default {
   description: "Todo sobre un producto en una página.",
   render({ cat, params, set, back }) {
     const p = cat.products.find((x) => String(x.id) === String(params.id));
-    const backLink = h("a", { class: "back", href: back || buildHash("products"),
-      onclick: (e) => { if (back) { e.preventDefault(); history.back(); } } }, "← Volver a la lista");
-    if (!p) return [backLink, emptyState("Este producto no existe o ya no está activo en el catálogo.")];
+    const goBack = backLink(back, "products");
+    if (!p) return [goBack, emptyState("Este producto no existe o ya no está activo en el catálogo.")];
     document.title = `${p.model} · TRI`;
     const s = productScore(p, cat.retailers);
     return [
-      h("div", { class: "page-top" }, backLink, h("div", { class: "actions" }, jumpNav(), viewToggle(params, set))),
+      h("div", { class: "page-top" }, goBack, h("div", { class: "actions" }, jumpNav(), viewToggle(params, set))),
       h("div", { class: "product-layout" },
         factSheet(p, s),
         h("div", { class: "product-main" },
-          section("resumen", "Resumen", "Nota de cada bloque en todas las tiendas, con sus indicadores.", scoreboard(s, { main: false })),
+          section("resumen", "Resumen", "Nota de cada bloque en todas las tiendas, con sus indicadores.", scoreboard(s, { main: false, pick: (k) => revealDetail("#sec-tiendas", k) })   /* a block shows its column per retailer */),
           section("tiendas", "Por tienda", "Cada bloque en cada tienda. Pasa el ratón por un guion para ver por qué falta el dato.",
             perRetailer(p, cat, params)),
           section("fichas", "Precio, stock y Buy Box por ficha", "Lo que mostró cada ficha de tienda en la última lectura. Índice = precio / referencia × 100.",

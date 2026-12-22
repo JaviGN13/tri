@@ -40,13 +40,17 @@ web/
   js/auth.js                login, invitación y recuperación de contraseña (Supabase Auth)
   js/data/model.js          construye el catálogo: fusiona modelos TC con su Tapo, separa enlaces oficiales y no oficiales
   js/data/{local,supabase,source}.js
-  js/core/                  DOM seguro (sin innerHTML), router por hash, formato es-ES, CSV
+  js/core/                  DOM seguro (sin innerHTML; `keepFocus` conserva foco y cursor al repintar), router por hash, formato es-ES, CSV
   js/data/scoring.js        puntuaciones de los bloques Presencia, Precio, Reputación, Ficha y conversión, el
                             Índice TRI y los indicadores de cada bloque (pesos y reglas en un solo sitio)
+  js/modules/radar.js       Radar: una tarjeta por señal con su recuento; `?rule=` abre la lista de esa señal
   js/core/scorecard.js      tablas con cabecera agrupada por bloque y mapa de calor, marcador, barra del Índice TRI
-  js/core/i18n.js           idioma de la interfaz (ES / EN)
+  js/core/i18n.js           idioma de la interfaz (ES / EN / 中文); el chino en i18n-zh.js
+  js/core/i18n-more.js      más textos y patrones, una fila por frase con sus dos traducciones: añadir aquí los nuevos
   js/core/motion.js         animaciones: entrada de cada página, números que cuentan, donut que se dibuja (CSS «Motion»);
+                            cifras y barras que se mueven al filtrar, menú con pastilla que se desliza, foco bajo el ratón;
                             nada se mueve si el sistema pide movimiento reducido
+  js/core/network.js        gráfico animado de red (cabecera de las vistas y fondo del login)
   js/theme-boot.js          aplica el modo claro / oscuro guardado antes de pintar
   js/modules/registry.js    pestañas del scorecard y barra de iconos (RAIL)
   js/core/icons.js          iconos de la barra (SVG propios)
@@ -103,7 +107,7 @@ que guardan los procesos) no se traducen. Una frase que falte en el diccionario 
 exportaciones CSV siguen en español.
 
 - **Presencia** (con datos): por producto y tienda, ficha enlazada desde la web oficial = 100,
-  ficha encontrada por búsqueda web o manual = 75, solo enlace genérico = 30, sin enlace = 0. La Tienda Oficial
+  ficha encontrada por búsqueda web o manual = 100 también, solo enlace genérico = 30, sin enlace = 0. La Tienda Oficial
   Tapo solo cuenta para productos Tapo. *Surtido* = parte de los pares producto × tienda con ficha de producto.
   *Buscador* (posición en el buscador de cada tienda) aún no se mide: se muestra «pendiente».
 - **Precio**, **Reputación** y **Ficha y conversión** (datos parciales, reglas provisionales en

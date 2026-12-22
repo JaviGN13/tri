@@ -86,13 +86,15 @@ function indicatorCell(id, m, retailer = "") {
   return td;
 }
 
-/** Sortable header: params.sort = "key" or "-key" (descending). */
+const ariaSort = (key, cur = "") => (cur === key ? "ascending" : cur === `-${key}` ? "descending" : null);
+
+/** Sortable header, a button so it also works with the keyboard: params.sort = "key" or "-key" (descending). */
 export function sortHeader(label, key, params, set, cls = "") {
   const cur = params.sort || "";
   const active = cur === key || cur === `-${key}`;
   const next = cur === `-${key}` ? key : `-${key}`;
-  return h("th", { class: `sortable ${cls} ${active ? "sorted" : ""}`, onclick: () => set({ sort: next }), title: "Ordenar" },
-    label, active ? (cur.startsWith("-") ? " ↓" : " ↑") : "");
+  return h("th", { class: `sortable ${cls} ${active ? "sorted" : ""}`, onclick: () => set({ sort: next }), title: "Ordenar", "aria-sort": ariaSort(key, cur) },
+    h("button", { type: "button", class: "th-sort", dataset: { focusKey: `sort-${key}` } }, label, active ? (cur.startsWith("-") ? " ↓" : " ↑") : ""));
 }
 
 export function sortRows(rows, sort, accessors) {
@@ -139,7 +141,8 @@ export function scoreHead(lead, params, set) {
     PILLARS.map((p) => h("th", { class: `grp c-${p.color}`, colspan: d ? 1 + indicatorsOf(p.id, params.retailer).length : 1, title: p.how },
       dot(), h("span", { class: "grp-name" }, p.label),
       p.status !== "live" && h("span", { class: "grp-note" }, "datos parciales"))),
-    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how }, dot(), h("span", { class: "grp-name" }, OVERALL.label)));
+    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how, "aria-sort": ariaSort("overall", params.sort) }, dot(),
+      h("button", { type: "button", class: "th-sort grp-name", dataset: { focusKey: "sort-overall" } }, OVERALL.label)));
   const sub = h("tr", { class: "sub-row" },
     PILLARS.map((p) => [
       (() => { const th = sortHeader("Nota", p.id, params, set, `score-h c-${p.color} first`); th.title = p.how; return th; })(),
@@ -271,20 +274,80 @@ function target(v) {
 }
 
 /**
+ * "Ver detalle →" in the corner of a clickable block. It is the block's real button (keyboard focus, screen readers);
+ * the rest of the card answers to the mouse. It slides in on hover and on keyboard focus.
+ */
+const goCue = (pick, key, label) => h("button", { class: "go-cue", type: "button", title: `Ver detalle: ${label}`,
+  onclick: (e) => { e.stopPropagation(); pick(key); } }, "Ver detalle", h("span", { class: "go-arrow", "aria-hidden": "true" }, "→"));
+
+/**
+ * Props that make a scoreboard element open its detail: `pick(key)` with key = block id, "overall" or "m_<indicator>".
+ * `button` = the element itself is the button (indicator rows: their text, label and value, is the accessible name);
+ * otherwise only the mouse uses it and goCue() is the button, so no button ever sits inside another.
+ */
+function clickable(pick, key, { button = false } = {}) {
+  if (!pick) return {};
+  const go = (e) => { e.stopPropagation(); pick(key); };
+  const props = { "data-pick": key, onclick: (e) => { if (!e.target.closest("a, button")) go(e); } };
+  if (!button) return props;
+  return { ...props, role: "button", tabindex: 0,
+    onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } } };
+}
+
+/**
+ * First sort when a block or indicator is picked: worst first. Scores and most indicators are worse when lower;
+ * the Índice precio is worse when higher (100 = at the reference price, above = more expensive).
+ * A second pick of the same thing reverses it.
+ */
+export function pickSort(key, current = "") {
+  const first = key.startsWith("m_") && INDICATORS[key.slice(2)]?.unit === "index" ? `-${key}` : key;
+  return current === first ? (first.startsWith("-") ? first.slice(1) : `-${first}`) : first;
+}
+
+/** Block (colour) of a scoreboard key: "presence", "overall" or "m_<indicator>". */
+const colorOf = (key) => key === "overall" ? OVERALL.color
+  : (PILLARS.find((p) => p.id === (key.startsWith("m_") ? INDICATORS[key.slice(2)]?.block : key)) || OVERALL).color;
+
+/**
+ * Scrolls to the table behind a block and makes that block's column flash, so the click visibly lands somewhere.
+ * `where` = the element holding the table (or a CSS selector inside `root`). `jump: false` = leave page and focus where they are.
+ */
+export function revealDetail(where, key, root = document, { jump = true } = {}) {
+  const box = typeof where === "string" ? root.querySelector(where) : where;
+  if (!box) return;
+  const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (jump) box.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });   // .table-wrap has scroll-margin-top
+  const cells = [...box.querySelectorAll(`.c-${colorOf(key)}:is(th, td)`)];
+  cells.forEach((c) => { c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); });
+  setTimeout(() => cells.forEach((c) => c.classList.remove("flash")), 2000);
+  // On narrow screens the column can sit off to the right: scroll the table sideways to it.
+  const sorted = box.querySelector("th.sorted") || cells.find((c) => c.tagName === "TH");
+  const scroller = sorted?.closest(".table-wrap, .table-scroll");
+  if (sorted && scroller && scroller.scrollWidth > scroller.clientWidth) {
+    const lead = box.querySelector("th.lead")?.offsetWidth || 0;
+    scroller.scrollTo({ left: Math.max(0, sorted.offsetLeft - lead - 16), behavior: smooth ? "smooth" : "auto" });
+  }
+  // Keyboard users land on the column they asked for (its header), not on the top of the page.
+  if (sorted && jump) { sorted.tabIndex = -1; sorted.focus({ preventScroll: true }); }
+}
+
+/**
  * Scoreboard. With `main` (the scorecard views): a top row with the Índice TRI donut and small stats, and a chart
  * of the Índice TRI by retailer (`bars` = retailerScores rows), then one card per block with its score, the distance
  * to 70, a bar in the block colour and its indicators. Without `main`: only the block cards.
  */
-export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, bars = null, current = "", retailer = current } = {}) {
+export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, bars = null, current = "", retailer = current, pick = null } = {}) {
   const big = (v) => isVal(v) ? h("span", { class: "sb-num" }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
-  const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
+  const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how, ...clickable(pick, p.id) },
     h("div", { class: "sb-head" }, badge(BLOCK_ICON[p.id]), p.label,
-      p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
+      p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial"),
+      pick && goCue(pick, p.id, p.label)),
     h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100")),
     target(s[p.id]),
     fewPages(s, p.id) && h("span", { class: "muted small", title: FEW_PAGES }, h("span", {}, "Muestra insuficiente"), " · ", h("span", {}, fewPages(s, p.id))),
     h("div", { class: "meter block" }, h("span", { style: `width:${isVal(s[p.id]) ? Math.round(s[p.id]) : 0}%` })),
-    h("dl", { class: "sb-inds" }, indicatorsOf(p.id, retailer).map((k) => h("div", { title: INDICATORS[k].how },
+    h("dl", { class: "sb-inds" }, indicatorsOf(p.id, retailer).map((k) => h("div", { title: INDICATORS[k].how,
+      ...clickable(INDICATORS[k].pending ? null : pick, `m_${k}`, { button: true }) },
       h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
   if (!main) return h("section", { class: "scoreboard no-main", "aria-label": "Resumen del scorecard" }, blocks);
   const chart = bars && retailerBars(bars, current);
@@ -295,8 +358,8 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
         h("div", { class: "kpi-card-body" }, h("span", { class: "kpi-card-label" }, k.label),
           h("strong", { class: "kpi-card-value" }, k.value), k.hint && h("span", { class: "kpi-card-hint" }, k.hint))))),
     h("div", { class: "sb-top" },
-      h("div", { class: "sb-card sb-index c-overall", title: OVERALL.how },
-        h("div", { class: "card-head" }, h("h2", {}, badge("scorecard"), OVERALL.label), h("span", { class: "card-sub" }, scope)),
+      h("div", { class: "sb-card sb-index c-overall", title: OVERALL.how, ...clickable(pick, "overall") },
+        h("div", { class: "card-head" }, h("h2", {}, badge("scorecard"), OVERALL.label), h("span", { class: "card-sub" }, scope, pick && goCue(pick, "overall", OVERALL.label))),
         h("div", { class: "sb-index-body" }, donut(s), h("div", { class: "sb-index-side" },
           h("div", { class: "sb-index-status" }, status(s.overall), target(s.overall)),
           donutKey(s),
@@ -310,6 +373,27 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
           h("span", { class: "card-sub" }, "Cada color es lo que aporta un bloque")),
         chart)),
     blocks);
+}
+
+/**
+ * One-line summary for the views whose table comes first: the Índice TRI and each block as a small button that sorts
+ * the table by it (worst first; again, best first). `alert` = optional { text, href } at the end of the line.
+ */
+export function scoreStrip(s, { sort = "", pick, alert = null }) {
+  const item = (p) => {
+    const v = s[p.id], on = sort === p.id || sort === `-${p.id}`;
+    return h("button", { type: "button", class: `strip-item c-${p.color} ${on ? "on" : ""}`, title: p.how, "aria-pressed": String(on),
+      dataset: { focusKey: `strip-${p.id}` }, onclick: () => pick(p.id) },
+      badge(BLOCK_ICON[p.id], 14),
+      h("span", { class: "strip-label" }, p.label),
+      h("strong", {}, isVal(v) ? Math.round(v) : "—"),
+      h("span", { class: `strip-bar ${isVal(v) ? `b-${band(v)}` : ""}`, "aria-hidden": "true" }, h("span", { style: `width:${isVal(v) ? Math.round(v) : 0}%` })),
+      on && h("span", { class: "strip-order" }, sort.startsWith("-") ? "mejores primero" : "peores primero"));
+  };
+  return h("section", { class: "strip", "aria-label": "Resumen del scorecard" },
+    h("div", { class: "strip-items" }, [OVERALL, ...PILLARS].map(item)),
+    h("p", { class: "strip-note" }, h("span", {}, "Pulsa un bloque para ordenar la tabla por su nota."),
+      alert && h("a", { href: alert.href }, alert.text)));
 }
 
 /** Legend explaining each block, its indicators and whether it has data. */

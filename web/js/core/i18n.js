@@ -5,6 +5,7 @@
 // A phrase that is missing simply stays in Spanish.
 
 import { PILLARS, INDICATORS } from "../data/scoring.js";
+import { MORE, MORE_PATTERNS } from "./i18n-more.js";
 import { EXACT_ZH, PATTERNS_ZH, PILLAR_HOW_ZH, INDICATOR_ZH } from "./i18n-zh.js";
 
 const KEY = "tri.lang";
@@ -23,9 +24,9 @@ export function setLang(lang) {
 }
 
 const PILLAR_HOW_EN = {
-  presence: "Presence of each product at each retailer from the purchase links: product page linked from the official " +
-    "site = 100; page found by web search or added by hand = 75; only a generic link (retailer search or category) = 30; " +
-    "no link = 0. Position in each retailer's search is not measured yet.",
+  presence: "Commercial presence of each product at each retailer: product page = 100, whether it comes from the official " +
+    "site, a web search or was added by hand; only a generic link (retailer search or category) = 30; no link = 0. " +
+    "Position in each retailer's search is not measured yet.",
   price: "Provisional. Current price against the RRP of the same variant: the one shown by the Tapo Official Store or, if none, " +
     "the one retailers show; if nobody shows it, the official store's price. At or below = 100; each 1 % above takes 4 points off " +
     "(25 % or more = 0). Prices from third-party sellers (Buy Box held by a third party), out-of-stock pages and readings older than " +
@@ -42,6 +43,10 @@ const PILLAR_HOW_EN = {
 const INDICATOR_EN = {
   assortment: ["Assortment", "Share of product × retailer pairs that have a product page (not just a generic link)."],
   search: ["Search", "Amazon only: generic priority-A keywords where one of our products is among the 3 most clicked, with more weight for the most searched. Source: Brand Analytics, last week read. Not part of the score. Other retailers have no source. Detail in Keyword health."],
+  wtb: ["Official WTB", "Purchase links of the official site (Where to Buy) that open the product page and not a search or category " +
+    "of the retailer. It measures the quality of Where to Buy, not presence at the retailer."],
+  keywords: ["Keywords", "Average share of the titles read that carry each generic priority A keyword of their category, with more weight for the most searched. " +
+    "Brand keywords do not count. Not part of the score. Details in Keyword health."],
   priceIndex: ["Price index", "Current price / reference price × 100 (RRP or, if nobody shows it, the official store price). 100 = at " +
     "reference; below 100 = cheaper; above 100 = more expensive. Third-party sellers, out-of-stock pages and readings older than 7 days do not count."],
   erosion: ["Erosion", "Pages priced more than 15 % below the RRP, over those with an RRP to compare with. The higher it is, the more the " +
@@ -252,7 +257,7 @@ const EXACT = {
   "Buscar modelo, nombre, TC, ASIN…": "Search model, name, TC, ASIN…", "Buscar": "Search",
   "Marca": "Brand", "Sección": "Section", "Categoría": "Category", "Tienda": "Retailer", "Enlaces": "Links",
   "Quitar filtros": "Clear filters", "Exportar CSV": "Export CSV", "Detalle": "Detail", "Solo notas": "Scores only",
-  "Columnas": "Columns", "‹ Anterior": "‹ Previous", "Siguiente ›": "Next ›", "Ordenar": "Sort",
+  "Columnas": "Columns", "‹ Anterior": "‹ Previous", "Siguiente ›": "Next ›", "Ver detalle": "View details", "Ordenar": "Sort",
   "Con enlaces oficiales": "With official links", "Solo enlaces no oficiales": "Only unofficial links", "Sin enlaces": "No links",
   // Scorecard
   "Presencia": "Presence", "Precio": "Price", "Reputación": "Reputation", "Calidad de ficha": "Page quality", "WTB oficial": "Official WTB", "Keywords": "Keywords", "Stock limitado": "Limited stock", "Solo en tienda física": "In store only", "Datos caducados": "Stale data", "Precio fuera de rango: revisar asociación": "Price out of range: check the match", "Ficha": "Page",
@@ -452,6 +457,18 @@ const PATTERNS = [
   [/^(.+) · TRI$/, (m, t) => `${EXACT[t] || t} · TRI`],
 ];
 PATTERNS_ZH.push([/^(.+) · TRI$/, (m, t) => `${EXACT_ZH[t] || t} · TRI`]);
+PATTERNS.push([/^Ver detalle: (.+)$/, (m, t) => `View details: ${EXACT[t] || t}`]);
+PATTERNS_ZH.push([/^Ver detalle: (.+)$/, (m, t) => `查看详情：${EXACT_ZH[t] || t}`]);
+
+for (const [es, en, zh] of MORE) {
+  EXACT[es] ??= en;
+  EXACT_ZH[es] ??= zh;
+}
+/** Text with its variable parts: the part is a string with $1… or a function (translate, match, groups…). */
+const more = (i) => MORE_PATTERNS.map((row) => [row[0], typeof row[i] === "string" ? row[i]
+  : (...m) => row[i](translate, ...m.slice(0, -2))]);
+PATTERNS.unshift(...more(1));
+PATTERNS_ZH.unshift(...more(2));
 
 const DICTS = { en: [EXACT, PATTERNS], zh: [EXACT_ZH, PATTERNS_ZH] };
 
@@ -467,6 +484,12 @@ export function translate(text) {
   for (const [re, to] of PATTERNS) {
     if (re.test(text)) return text.replace(re, to);
     if (re.test(core)) return lead + core.replace(re, to) + trail;
+  }
+  // "8 img · 5 viñetas · vídeo": each part on its own
+  if (text.includes("·")) {
+    const parts = text.split("·");
+    const done = parts.map((p) => (p.trim() ? translate(p) : p));
+    if (done.some((p, i) => p !== parts[i])) return done.join("·");
   }
   return text;
 }

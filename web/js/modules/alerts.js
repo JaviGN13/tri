@@ -1,7 +1,7 @@
 // Alertas: the user's notifications in the platform (Avisos) and what they want to hear about, when and where
 // (Preferencias). Events are detected every hour by `python -m tri.cli notify`; see docs/notifications.md.
 
-import { h, clear, append } from "../core/dom.js";
+import { h, clear, append, keepFocus } from "../core/dom.js";
 
 const fill = (el, ...children) => append(clear(el), children);
 import { dateTime, num } from "../core/format.js";
@@ -47,14 +47,14 @@ function itemView(d, onOpen) {
     h("div", { class: "alert-actions" },
       ev.product_id && h("a", { class: "btn small", href: buildHash("product", { id: ev.product_id }), onclick: () => onOpen(d) }, "Ver producto"),
       ev.url && h("a", { class: "btn small ghost", href: ev.url, target: "_blank", rel: "noopener noreferrer", onclick: () => onOpen(d) }, "Abrir tienda"),
-      !d.read_at && h("button", { class: "btn small ghost", onclick: () => onOpen(d, true) }, "Marcar leído")));
+      !d.read_at && h("button", { class: "btn small ghost", onclick: () => onOpen(d) }, "Marcar leído")));
 }
 
 function inboxView(auth, params, set, box) {
   const client = auth.client;
   const filter = { topic: params.topic || "", unread: params.unread === "1" };
-  const load = async () => {
-    fill(box, h("div", { class: "loading small" }, h("div", { class: "spinner" })));
+  fill(box, h("div", { class: "loading small" }, h("div", { class: "spinner" })));
+  const load = async (problem = "") => {
     let rows;
     try { rows = await loadInbox(client); } catch (err) {
       fill(box, h("p", { class: "notice error" }, "No se pudieron cargar los avisos: ", err.message));
@@ -63,14 +63,15 @@ function inboxView(auth, params, set, box) {
     const unread = rows.filter((d) => !d.read_at);
     setUnreadBadge(unread.length);
     const shown = rows.filter((d) => (!filter.topic || d.event.topic === filter.topic) && (!filter.unread || !d.read_at));
-    const open = async (d, rerender) => {
-      if (d.read_at) return;
-      d.read_at = new Date().toISOString();
-      try { await markRead(client, [d.id]); } catch (err) { console.warn(err); }
-      if (rerender) load();
+    const mark = async (ids) => {
+      let problem = "";
+      try { await markRead(client, ids); } catch (err) { problem = err.message || String(err); }
+      load(problem);
     };
+    const open = (d) => { if (!d.read_at) mark([d.id]); };
     const byGroup = Object.fromEntries(GROUPS.map((g) => [g, rows.filter((d) => TOPIC_BY_ID[d.event.topic]?.group === g).length]));
-    fill(box, 
+    keepFocus(box, () => fill(box,
+      problem && h("p", { class: "notice error", role: "alert" }, "No se pudo marcar como leído: ", problem),
       h("div", { class: "kpis alert-kpis" },
         h("div", { class: "kpi" }, h("div", { class: "kpi-label" }, "Sin leer"), h("div", { class: "kpi-value" }, num(unread.length))),
         GROUPS.filter((g) => byGroup[g]).map((g) => h("div", { class: "kpi" }, h("div", { class: "kpi-label" }, g), h("div", { class: "kpi-value" }, num(byGroup[g]))))),
@@ -79,14 +80,11 @@ function inboxView(auth, params, set, box) {
           h("option", { value: "" }, "Todos los temas"),
           TOPICS.map((t) => h("option", { value: t.id, selected: t.id === filter.topic }, t.label))),
         h("label", { class: "check" }, h("input", { type: "checkbox", checked: filter.unread, onchange: (e) => set({ unread: e.target.checked ? "1" : "" }) }), "Solo sin leer"),
-        unread.length > 0 && h("button", { class: "btn", onclick: async () => {
-          try { await markRead(client, unread.map((d) => d.id)); } catch (err) { console.warn(err); }
-          load();
-        } }, "Marcar todo como leído")),
+        unread.length > 0 && h("button", { class: "btn", onclick: () => mark(unread.map((d) => d.id)) }, "Marcar todo como leído")),
       shown.length
         ? h("section", { class: "card" }, h("ul", { class: "alert-list" }, shown.map((d) => itemView(d, open))))
         : emptyState(rows.length ? "No hay avisos con estos filtros." :
-          "Aún no tienes avisos. Elige temas en Preferencias: los cambios se comprueban cada hora."));
+          "Aún no tienes avisos. Elige temas en Preferencias: los cambios se comprueban cada hora.")));
   };
   load();
 }
@@ -107,10 +105,14 @@ function multi(options, chosen, onChange, allLabel) {
       } }), o)));
 }
 
+/** Preferences being edited and not saved yet: they survive a change of theme, language or section. */
+let draft = null;
+
 function prefsView(auth, cat, box) {
   const live = auth.mode === "supabase" && auth.user;
   let prefs = defaultPrefs(auth.user?.email);
-  const msg = h("div");
+  const msg = h("div", { role: "status" });
+  const keepDraft = () => { if (live) draft = { user: auth.user.id, prefs }; };
   const draw = () => {
     const s = prefs.settings;
     const hours = Array.from({ length: 24 }, (_, i) => [i, `${String(i).padStart(2, "0")}:00`]);
@@ -124,18 +126,33 @@ function prefsView(auth, cat, box) {
           t.threshold && h("label", { class: "muted small" }, "Cambio mínimo (%)",
             h("input", { type: "number", min: 0, max: 100, step: 0.5, value: x.min_change_pct ?? "", placeholder: "cualquiera",
               oninput: (e) => { x.min_change_pct = e.target.value === "" ? null : Number(e.target.value); } }))));
-      return h("tr", { class: x.enabled ? "" : "off" },
-        h("td", {}, toggle(x.enabled, (v) => { x.enabled = v; draw(); }, "Activar")),
+      const active = toggle(x.enabled, (v) => {   // an active topic always has somewhere to arrive
+        x.enabled = v;
+        if (v && !x.in_app && !x.email) x.in_app = true;
+        sync();
+      }, "Activar");
+      const inApp = toggle(x.in_app, (v) => { x.in_app = v; sync(); }, "Plataforma");
+      const byEmail = toggle(x.email, (v) => { x.email = v; sync(); }, "Email");
+      const sync = () => {
+        if (!x.in_app && !x.email) x.enabled = false;
+        for (const [el, v] of [[active, x.enabled], [inApp, x.in_app], [byEmail, x.email]]) el.querySelector("input").checked = v;
+        row.classList.toggle("off", !x.enabled);
+      };
+      const row = h("tr", { class: x.enabled ? "" : "off" },
+        h("td", {}, active),
         h("td", {}, h("strong", {}, t.label), h("div", { class: "muted small" }, t.hint), filters),
-        h("td", { class: "center" }, toggle(x.in_app, (v) => { x.in_app = v; }, "Plataforma")),
-        h("td", { class: "center" }, toggle(x.email, (v) => { x.email = v; }, "Email")),
+        h("td", { class: "center" }, inApp),
+        h("td", { class: "center" }, byEmail),
         h("td", {}, h("select", { "aria-label": "Cuándo", onchange: (e) => { x.frequency = e.target.value; } },
           FREQUENCIES.map(([v, l]) => h("option", { value: v, selected: x.frequency === v }, l)))));
+      return row;
     };
     fill(box, 
       !live && h("p", { class: "notice warn" }, "Las preferencias se guardan por usuario en la plataforma con sesión iniciada. " +
         "En la copia local puedes verlas, pero no guardarlas."),
-      live && !prefs.saved && h("p", { class: "notice" }, "Aún no has guardado tus preferencias: no recibirás avisos hasta que lo hagas. " +
+      live && draft && h("p", { class: "notice warn until-saved" }, "Tienes cambios sin guardar. ",
+        h("button", { class: "btn link", onclick: () => { draft = null; start(); } }, "Descartar cambios")),
+      live && !prefs.saved && h("p", { class: "notice until-saved" }, "Aún no has guardado tus preferencias: no recibirás avisos hasta que lo hagas. " +
         "Te proponemos todo en la plataforma y nada por email."),
       h("section", { class: "card" },
         h("h2", {}, "Cuándo y dónde"),
@@ -166,6 +183,8 @@ function prefsView(auth, cat, box) {
           try {
             await savePrefs(auth.client, auth.user, prefs);
             prefs.saved = true;
+            draft = null;
+            box.querySelectorAll(".until-saved").forEach((el) => el.remove());
             msg.append(h("p", { class: "notice ok" }, "Preferencias guardadas."));
           } catch (err) {
             msg.append(h("p", { class: "notice error" }, "No se pudieron guardar: ", err.message));
@@ -173,10 +192,17 @@ function prefsView(auth, cat, box) {
           e.target.disabled = false;
         } }, "Guardar preferencias")));
   };
-  if (!live) return draw();
-  fill(box, h("div", { class: "loading small" }, h("div", { class: "spinner" })));
-  loadPrefs(auth.client, auth.user).then((p) => { prefs = p; draw(); })
-    .catch((err) => fill(box, h("p", { class: "notice error" }, "No se pudieron cargar tus preferencias: ", err.message)));
+  box.addEventListener("input", keepDraft);
+  box.addEventListener("change", keepDraft);
+  const start = () => {
+    if (!live) return draw();
+    if (draft?.user === auth.user.id) { prefs = draft.prefs; return draw(); }
+    draft = null;
+    fill(box, h("div", { class: "loading small" }, h("div", { class: "spinner" })));
+    loadPrefs(auth.client, auth.user).then((p) => { prefs = p; draw(); })
+      .catch((err) => fill(box, h("p", { class: "notice error" }, "No se pudieron cargar tus preferencias: ", err.message)));
+  };
+  start();
 }
 
 export default {

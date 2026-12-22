@@ -4,7 +4,7 @@
 import { h, extLink, select } from "../core/dom.js";
 import { num, pct, dateTime, fold } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
-import { pageHeader, emptyState, chip, kpi } from "../core/ui.js";
+import { pageHeader, emptyState, chip, kpi, searchBox } from "../core/ui.js";
 import { unmappedView } from "./amazonUnmapped.js";
 import { asinSummary, totals, delta, MAPPING_ES, ACCESS_ES, REPORT_ES } from "../data/amazon.js";
 
@@ -85,9 +85,7 @@ export default {
     return [
       header, tab,
       h("div", { class: "filters" },
-        h("input", { type: "search", class: "search", placeholder: "Buscar ASIN, modelo, título…", value: params.q || "",
-          "aria-label": "Buscar", dataset: { focusKey: "search" },
-          oninput: (e) => set({ q: e.target.value }, { keepFocus: "search" }) }),
+        searchBox(params.q, "Buscar ASIN, modelo, título…", set),
         select("Periodo", PERIODS, String(days), (v) => set({ days: v === "28" ? "" : v })),
         select("Cuenta", az.accounts, params.account, (v) => set({ account: v })),
         select("Marca", brands, params.brand, (v) => set({ brand: v })),
@@ -112,7 +110,7 @@ export default {
           h("tbody", {}, show.map((r) => {
             const m = MAPPING_ES[r.mapping] || MAPPING_ES.unmapped;
             return h("tr", {},
-              h("td", {}, r.model ? h("strong", {}, r.model) : h("span", { class: "muted small" }, r.title || "Sin datos de catálogo"),
+              h("td", { class: "item" }, r.model ? h("strong", {}, r.model) : h("span", { class: "muted small" }, r.title || "Sin datos de catálogo"),
                 r.brand && h("span", { class: "muted small" }, ` · ${r.brand}`)),
               h("td", { class: "nowrap" }, extLink(`https://www.amazon.es/dp/${encodeURIComponent(r.asin)}`, r.asin)),
               h("td", { class: "num" }, money(r.revenue)), h("td", { class: "num" }, deltaChip(delta(r.revenue, r.prevRevenue))),

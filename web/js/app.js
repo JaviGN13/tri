@@ -1,20 +1,21 @@
 // TRI web platform: boot (auth → data → shell) and routing between modules.
 
-import { h, clear } from "./core/dom.js";
+import { h, clear, keepFocus } from "./core/dom.js";
 import { dateTime, num } from "./core/format.js";
 import { parseHash, buildHash, setParams } from "./core/router.js";
-import { scoreboard } from "./core/scorecard.js";
+import { scoreboard, scoreStrip, revealDetail, pickSort } from "./core/scorecard.js";
 import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
 import { moduleById, DEFAULT_MODULE, NAV } from "./modules/registry.js";
 import { summaryScores, retailerScores } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
-import { getLang, setLang, watch, LANGS, LANG_LABEL } from "./core/i18n.js";
+import { getLang, setLang, watch, LANGS, LANG_LABEL, translate } from "./core/i18n.js";
 import { setUnreadBadge } from "./modules/alerts.js";
 import { stoppedNotice } from "./core/ui.js";
 import { unreadCount } from "./data/notifications.js";
-import { enter, crossFade } from "./core/motion.js";
+import { enter, crossFade, snapshot, pageChange, glide, spotlight } from "./core/motion.js";
+import { heroNetwork } from "./core/network.js";
 
 const root = document.getElementById("app");
 
@@ -36,12 +37,18 @@ const LOGO = () => h("img", { class: "brand-logo", alt: "TP-Link", width: 640, h
 /** Filters shared by the three scorecard views, carried when switching between them. */
 const SHARED = ["q", "brand", "section", "category", "retailer", "links", "view"];
 
+/** Small screens: opens or closes the menu (CSS hides it from the keyboard while closed). */
+function toggleMenu(open = !document.body.classList.contains("nav-open")) {
+  document.body.classList.toggle("nav-open", open);
+  document.querySelector(".menu-btn")?.setAttribute("aria-expanded", String(open));
+}
+
 /** Labelled sidebar: sections by group, data status and session at the bottom. */
 function sidebar(auth, cat) {
   let tone = 0;   // each menu icon takes the next palette colour
-  return h("aside", { class: "side", "aria-label": "Secciones" },
+  return h("aside", { class: "side", id: "side", "aria-label": "Secciones", onclick: (e) => { if (e.target.closest("a")) toggleMenu(false); } },
     h("a", { class: "side-brand", href: "#/" }, LOGO(), h("span", { class: "side-product" }, "Retail Intelligence")),
-    h("nav", { class: "side-nav" }, NAV.map((g) => h("div", { class: "side-group" },
+    h("nav", { class: "side-nav" }, h("span", { class: "side-glider", "aria-hidden": "true" }), NAV.map((g) => h("div", { class: "side-group" },
       h("div", { class: "side-label" }, g.label),
       g.items.map((m) => h("a", { href: buildHash(m.id), class: `side-link t-${(tone++ % 5) + 1} ${m.status === "planned" ? "planned" : ""}`,
         dataset: { id: m.id, keep: g.keep || m.keep ? "1" : "" } }, h("span", { class: "ico" }, icon(m.icon || "scorecard", 16)), h("span", {}, m.title)))))),
@@ -67,7 +74,7 @@ function prefs(remount) {
     h("div", { class: "segmented lang", role: "group", "aria-label": "Idioma" },
       LANGS.map((l) => h("button", { class: l === lang ? "on" : "", "aria-pressed": String(l === lang),
         onclick: () => { if (l !== getLang()) { setLang(l); remount(); } } }, LANG_LABEL[l]))),
-    h("button", { class: "btn icon-btn", "aria-label": theme() === "light" ? "Modo oscuro" : "Modo claro",
+    h("button", { class: "btn icon-btn", dataset: { focusKey: "theme" }, "aria-label": theme() === "light" ? "Modo oscuro" : "Modo claro",
       title: theme() === "light" ? "Modo oscuro" : "Modo claro",
       onclick: () => crossFade(() => { setTheme(theme() === "light" ? "dark" : "light"); remount(); }) }, icon(theme() === "light" ? "moon" : "sun", 18)));
 }
@@ -75,29 +82,49 @@ function prefs(remount) {
 function shell(auth, cat, remount) {
   const main = h("main", { class: "content", id: "content", tabindex: -1 });
   const top = h("header", { class: "topbar" },
-    h("button", { class: "menu-btn", "aria-label": "Menú", onclick: () => document.body.classList.toggle("nav-open") }, icon("menu", 22)),
+    h("button", { class: "menu-btn", "aria-label": "Menú", "aria-controls": "side", "aria-expanded": "false", onclick: () => toggleMenu() }, icon("menu", 22)),
     h("a", { class: "side-brand", href: "#/" }, LOGO()),
     prefs(remount));
   clear(root).append(h("div", { class: "layout" }, sidebar(auth, cat),
     h("div", { class: "main-col" }, top, main),
-    h("div", { class: "scrim", onclick: () => document.body.classList.remove("nav-open") })));
+    h("div", { class: "scrim", onclick: () => toggleMenu(false) })));
   return main;
 }
 
-/** Scoreboard on top of the scorecard views: follows the current filters and retailer. */
-function summary(cat, params) {
+/**
+ * Summary on top of the scorecard views: follows the current filters and retailer. Tiendas shows the whole scoreboard;
+ * Productos and Categorías only a line, so their table is the first thing on the page.
+ */
+function summary(cat, params, set, route) {
   const products = filterProducts(cat.products, { ...params, retailer: "" });
   const retailers = params.retailer ? [params.retailer] : cat.retailers;
   const s = summaryScores(products, cat.retailers, params.retailer);
   const variants = products.flatMap((p) => p.variants);
   const without = variants.filter((v) => !v.listings.length).length;
+  const short = route !== "retailers";
+  // A block (or one of its indicators, or the Índice TRI) sorts the table below by it, worst first, and shows its column.
+  // An indicator column only exists in the "Detalle" view, so picking one switches back to it.
+  const pick = (k) => {
+    set({ sort: pickSort(k, params.sort), ...(k.startsWith("m_") ? { view: "" } : {}) });
+    const table = document.querySelector(".content .table-wrap");
+    // With the one-line summary the table is usually in sight already: then the page stays where it is.
+    const inSight = short && table && table.getBoundingClientRect().top < window.innerHeight * 0.7;
+    revealDetail(table, k, document, { jump: !inSight });
+  };
+  if (short) {
+    return scoreStrip(s, { sort: params.sort, pick,
+      alert: without > 0 && { text: `Variantes sin enlaces: ${num(without)}`, href: buildHash("wtb", { links: "none" }) } });
+  }
   const links = variants.flatMap((v) => v.listings).filter((l) => !params.retailer || l.retailer === params.retailer).length;
   const scope = [params.retailer || "Todas las tiendas", params.brand, params.category || params.section].filter(Boolean).join(" · ");
   const bars = retailerScores(products, cat.retailers);   // each retailer name opens its page
-  return scoreboard(s, { scope, bars, current: params.retailer, kpis: [
-    { label: "Productos", value: num(products.length), hint: `${num(variants.length)} variantes`, icon: "box" },
-    { label: "Tiendas", value: num(retailers.length), hint: params.retailer ? "filtrada" : "en seguimiento", icon: "store" },
-    { label: "Enlaces de compra", value: num(links), hint: "de la web oficial y otros", icon: "links" },
+  const keep = Object.fromEntries(SHARED.map((k) => [k, params[k]]));
+  const to = (r, p) => (r === route ? "" : buildHash(r, p));   // a card never links to the page it is on
+  return scoreboard(s, { scope, bars, current: params.retailer, pick, kpis: [
+    { label: "Productos", value: num(products.length), hint: `${num(variants.length)} variantes`, icon: "box", href: to("products", keep) },
+    { label: "Tiendas", value: num(retailers.length), hint: params.retailer ? "filtrada" : "en seguimiento", icon: "store",
+      href: params.retailer ? buildHash("retailer", { ...keep, retailer: "", name: params.retailer }) : to("retailers", { ...keep, retailer: "" }) },
+    { label: "Enlaces de compra", value: num(links), hint: "de la web oficial y otros", icon: "links", href: to("wtb", keep) },
     { label: "Variantes sin enlaces", value: num(without), hint: without ? "revisar en Enlaces de compra" : "todas tienen enlace", icon: "alerts", alert: without > 0, href: without ? buildHash("wtb", { links: "none" }) : "" },
   ] });
 }
@@ -108,40 +135,54 @@ let previousHash = "";   // last in-app address, so the product page can go back
 // One retailer is now its own page, so the Tiendas list never keeps that filter.
 const NO_RETAILER_FILTER = new Set(["retailers"]);
 
-function render(main, cat, focus) {
+/** Sections whose search box looks for something else (ASIN, keywords): it is not carried to the scorecard. */
+const OWN_SEARCH = new Set(["amazon", "amazon-pages", "keywords"]);
+
+function render(main, cat) {
   let { route, params } = parseHash();
   if (NO_RETAILER_FILTER.has(route) && params.retailer) params = setParams({ retailer: "" });
   const mod = moduleById(route) || moduleById(DEFAULT_MODULE);
   const navId = mod.parent || mod.id;
-  document.body.classList.remove("nav-open");
+  toggleMenu(false);
   document.querySelectorAll(".side-link").forEach((a) => {
     a.classList.toggle("current", a.dataset.id === navId);
     if (a.dataset.keep) a.setAttribute("href", buildHash(a.dataset.id, Object.fromEntries(SHARED
-      .filter((k) => !(k === "retailer" && NO_RETAILER_FILTER.has(a.dataset.id))).map((k) => [k, params[k]]))));
+      .filter((k) => !(k === "retailer" && NO_RETAILER_FILTER.has(a.dataset.id))).map((k) => [k, k === "q" && OWN_SEARCH.has(mod.id) ? "" : params[k]]))));
   });
+  glide(document.querySelector(".side-nav"));
   document.title = `${mod.title} · TRI`;
-  const set = (patch, opts = {}) => {
+  const set = (patch) => {
     setParams({ page: "", ...patch });
-    render(main, cat, opts.keepFocus);
+    keepFocus(main, () => render(main, cat));
   };
-  const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), stoppedNotice(cat, params.retailer), summary(cat, params)] : [];
+  const head = mod.group === "scorecard" ? [h("header", { class: "page-title hero" }, heroNetwork(), h("h1", {}, mod.title), h("p", {}, mod.question)), stoppedNotice(cat, params.retailer), summary(cat, params, set, mod.id)] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
+  const before = snapshot(main);   // figures before the redraw, so a filter change animates them to the new values
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
-  enter(main, `${mod.id}|${params.id || params.name || ""}`);   // entrance only when another page opens
-  if (focus) {
-    const el = main.querySelector(`[data-focus-key="${focus}"]`);
-    if (el) { el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); }
-  }
+  document.title = translate(document.title);   // the tab title is outside the translated tree
+  enter(main, `${mod.id}|${params.id || params.name || ""}`, before);   // entrance only when another page opens
+}
+
+const MUST_SET = "tri.mustSetPassword";
+
+/** An invitation is not finished until there is a password: reloading that screen must not skip it. */
+function pendingPassword(auth) {
+  if (!auth.user) sessionStorage.removeItem(MUST_SET);
+  else if (auth.mustSetPassword) sessionStorage.setItem(MUST_SET, "1");
+  else auth.mustSetPassword = sessionStorage.getItem(MUST_SET) === "1";
 }
 
 async function boot() {
   watch(root);
+  spotlight();
   loading("Cargando…");
   try {
     const auth = await initAuth();
     if (auth.mode === "supabase") {
+      pendingPassword(auth);
       if (!auth.user) await showLogin(root, auth);
       if (auth.mustSetPassword) await showSetPassword(root, auth);
+      sessionStorage.removeItem(MUST_SET);
     }
     loading("Cargando catálogo…");
     const cat = await loadCatalogue(auth);
@@ -151,17 +192,19 @@ async function boot() {
       if (auth.mode !== "supabase" || !auth.user) return;
       unreadCount(auth.client).then(setUnreadBadge).catch((err) => console.warn("Avisos:", err.message || err));
     };
-    const mount = () => { main = shell(auth, cat, mount); watch(root); render(main, cat); badge(); };
+    const mount = () => { keepFocus(root, () => { main = shell(auth, cat, mount); watch(root); render(main, cat); }); badge(); };
     mount();
     cat.amazonDaily?.then(() => {   // large Amazon figures arrive after the first screen: draw it again with them
-      if (parseHash().route !== "alerts") render(main, cat, document.activeElement?.dataset?.focusKey);
+      if (parseHash().route !== "alerts") keepFocus(main, () => render(main, cat));
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("nav-open")) { toggleMenu(false); document.querySelector(".menu-btn")?.focus(); }
     });
     setInterval(badge, 5 * 60 * 1000);   // new notifications arrive with the hourly job
     if (!location.hash.startsWith("#/")) history.replaceState(null, "", "#/");
     window.addEventListener("hashchange", (e) => {
       previousHash = new URL(e.oldURL).hash;
-      render(main, cat);
-      window.scrollTo(0, 0);
+      pageChange(() => { render(main, cat); window.scrollTo(0, 0); });
     });
   } catch (err) {
     fatal(err);

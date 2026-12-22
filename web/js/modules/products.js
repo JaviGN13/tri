@@ -1,12 +1,12 @@
 // Por producto: one row per product (TC retail models merged into their Tapo product) with its scorecard.
 // With a retailer filter, the scores are for that retailer only. Each row opens the product's own page.
 
-import { h } from "../core/dom.js";
+import { h, rowAction } from "../core/dom.js";
 import { num } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { filterProducts, LINK_STATUS_ES } from "../data/model.js";
 import { productScore } from "../data/scoring.js";
-import { pageHeader, productFilters, productTitle, thumb, chip, emptyState, productHref } from "../core/ui.js";
+import { pageHeader, productFilters, productTitle, thumb, chip, emptyState, productHref, pageOf } from "../core/ui.js";
 import { scoreHead, scoreCells, sortHeader, sortRows, scoreAccessors, scoreLegend, scoreCsvColumns, viewToggle } from "../core/scorecard.js";
 
 const PAGE_SIZE = 100;
@@ -38,8 +38,8 @@ export default {
     rows = sortRows(rows, params.sort, {
       model: (r) => r.p.model, category: (r) => r.p.category, variants: (r) => r.p.variants.length, ...scoreAccessors((r) => r.s),
     });
-    const page = Math.max(1, Number(params.page) || 1);
     const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    const page = pageOf(params, pages);
     const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
     const variants = products.reduce((n, p) => n + p.variants.length, 0);
     const keep = { sort: params.sort, view: params.view };
@@ -47,9 +47,7 @@ export default {
 
     const table = rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "table hover scorecard" },
       scoreHead([sortHeader("Producto", "model", params, set, "lead"), h("th", {}, "Tiendas")], params, set),
-      h("tbody", {}, shown.map(({ p, s }) => h("tr", {
-        tabindex: 0, onclick: (e) => { if (!e.target.closest("a")) go(p); }, onkeydown: (e) => { if (e.key === "Enter") go(p); },
-      },
+      h("tbody", {}, shown.map(({ p, s }) => h("tr", rowAction(() => go(p)),
         h("td", { class: "lead name" }, h("div", { class: "prod-cell" }, thumb(p.imageUrl, p.model),
           h("div", {}, h("a", { href: productHref(p), class: "strong-link" }, productTitle(p)),
             h("div", { class: "muted small clamp" }, p.name || ""),
@@ -63,13 +61,13 @@ export default {
         (params.retailer ? ` · puntuación en ${params.retailer}` : " · puntuación en todas las tiendas"),
         viewToggle(params, (x) => set({ ...keep, ...x })),
         h("button", { class: "btn", onclick: () => downloadCsv("TRI_productos.csv", csvColumns(), rows) }, "Exportar CSV")),
-      productFilters(cat, params, (patch, o) => set({ ...keep, ...patch }, o)),
-      scoreLegend(),
+      productFilters(cat, params, (patch) => set({ ...keep, ...patch })),
       table,
       pages > 1 && h("nav", { class: "pager" },
         h("button", { class: "btn small", disabled: page <= 1, onclick: () => set({ ...keep, page: page - 1 }) }, "‹ Anterior"),
         h("span", { class: "muted" }, `Página ${page} de ${pages}`),
         h("button", { class: "btn small", disabled: page >= pages, onclick: () => set({ ...keep, page: page + 1 }) }, "Siguiente ›")),
+      scoreLegend(),
     ];
   },
 };

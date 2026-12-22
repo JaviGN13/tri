@@ -3,7 +3,7 @@
 // A phrase that is missing here stays in Spanish.
 
 export const PILLAR_HOW_ZH = {
-  presence: "根据购买链接衡量每个产品在各零售商的覆盖情况：官网链接到的产品页 = 100；通过网页搜索找到或手动添加的产品页 = 75；" +
+  presence: "每个产品在各零售商的商业覆盖情况：有产品页 = 100，无论来自官网、网页搜索还是手动添加；" +
     "只有通用链接（零售商搜索或分类页）= 30；无链接 = 0。尚未衡量在各零售商站内搜索中的排名。",
   price: "临时规则。将当前价格与同一变体的建议零售价比较：Tapo 官方商店显示的建议零售价，若无则取各零售商显示的；都没有则取官方商店价格。" +
     "等于或低于 = 100；每高出 1 % 扣 4 分（高出 25 % 及以上 = 0）。第三方卖家（Buy Box 由第三方持有）、缺货页面以及 7 天前的读取不计入。无建议零售价或官方价格：无数据。",
@@ -225,7 +225,7 @@ export const EXACT_ZH = {
   "Buscar modelo, nombre, TC, ASIN…": "搜索型号、名称、TC、ASIN…", "Buscar": "搜索",
   "Marca": "品牌", "Sección": "版块", "Categoría": "品类", "Tienda": "零售商", "Enlaces": "链接",
   "Quitar filtros": "清除筛选", "Exportar CSV": "导出 CSV", "Detalle": "详情", "Solo notas": "仅显示评分",
-  "Columnas": "列", "‹ Anterior": "‹ 上一页", "Siguiente ›": "下一页 ›", "Ordenar": "排序",
+  "Columnas": "列", "‹ Anterior": "‹ 上一页", "Siguiente ›": "下一页 ›", "Ver detalle": "查看详情", "Ordenar": "排序",
   "Con enlaces oficiales": "有官方链接", "Solo enlaces no oficiales": "仅有非官方链接", "Sin enlaces": "无链接",
   // Scorecard
   "Presencia": "覆盖", "Precio": "价格", "Reputación": "口碑", "Calidad de ficha": "页面质量", "WTB oficial": "官网购买链接",

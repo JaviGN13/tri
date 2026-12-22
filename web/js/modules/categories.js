@@ -1,6 +1,6 @@
 // Por categoría: scorecard by category (grouped by section) over the filtered products.
 
-import { h } from "../core/dom.js";
+import { h, rowAction } from "../core/dom.js";
 import { num } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { filterProducts } from "../data/model.js";
@@ -33,15 +33,14 @@ export default {
           { label: "Sección", key: "section" }, { label: "Categoría", key: "category" }, { label: "Productos", key: "count" },
           ...scoreCsvColumns(),
         ], rows) }, "Exportar CSV")),
-      productFilters(cat, params, (patch, o) => set({ ...keep, ...patch }, o)),
-      scoreLegend(),
+      productFilters(cat, params, (patch) => set({ ...keep, ...patch })),
       rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "table hover scorecard" },
         scoreHead([sortHeader("Categoría", "category", params, set, "lead"), sortHeader("Productos", "count", params, set, "num")], params, set),
-        h("tbody", {}, rows.map((r) => h("tr", { tabindex: 0, onclick: () => { location.hash = link(r); },
-          onkeydown: (e) => { if (e.key === "Enter") location.hash = link(r); } },
+        h("tbody", {}, rows.map((r) => h("tr", rowAction(() => { location.hash = link(r); }),
           h("td", { class: "lead" }, h("a", { href: link(r), class: "strong-link" }, r.category), h("div", { class: "muted small" }, r.section)),
           h("td", { class: "num" }, num(r.count)),
           scoreCells(r, params)))))) : emptyState("Ninguna categoría coincide con los filtros."),
+      scoreLegend(),
     ];
   },
 };
