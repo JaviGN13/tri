@@ -11,7 +11,7 @@ import { retailerScores, categoryScores, productScore, retailerApplies } from ".
 import { coverageByRetailer, OBS_STATUS } from "../data/coverage.js";
 import { radarFindings, sortFindings, mergeConfig, defaultConfig, TYPES } from "../data/radar.js";
 import { chip, emptyState, productTitle, thumb, productHref, productFilters } from "../core/ui.js";
-import { scoreboard, scoreCell, overallCell, donut, status, badge, sortHeader, sortRows, scoreAccessors } from "../core/scorecard.js";
+import { scoreboard, scoreCell, overallCell, donut, status, badge, sortHeader, sortRows, scoreAccessors, revealDetail } from "../core/scorecard.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const PAGE_SIZE = 25;
@@ -208,7 +208,9 @@ export default {
       h("div", { class: "product-layout" },
         factSheet(name, r, rows, cov),
         h("div", { class: "product-main" },
-          section("resumen", "Resumen", `Nota de cada bloque en ${name}, con sus indicadores.`, scoreboard(r, { main: false, retailer: name })),
+          section("resumen", "Resumen", `Nota de cada bloque en ${name}, con sus indicadores.`, scoreboard(r, { main: false, retailer: name,
+            // a block opens its detail: the products of this retailer, worst first on that block or indicator
+            pick: (k) => { set({ sort: (params.sort || "overall") === k ? `-${k}` : k }); revealDetail("#sec-productos", k); } })),
           section("categorias", "Por categoría", "Nota de cada bloque por familia de producto, peor primero. Pulsa una para ver sus productos.",
             categoriesTable(products, cat, name, params)),
           section("productos", "Productos", "Enlace, último precio y stock leídos, y la nota de cada bloque en esta tienda. Pulsa uno para ver su ficha.",

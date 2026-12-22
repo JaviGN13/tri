@@ -250,20 +250,55 @@ function target(v) {
     d >= 0 ? `▲ ${d} sobre 70` : `▼ ${-d} bajo 70`);
 }
 
+/** Small "Ver detalle →" cue in the corner of a clickable block; it slides in on hover. */
+const goCue = () => h("span", { class: "go-cue", "aria-hidden": "true" }, "Ver detalle", h("span", { class: "go-arrow" }, "→"));
+
+/**
+ * Props that make a scoreboard block open its detail: `pick(key)` with key = block id, "overall" or "m_<indicator>".
+ * Works with the mouse and with the keyboard (Enter / Space). An indicator inside a block opens its own detail.
+ */
+function clickable(pick, key, label) {
+  if (!pick) return {};
+  const go = (e) => { e.stopPropagation(); pick(key); };
+  return { "data-pick": key, role: "button", tabindex: 0, "aria-label": `Ver detalle: ${label}`,
+    onclick: (e) => { if (!e.target.closest("a")) go(e); },
+    onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } } };
+}
+
+/** Block (colour) of a scoreboard key: "presence", "overall" or "m_<indicator>". */
+const colorOf = (key) => key === "overall" ? OVERALL.color
+  : (PILLARS.find((p) => p.id === (key.startsWith("m_") ? INDICATORS[key.slice(2)]?.block : key)) || OVERALL).color;
+
+/**
+ * Scrolls to the table behind a block and makes that block's column flash, so the click visibly lands somewhere.
+ * `where` = the element holding the table (or a CSS selector inside `root`).
+ */
+export function revealDetail(where, key, root = document) {
+  const box = typeof where === "string" ? root.querySelector(where) : where;
+  if (!box) return;
+  const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  box.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+  const cells = box.querySelectorAll(`.c-${colorOf(key)}:is(th, td)`);
+  cells.forEach((c) => { c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); });
+  setTimeout(() => cells.forEach((c) => c.classList.remove("flash")), 2000);
+}
+
 /**
  * Scoreboard. With `main` (the scorecard views): a top row with the Índice TRI donut and small stats, and a chart
  * of the Índice TRI by retailer (`bars` = retailerScores rows), then one card per block with its score, the distance
  * to 70, a bar in the block colour and its indicators. Without `main`: only the block cards.
  */
-export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, bars = null, current = "", retailer = current } = {}) {
+export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, bars = null, current = "", retailer = current, pick = null } = {}) {
   const big = (v) => isVal(v) ? h("span", { class: "sb-num" }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
-  const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how },
+  const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how, ...clickable(pick, p.id, p.label) },
     h("div", { class: "sb-head" }, badge(BLOCK_ICON[p.id]), p.label,
-      p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
+      p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial"),
+      pick && goCue()),
     h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100")),
     target(s[p.id]),
     h("div", { class: "meter block" }, h("span", { style: `width:${isVal(s[p.id]) ? Math.round(s[p.id]) : 0}%` })),
-    h("dl", { class: "sb-inds" }, indicatorsOf(p.id, retailer).map((k) => h("div", { title: INDICATORS[k].how },
+    h("dl", { class: "sb-inds" }, indicatorsOf(p.id, retailer).map((k) => h("div", { title: INDICATORS[k].how,
+      ...clickable(INDICATORS[k].pending ? null : pick, `m_${k}`, INDICATORS[k].label) },
       h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
   if (!main) return h("section", { class: "scoreboard no-main", "aria-label": "Resumen del scorecard" }, blocks);
   const chart = bars && retailerBars(bars, current);
@@ -274,8 +309,8 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
         h("div", { class: "kpi-card-body" }, h("span", { class: "kpi-card-label" }, k.label),
           h("strong", { class: "kpi-card-value" }, k.value), k.hint && h("span", { class: "kpi-card-hint" }, k.hint))))),
     h("div", { class: "sb-top" },
-      h("div", { class: "sb-card sb-index c-overall", title: OVERALL.how },
-        h("div", { class: "card-head" }, h("h2", {}, badge("scorecard"), OVERALL.label), h("span", { class: "card-sub" }, scope)),
+      h("div", { class: "sb-card sb-index c-overall", title: OVERALL.how, ...clickable(pick, "overall", OVERALL.label) },
+        h("div", { class: "card-head" }, h("h2", {}, badge("scorecard"), OVERALL.label), h("span", { class: "card-sub" }, scope, pick && goCue())),
         h("div", { class: "sb-index-body" }, donut(s), h("div", { class: "sb-index-side" },
           h("div", { class: "sb-index-status" }, status(s.overall), target(s.overall)),
           donutKey(s),
