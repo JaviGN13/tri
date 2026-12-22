@@ -104,7 +104,7 @@ que guardan los procesos) no se traducen. Una frase que falte en el diccionario 
 exportaciones CSV siguen en español.
 
 - **Presencia** (con datos): por producto y tienda, ficha enlazada desde la web oficial = 100,
-  ficha encontrada por búsqueda web o manual = 75, solo enlace genérico = 30, sin enlace = 0. La Tienda Oficial
+  ficha encontrada por búsqueda web o manual = 100 también, solo enlace genérico = 30, sin enlace = 0. La Tienda Oficial
   Tapo solo cuenta para productos Tapo. *Surtido* = parte de los pares producto × tienda con ficha de producto.
   *Buscador* (posición en el buscador de cada tienda) aún no se mide: se muestra «pendiente».
 - **Precio**, **Reputación** y **Ficha y conversión** (datos parciales, reglas provisionales en

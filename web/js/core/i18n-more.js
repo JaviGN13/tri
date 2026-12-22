@@ -167,7 +167,7 @@ export const MORE_PATTERNS = [
   [re("(Amazon|MediaMarkt|PcComponentes|El Corte Inglés|Carrefour|FNAC|Alcampo|Leroy Merlin|Tienda Oficial Tapo): (Web oficial|Búsqueda web \\(no oficial\\)|Manual \\(Excel\\)) · (.+)"), (t, _, r, o, k) => `${r}: ${t(o)} · ${t(k)}`, (t, _, r, o, k) => `${r}：${t(o)} · ${t(k)}`],
   // Amazon
   [re("(\\d+) días"), "$1 days", "$1 天"], [re("Del (.+) al (.+) · comparado con los (\\d+) días anteriores"), (t, _, a, b, n) => `${t(a)} to ${t(b)} · compared with the previous ${n} days`, (t, _, a, b, n) => `${t(a)}至${t(b)} · 与此前 ${n} 天对比`],
-  [re("(\\S+ ?%) vs anterior"), "$1 vs previous", "较上期 $1"], [re("(\\S+ ?%) vs lectura anterior"), "$1 vs previous read", "较上次读取 $1"], [re("Por ASIN \\((.+)\\)"), "By ASIN ($1)", "按 ASIN（$1）"], [re(`${N} filas`), "$1 rows", "$1 行"],
+  [re("(\\S+\\s?%) vs anterior"), "$1 vs previous", "较上期 $1"], [re("(\\S+\\s?%) vs lectura anterior"), "$1 vs previous read", "较上次读取 $1"], [re("Por ASIN \\((.+)\\)"), "By ASIN ($1)", "按 ASIN（$1）"], [re(`${N} filas`), "$1 rows", "$1 行"],
   [re(`${N} valoraciones`), "$1 ratings", "$1 个评分"], [re(`${N} opiniones ≤2★ en 30 días`), "$1 reviews ≤2★ in 30 days", "30 天内 $1 条 ≤2★ 评论"],
   [re("(\\d+) viñetas"), "$1 bullets", "$1 条要点"], [re("(\\d+) img"), "$1 img", "$1 张图"], [re("(\\d+) imágenes, (\\d+) viñetas, A\\+ y vídeo\\."), "$1 images, $2 bullets, A+ and video.", "$1 张图片、$2 条要点、A+ 和视频。"],
   [re("(A\\+|Brand Story|Imágenes) en ((?!otro).+)"), (t, _, b, l) => `${t(b)} in ${l.split(" y ").map(t).join(" and ")}`, (t, _, b, l) => `${t(b)}：${l.split(" y ").map(t).join("、")}`],
