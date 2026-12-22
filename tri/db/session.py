@@ -23,7 +23,14 @@ def _connect_args(url: str) -> dict:
     """pg8000 (pure Python) does not encrypt unless told to. Used where Windows Smart App Control blocks the
     unsigned DLLs of psycopg. With TRI_PG_CA_FILE the server certificate is verified too."""
     if not url.startswith("postgresql+pg8000"):
-        return {}
+        from sqlalchemy.engine import make_url
+        if not url.startswith("postgresql"):
+            return {}
+        parsed = make_url(url)
+        if not (parsed.host or "").endswith((".supabase.com", ".supabase.co")) or "sslmode" in parsed.query:
+            return {}
+        # psycopg would accept any certificate, or no encryption at all, by default.
+        return {"sslmode": "verify-full", "sslrootcert": str(ROOT / "config" / "supabase-root-ca.crt")}
     import ssl
     ca = os.environ.get("TRI_PG_CA_FILE")
     if not ca:
@@ -39,6 +46,7 @@ def get_engine(url: str | None = None):
         if url.startswith("sqlite:///"):
             Path(url.replace("sqlite:///", "")).parent.mkdir(parents=True, exist_ok=True)
         _engine = create_engine(url, future=True, connect_args=_connect_args(url),
+                                hide_parameters=True,      # errors reach public logs: never print the values
                                 pool_pre_ping=not url.startswith("sqlite"))
         if url.startswith("sqlite"):
             @event.listens_for(_engine, "connect")
