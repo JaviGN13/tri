@@ -1,6 +1,6 @@
 // TRI web platform: boot (auth → data → shell) and routing between modules.
 
-import { h, clear } from "./core/dom.js";
+import { h, clear, keepFocus } from "./core/dom.js";
 import { dateTime, num } from "./core/format.js";
 import { parseHash, buildHash, setParams } from "./core/router.js";
 import { scoreboard } from "./core/scorecard.js";
@@ -35,10 +35,16 @@ const LOGO = () => h("img", { class: "brand-logo", alt: "TP-Link", width: 640, h
 /** Filters shared by the three scorecard views, carried when switching between them. */
 const SHARED = ["q", "brand", "section", "category", "retailer", "links", "view"];
 
+/** Small screens: opens or closes the menu (CSS hides it from the keyboard while closed). */
+function toggleMenu(open = !document.body.classList.contains("nav-open")) {
+  document.body.classList.toggle("nav-open", open);
+  document.querySelector(".menu-btn")?.setAttribute("aria-expanded", String(open));
+}
+
 /** Labelled sidebar: sections by group, data status and session at the bottom. */
 function sidebar(auth, cat) {
   let tone = 0;   // each menu icon takes the next palette colour
-  return h("aside", { class: "side", "aria-label": "Secciones" },
+  return h("aside", { class: "side", id: "side", "aria-label": "Secciones", onclick: (e) => { if (e.target.closest("a")) toggleMenu(false); } },
     h("a", { class: "side-brand", href: "#/" }, LOGO(), h("span", { class: "side-product" }, "Retail Intelligence")),
     h("nav", { class: "side-nav" }, NAV.map((g) => h("div", { class: "side-group" },
       h("div", { class: "side-label" }, g.label),
@@ -66,7 +72,7 @@ function prefs(remount) {
     h("div", { class: "segmented lang", role: "group", "aria-label": "Idioma" },
       LANGS.map((l) => h("button", { class: l === lang ? "on" : "", "aria-pressed": String(l === lang),
         onclick: () => { if (l !== getLang()) { setLang(l); remount(); } } }, LANG_LABEL[l]))),
-    h("button", { class: "btn icon-btn", "aria-label": theme() === "light" ? "Modo oscuro" : "Modo claro",
+    h("button", { class: "btn icon-btn", dataset: { focusKey: "theme" }, "aria-label": theme() === "light" ? "Modo oscuro" : "Modo claro",
       title: theme() === "light" ? "Modo oscuro" : "Modo claro",
       onclick: () => crossFade(() => { setTheme(theme() === "light" ? "dark" : "light"); remount(); }) }, icon(theme() === "light" ? "moon" : "sun", 18)));
 }
@@ -74,12 +80,12 @@ function prefs(remount) {
 function shell(auth, cat, remount) {
   const main = h("main", { class: "content", id: "content", tabindex: -1 });
   const top = h("header", { class: "topbar" },
-    h("button", { class: "menu-btn", "aria-label": "Menú", onclick: () => document.body.classList.toggle("nav-open") }, icon("menu", 22)),
+    h("button", { class: "menu-btn", "aria-label": "Menú", "aria-controls": "side", "aria-expanded": "false", onclick: () => toggleMenu() }, icon("menu", 22)),
     h("a", { class: "side-brand", href: "#/" }, LOGO()),
     prefs(remount));
   clear(root).append(h("div", { class: "layout" }, sidebar(auth, cat),
     h("div", { class: "main-col" }, top, main),
-    h("div", { class: "scrim", onclick: () => document.body.classList.remove("nav-open") })));
+    h("div", { class: "scrim", onclick: () => toggleMenu(false) })));
   return main;
 }
 
@@ -107,30 +113,38 @@ let previousHash = "";   // last in-app address, so the product page can go back
 // One retailer is now its own page, so the Tiendas list never keeps that filter.
 const NO_RETAILER_FILTER = new Set(["retailers"]);
 
-function render(main, cat, focus) {
+/** Sections whose search box looks for something else (ASIN, keywords): it is not carried to the scorecard. */
+const OWN_SEARCH = new Set(["amazon", "amazon-pages", "keywords"]);
+
+function render(main, cat) {
   let { route, params } = parseHash();
   if (NO_RETAILER_FILTER.has(route) && params.retailer) params = setParams({ retailer: "" });
   const mod = moduleById(route) || moduleById(DEFAULT_MODULE);
   const navId = mod.parent || mod.id;
-  document.body.classList.remove("nav-open");
+  toggleMenu(false);
   document.querySelectorAll(".side-link").forEach((a) => {
     a.classList.toggle("current", a.dataset.id === navId);
     if (a.dataset.keep) a.setAttribute("href", buildHash(a.dataset.id, Object.fromEntries(SHARED
-      .filter((k) => !(k === "retailer" && NO_RETAILER_FILTER.has(a.dataset.id))).map((k) => [k, params[k]]))));
+      .filter((k) => !(k === "retailer" && NO_RETAILER_FILTER.has(a.dataset.id))).map((k) => [k, k === "q" && OWN_SEARCH.has(mod.id) ? "" : params[k]]))));
   });
   document.title = `${mod.title} · TRI`;
-  const set = (patch, opts = {}) => {
+  const set = (patch) => {
     setParams({ page: "", ...patch });
-    render(main, cat, opts.keepFocus);
+    keepFocus(main, () => render(main, cat));
   };
   const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params)] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
   enter(main, `${mod.id}|${params.id || params.name || ""}`);   // entrance only when another page opens
-  if (focus) {
-    const el = main.querySelector(`[data-focus-key="${focus}"]`);
-    if (el) { el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); }
-  }
+}
+
+const MUST_SET = "tri.mustSetPassword";
+
+/** An invitation is not finished until there is a password: reloading that screen must not skip it. */
+function pendingPassword(auth) {
+  if (!auth.user) sessionStorage.removeItem(MUST_SET);
+  else if (auth.mustSetPassword) sessionStorage.setItem(MUST_SET, "1");
+  else auth.mustSetPassword = sessionStorage.getItem(MUST_SET) === "1";
 }
 
 async function boot() {
@@ -139,8 +153,10 @@ async function boot() {
   try {
     const auth = await initAuth();
     if (auth.mode === "supabase") {
+      pendingPassword(auth);
       if (!auth.user) await showLogin(root, auth);
       if (auth.mustSetPassword) await showSetPassword(root, auth);
+      sessionStorage.removeItem(MUST_SET);
     }
     loading("Cargando catálogo…");
     const cat = await loadCatalogue(auth);
@@ -150,10 +166,13 @@ async function boot() {
       if (auth.mode !== "supabase" || !auth.user) return;
       unreadCount(auth.client).then(setUnreadBadge).catch((err) => console.warn("Avisos:", err.message || err));
     };
-    const mount = () => { main = shell(auth, cat, mount); watch(root); render(main, cat); badge(); };
+    const mount = () => { keepFocus(root, () => { main = shell(auth, cat, mount); watch(root); render(main, cat); }); badge(); };
     mount();
     cat.amazonDaily?.then(() => {   // large Amazon figures arrive after the first screen: draw it again with them
-      if (parseHash().route !== "alerts") render(main, cat, document.activeElement?.dataset?.focusKey);
+      if (parseHash().route !== "alerts") keepFocus(main, () => render(main, cat));
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && document.body.classList.contains("nav-open")) { toggleMenu(false); document.querySelector(".menu-btn")?.focus(); }
     });
     setInterval(badge, 5 * 60 * 1000);   // new notifications arrive with the hourly job
     if (!location.hash.startsWith("#/")) history.replaceState(null, "", "#/");

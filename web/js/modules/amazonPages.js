@@ -1,17 +1,18 @@
 // Amazon.es product pages: price, Buy Box, other sellers, stock, content and reviews per ASIN, as the public
 // page showed them at the last read (module tri/modules/amazon_pages, run on a computer in Spain).
 
-import { h, extLink, select, debounce } from "../core/dom.js";
+import { h, extLink, select, rowAction } from "../core/dom.js";
 import { num, dateTime, fold } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
-import { pageHeader, emptyState, chip, kpi, thumb } from "../core/ui.js";
+import { pageHeader, emptyState, chip, kpi, thumb, searchBox } from "../core/ui.js";
 import { BUYBOX_ES, STOCK_ES, READ_ES, CONTENT_RULES, LANG_SECTIONS, langOf, pageTotals } from "../data/amazonPages.js";
 import { LANGS } from "../data/language.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const money = (v) => (v == null ? "—" : eur.format(v));
 const p0 = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 0 });
-const stars = (r, n) => (r == null ? "—" : `${r.toFixed(1)}★${n != null ? ` (${num(n)})` : ""}`);
+const dec = (v, d) => new Intl.NumberFormat("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+const stars = (r, n) => (r == null ? "—" : `${dec(r, 1)}★${n != null ? ` (${num(n)})` : ""}`);
 const yes = (v) => (v ? "Sí" : "No");
 
 const statusChip = (map, key) => { const s = map[key] || { label: key || "—", tone: "neutral" }; return chip(s.label, `status ${s.tone}`); };
@@ -84,11 +85,31 @@ function histogram(hg) {
 }
 
 let detailEl = null;
-function closeDetail() { if (detailEl) { detailEl.remove(); detailEl = null; } document.removeEventListener("keydown", esc); }
-function esc(e) { if (e.key === "Escape") closeDetail(); }
+let opener = null;   // the row that opened the panel gets the focus back
+function closeDetail() {
+  if (!detailEl) return;
+  detailEl.remove();
+  detailEl = null;
+  document.removeEventListener("keydown", onKey);
+  window.removeEventListener("hashchange", closeDetail);
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  opener = null;
+}
+/** Esc closes; Tab stays inside the panel while it is open. */
+function onKey(e) {
+  if (e.key === "Escape") return closeDetail();
+  if (e.key !== "Tab") return;
+  const items = [...detailEl.querySelectorAll("a[href], button")];
+  const edge = e.shiftKey ? items[0] : items.at(-1);
+  if (document.activeElement === edge || !detailEl.contains(document.activeElement)) {
+    e.preventDefault();
+    (e.shiftKey ? items.at(-1) : items[0]).focus();
+  }
+}
 
 function openDetail(r) {
   closeDetail();
+  opener = document.activeElement;
   const body = h("div", { class: "drawer-body" },
     h("div", { class: "drawer-head" }, thumb(r.main_image, r.asin),
       h("div", {},
@@ -114,7 +135,7 @@ function openDetail(r) {
         h("td", {}, !!o.is_buybox && chip("Buy Box", "status ok"), " ", o.seller || "—"),
         h("td", { class: "num" }, money(o.price)), h("td", {}, o.condition || "—"),
         h("td", {}, o.fba ? "Amazon (FBA)" : o.ships_from || "—"),
-        h("td", { class: "small" }, o.seller_rating != null ? `${o.seller_rating}★ · ${num(o.seller_ratings_count)} · ${o.seller_positive_pct ?? "—"}% positivas` : "—"),
+        h("td", { class: "small" }, o.seller_rating != null ? `${dec(o.seller_rating, 1)}★ · ${num(o.seller_ratings_count)} · ${o.seller_positive_pct ?? "—"}% positivas` : "—"),
         h("td", { class: "small muted" }, o.delivery || "—")))))) : h("p", { class: "muted small" },
       r.other_offers_count ? "El panel de vendedores no se pudo abrir en la última lectura." : "Solo hay una oferta."),
     h("h3", {}, "Contenido"),
@@ -143,8 +164,9 @@ function openDetail(r) {
   detailEl = h("div", { class: "drawer-backdrop", onclick: (e) => { if (e.target === detailEl) closeDetail(); } },
     h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-label": r.asin },
       h("button", { class: "drawer-close", "aria-label": "Cerrar", onclick: closeDetail }, "×"), body));
-  document.body.append(detailEl);
-  document.addEventListener("keydown", esc);
+  document.getElementById("app").append(detailEl);   // inside #app so the interface language applies to it
+  document.addEventListener("keydown", onKey);
+  window.addEventListener("hashchange", closeDetail);
   detailEl.querySelector(".drawer-close").focus();
 }
 
@@ -182,14 +204,11 @@ export default {
     const show = rows.slice(0, 400);
     const filterKeys = ["q", "brand", "buybox", "stock", "gaps"];
     const share = (n) => (t.read ? p0.format(n / t.read) : "—");
-    const search = h("input", { type: "search", class: "search", placeholder: "Buscar ASIN, modelo, título, vendedor…", value: params.q || "",
-      "aria-label": "Buscar", dataset: { focusKey: "search" },
-      oninput: debounce((e) => set({ q: e.target.value }, { keepFocus: "search" }), 250) });
 
     return [
       header,
       h("div", { class: "filters" },
-        search,
+        searchBox(params.q, "Buscar ASIN, modelo, título, vendedor…", set),
         select("Marca", brands, params.brand, (v) => set({ brand: v })),
         select("Buy Box", Object.entries(BUYBOX_ES).map(([k, v]) => [k, v.label]), params.buybox, (v) => set({ buybox: v })),
         select("Stock", Object.entries(STOCK_ES).map(([k, v]) => [k, v.label]), params.stock, (v) => set({ stock: v })),
@@ -203,7 +222,7 @@ export default {
         kpi("Buy Box de terceros", t.thirdParty, share(t.thirdParty), t.thirdParty ? "warn" : ""),
         kpi("Sin Buy Box", t.noBuybox, share(t.noBuybox), t.noBuybox ? "warn" : ""),
         kpi("Agotadas", t.outOfStock, share(t.outOfStock), t.outOfStock ? "warn" : ""),
-        kpi("Valoración media", t.rating != null ? `${t.rating.toFixed(2)}★` : "—",
+        kpi("Valoración media", t.rating != null ? `${dec(t.rating, 2)}★` : "—",
           `${num(t.votes)} valoraciones · ${num(t.badRecent)} opiniones ≤2★ en 30 días`, t.badRecent ? "warn" : ""),
         kpi("Sin A+", t.noAplus, share(t.noAplus), t.noAplus ? "warn" : ""),
         kpi("Sin Brand Story", t.noBrandStory, share(t.noBrandStory), t.noBrandStory ? "warn" : ""),
@@ -214,7 +233,7 @@ export default {
         h("div", { class: "table-scroll" }, h("table", { class: "table compact clickable" },
           h("thead", {}, h("tr", {}, ["Producto", "ASIN", "Precio", "Buy Box", "Ofertas", "Stock", "Valoración", "Contenido", "BSR", "Leída"]
             .map((x, i) => h("th", { class: [2, 4, 8].includes(i) ? "num" : "" }, x)))),
-          h("tbody", {}, show.map((r) => h("tr", { onclick: () => openDetail(r), tabindex: 0, onkeydown: (e) => { if (e.key === "Enter") openDetail(r); } },
+          h("tbody", {}, show.map((r) => h("tr", rowAction(() => openDetail(r)),
             h("td", {}, r.model ? h("strong", {}, r.model) : h("span", { class: "muted small" }, r.title ? r.title.slice(0, 70) : "Sin mapear"),
               (r.brand || r.amazon_brand) && h("span", { class: "muted small" }, ` · ${r.brand || r.amazon_brand}`),
               r.mapping_method === "unmapped" && h("div", {}, chip("Sin mapear", "status warn"))),

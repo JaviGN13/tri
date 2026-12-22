@@ -87,7 +87,10 @@ function rulesView(set) {
         h("td", {}, h("strong", {}, r.label)),
         h("td", { class: "small" }, Object.keys(r.params).length ? Object.entries(r.params).map(([k, p]) => h("label", { class: "rule-param" },
           p.label, " ", h("input", { type: "number", step: "any", value: cfg[r.id][k], style: "width:6em",
-            onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v)) { cfg[r.id][k] = v; save(); } } })))
+            onchange: (e) => {   // an empty box goes back to the default, not to 0
+              const v = e.target.value === "" ? p.value : Number(e.target.value);
+              if (Number.isFinite(v)) { cfg[r.id][k] = v; save(); }
+            } })))
           : h("span", { class: "muted" }, "—")),
         h("td", { class: "small" }, r.how)))))),
     h("button", { class: "btn link", onclick: () => { try { localStorage.removeItem(KEY); } catch { /* ignore */ } set({}); } },

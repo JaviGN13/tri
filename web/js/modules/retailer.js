@@ -2,7 +2,7 @@
 // left and blocks on the right (scorecard at this retailer, categories, products, Radar signals, data coverage).
 // Everything comes from the same scoring and coverage functions as the lists, so numbers match the Tiendas table.
 
-import { h, extLink } from "../core/dom.js";
+import { h, extLink, rowAction } from "../core/dom.js";
 import { num, pct, dateTime, fold } from "../core/format.js";
 import { buildHash } from "../core/router.js";
 import { downloadCsv } from "../core/csv.js";
@@ -10,7 +10,7 @@ import { filterProducts } from "../data/model.js";
 import { retailerScores, categoryScores, productScore, retailerApplies } from "../data/scoring.js";
 import { coverageByRetailer, OBS_STATUS } from "../data/coverage.js";
 import { radarFindings, sortFindings, mergeConfig, defaultConfig, TYPES } from "../data/radar.js";
-import { chip, emptyState, productTitle, thumb, productHref, productFilters } from "../core/ui.js";
+import { chip, emptyState, productTitle, thumb, productHref, productFilters, backLink, pageOf } from "../core/ui.js";
 import { scoreboard, scoreCell, overallCell, donut, status, badge, sortHeader, sortRows, scoreAccessors } from "../core/scorecard.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
@@ -87,8 +87,7 @@ function categoriesTable(products, cat, name, params) {
   return h("div", { class: "table-wrap" }, h("table", { class: "table hover compact" },
     h("thead", {}, h("tr", {}, h("th", { class: "lead" }, "Categoría"), h("th", { class: "num" }, "Productos"),
       ["Presencia", "Precio", "Reputación", "Calidad de ficha", "Índice TRI"].map((t) => h("th", { class: "num" }, t)))),
-    h("tbody", {}, rows.map((r) => h("tr", { tabindex: 0, onclick: () => { location.hash = link(r); },
-      onkeydown: (e) => { if (e.key === "Enter") location.hash = link(r); } },
+    h("tbody", {}, rows.map((r) => h("tr", rowAction(() => { location.hash = link(r); }),
       h("td", { class: "lead" }, h("a", { href: link(r), class: "strong-link" }, r.category), h("div", { class: "muted small" }, r.section)),
       h("td", { class: "num" }, num(r.count)),
       blockCells(r))))));
@@ -99,8 +98,8 @@ function productsTable(rows, name, params, set) {
   let list = want ? rows.filter((x) => x.link === want) : rows;
   list = sortRows(list, params.sort || "overall", {
     model: (x) => x.p.model, eur: (x) => x.obs?.price ?? null, ...scoreAccessors((x) => x.s) });
-  const page = Math.max(1, Number(params.page) || 1);
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  const page = pageOf(params, pages);
   const shown = list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const count = (k) => rows.filter((x) => x.link === k).length;
   const tabs = h("div", { class: "segmented", role: "group", "aria-label": "Enlace" },
@@ -117,7 +116,7 @@ function productsTable(rows, name, params, set) {
     h("tbody", {}, shown.map((x) => {
       const av = AVAIL[x.obs?.availability];
       const [label, cls] = LINK[x.link];
-      return h("tr", { tabindex: 0, onclick: (e) => { if (!e.target.closest("a")) go(x.p); }, onkeydown: (e) => { if (e.key === "Enter") go(x.p); } },
+      return h("tr", rowAction(() => go(x.p)),
         h("td", { class: "lead name" }, h("div", { class: "prod-cell" }, thumb(x.p.imageUrl, x.p.model),
           h("div", {}, h("a", { href: productHref(x.p), class: "strong-link" }, productTitle(x.p)),
             h("div", { class: "muted small" }, [x.p.category, x.p.subcategory].filter(Boolean).join(" · "))))),
@@ -189,9 +188,8 @@ export default {
   description: "Todo sobre una tienda en una página.",
   render({ cat, params, set, back }) {
     const name = params.name;
-    const backLink = h("a", { class: "back", href: back || buildHash("retailers"),
-      onclick: (e) => { if (back) { e.preventDefault(); history.back(); } } }, "← Volver a la lista");
-    if (!cat.retailers.includes(name)) return [backLink, emptyState("Esta tienda no está en seguimiento.")];
+    const goBack = backLink(back, "retailers");
+    if (!cat.retailers.includes(name)) return [goBack, emptyState("Esta tienda no está en seguimiento.")];
     document.title = `${name} · TRI`;
     const filtered = filterProducts(cat.products, { ...params, retailer: "" });
     const products = filtered.filter((p) => retailerApplies(name, p));
@@ -199,12 +197,12 @@ export default {
     const rows = products.map((p) => productRow(p, name, cat.retailers));
     const cov = coverageByRetailer(products.flatMap((p) => p.variants.flatMap((v) => v.listings)), [name])[0];
     // The Tienda filter switches to another retailer's page; the other filters stay.
-    const filterSet = (patch, o) => (patch.retailer !== undefined
-      ? (location.hash = buildHash("retailer", { ...params, name: patch.retailer || name, page: "" }))
-      : set(patch, o));
+    const filterSet = (patch) => (patch.retailer && patch.retailer !== name
+      ? (location.hash = buildHash("retailer", { ...params, name: patch.retailer, page: "" }))
+      : set({ ...patch, retailer: "" }));
     return [
-      h("div", { class: "page-top" }, backLink, h("div", { class: "actions" }, jumpNav())),
-      productFilters(cat, { ...params, retailer: name }, filterSet),
+      h("div", { class: "page-top" }, goBack, h("div", { class: "actions" }, jumpNav())),
+      productFilters(cat, { ...params, retailer: name }, filterSet, [], ["retailer"]),
       h("div", { class: "product-layout" },
         factSheet(name, r, rows, cov),
         h("div", { class: "product-main" },

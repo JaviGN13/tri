@@ -84,13 +84,15 @@ function indicatorCell(id, m, retailer = "") {
   return td;
 }
 
-/** Sortable header: params.sort = "key" or "-key" (descending). */
+const ariaSort = (key, cur = "") => (cur === key ? "ascending" : cur === `-${key}` ? "descending" : null);
+
+/** Sortable header, a button so it also works with the keyboard: params.sort = "key" or "-key" (descending). */
 export function sortHeader(label, key, params, set, cls = "") {
   const cur = params.sort || "";
   const active = cur === key || cur === `-${key}`;
   const next = cur === `-${key}` ? key : `-${key}`;
-  return h("th", { class: `sortable ${cls} ${active ? "sorted" : ""}`, onclick: () => set({ sort: next }), title: "Ordenar" },
-    label, active ? (cur.startsWith("-") ? " ↓" : " ↑") : "");
+  return h("th", { class: `sortable ${cls} ${active ? "sorted" : ""}`, onclick: () => set({ sort: next }), title: "Ordenar", "aria-sort": ariaSort(key, cur) },
+    h("button", { type: "button", class: "th-sort", dataset: { focusKey: `sort-${key}` } }, label, active ? (cur.startsWith("-") ? " ↓" : " ↑") : ""));
 }
 
 export function sortRows(rows, sort, accessors) {
@@ -137,7 +139,8 @@ export function scoreHead(lead, params, set) {
     PILLARS.map((p) => h("th", { class: `grp c-${p.color}`, colspan: d ? 1 + indicatorsOf(p.id, params.retailer).length : 1, title: p.how },
       dot(), h("span", { class: "grp-name" }, p.label),
       p.status !== "live" && h("span", { class: "grp-note" }, "datos parciales"))),
-    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how }, dot(), h("span", { class: "grp-name" }, OVERALL.label)));
+    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how, "aria-sort": ariaSort("overall", params.sort) }, dot(),
+      h("button", { type: "button", class: "th-sort grp-name", dataset: { focusKey: "sort-overall" } }, OVERALL.label)));
   const sub = h("tr", { class: "sub-row" },
     PILLARS.map((p) => [
       (() => { const th = sortHeader("Nota", p.id, params, set, `score-h c-${p.color} first`); th.title = p.how; return th; })(),

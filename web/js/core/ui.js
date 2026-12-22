@@ -4,7 +4,7 @@ import { h, clear, extLink, select, debounce } from "./dom.js";
 import { num, dateTime, VERIFICATION_ES, LINK_TYPE_ES, ORIGIN_ES } from "./format.js";
 import { LINK_STATUS_ES } from "../data/model.js";
 import { OBS_STATUS, statusOf, reasonOf, hasData } from "../data/coverage.js";
-import { buildHash } from "./router.js";
+import { buildHash, parseHash } from "./router.js";
 
 export function kpi(label, value, hint, tone = "") {
   return h("div", { class: `kpi ${tone}` },
@@ -17,31 +17,37 @@ export function chip(text, cls = "", attrs = {}) {
   return h("span", { ...attrs, class: `chip ${cls}` }, text);
 }
 
+/** Search box of a section: applies what is typed after a short pause, unless the user has already left the page. */
+export function searchBox(value, placeholder, set, label = "Buscar") {
+  const page = () => { const { route, params } = parseHash(); return `${route}|${params.id || params.name || ""}`; };
+  const here = page();
+  return h("input", { type: "search", class: "search", placeholder, value: value || "", "aria-label": label,
+    dataset: { focusKey: "search" }, oninput: debounce((e) => { if (page() === here) set({ q: e.target.value }); }, 250) });
+}
+
+/** Current page of a paged list, kept inside the pages that exist. */
+export const pageOf = (params, pages) => Math.min(pages, Math.max(1, Math.floor(Number(params.page)) || 1));
+
 export function pageHeader(title, subtitle, ...actions) {
   return h("header", { class: "page-header" },
     h("div", {}, title && h("h1", {}, title), subtitle && h("p", { class: "muted" }, subtitle)),
     h("div", { class: "actions" }, actions));
 }
 
-/** Standard product filters. `params` come from the URL; `set` updates them and re-renders. */
-export function productFilters(cat, params, set, extra = []) {
-  const search = h("input", {
-    type: "search", class: "search", placeholder: "Buscar modelo, nombre, TC, ASIN…", value: params.q || "",
-    "aria-label": "Buscar",
-    oninput: debounce((e) => set({ q: e.target.value }, { keepFocus: "search" }), 250),
-  });
-  search.dataset.focusKey = "search";
-  const hasFilters = ["q", "brand", "section", "category", "retailer", "links", ...extra.map((x) => x.key)].some((k) => params[k]);
+/** Standard product filters. `params` come from the URL; `set` updates them and re-renders. `fixed` = filters that
+ *  are part of the page itself (the retailer on its own page): «Quitar filtros» leaves them alone. */
+export function productFilters(cat, params, set, extra = [], fixed = []) {
+  const keys = ["q", "brand", "section", "category", "retailer", "links", ...extra.map((x) => x.key)].filter((k) => !fixed.includes(k));
   return h("div", { class: "filters" },
-    search,
+    searchBox(params.q, "Buscar modelo, nombre, TC, ASIN…", set),
     select("Marca", cat.brands, params.brand, (v) => set({ brand: v })),
     select("Sección", cat.sections, params.section, (v) => set({ section: v })),
     select("Categoría", cat.categories, params.category, (v) => set({ category: v })),
     select("Tienda", cat.retailers, params.retailer, (v) => set({ retailer: v })),
     select("Enlaces", Object.entries(LINK_STATUS_ES), params.links, (v) => set({ links: v })),
     extra.map((x) => select(x.label, x.options, params[x.key], (v) => set({ [x.key]: v }))),
-    hasFilters && h("button", { class: "btn link", onclick: () => set(Object.fromEntries(
-      ["q", "brand", "section", "category", "retailer", "links", ...extra.map((x) => x.key)].map((k) => [k, ""]))) }, "Quitar filtros"));
+    keys.some((k) => params[k]) && h("button", { class: "btn link", onclick: () => set(Object.fromEntries(keys.map((k) => [k, ""]))) },
+      "Quitar filtros"));
 }
 
 export function productTitle(p) {
@@ -84,6 +90,7 @@ function listingTable(listings) {
       h("td", { class: "nowrap" }, dateTime(l.last_checked)))))));
 }
 
+const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const AVAIL_ES = { in_stock: "En stock", limited: "Stock limitado", in_store_only: "Solo en tienda física", out_of_stock: "Agotado", preorder: "Reserva", unknown: "Stock desconocido" };
 
@@ -101,7 +108,7 @@ export function pageSummary(l) {
     if (o.recommended_price != null) parts.push(h("span", { class: "muted small" }, ` · PVPR ${eur.format(o.recommended_price)}`));
   }
   const line2 = [o.availability && AVAIL_ES[o.availability],
-    o.review_count != null && (o.review_count ? `${(o.rating ?? 0).toFixed(1)}★ (${num(o.review_count)})` : "Sin opiniones"),
+    o.review_count != null && (o.review_count ? `${dec1.format(o.rating ?? 0)}★ (${num(o.review_count)})` : "Sin opiniones"),
     o.image_count != null && `${num(o.image_count)} imágenes`].filter(Boolean).join(" · ");
   const stale = statusOf(l) === "stale" && chip(OBS_STATUS.stale.label, `status ${OBS_STATUS.stale.tone}`);
   return h("div", { title: `Leída ${dateTime(o.data_observed_at)}` }, ...parts, line2 && h("div", { class: "muted small" }, line2), stale);
@@ -144,10 +151,13 @@ export const retailerHref = (name) => buildHash("retailer", { name });
 /** Retailer name that opens its page. */
 export const retailerLink = (name, cls = "strong-link") => h("a", { href: retailerHref(name), class: cls }, name);
 
-/** Opens the product's own page (not a panel over the list). */
-export function openProduct(p) {
-  location.hash = productHref(p);
+/** «Volver» link of a product or retailer page: to the list, or to the page it was opened from. */
+export function backLink(back, list) {
+  const fromPage = /^#\/(product|retailer)\?/.test(back);
+  return h("a", { class: "back", href: back || buildHash(list),
+    onclick: (e) => { if (back) { e.preventDefault(); history.back(); } } }, fromPage ? "← Volver" : "← Volver a la lista");
 }
+
 
 export function emptyState(text) {
   return h("div", { class: "empty-state" }, text);

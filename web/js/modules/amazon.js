@@ -4,7 +4,7 @@
 import { h, extLink, select } from "../core/dom.js";
 import { num, pct, dateTime, fold } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
-import { pageHeader, emptyState, chip, kpi } from "../core/ui.js";
+import { pageHeader, emptyState, chip, kpi, searchBox } from "../core/ui.js";
 import { asinSummary, totals, delta, MAPPING_ES, ACCESS_ES, REPORT_ES } from "../data/amazon.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -81,9 +81,7 @@ export default {
     return [
       header,
       h("div", { class: "filters" },
-        h("input", { type: "search", class: "search", placeholder: "Buscar ASIN, modelo, título…", value: params.q || "",
-          "aria-label": "Buscar", dataset: { focusKey: "search" },
-          oninput: (e) => set({ q: e.target.value }, { keepFocus: "search" }) }),
+        searchBox(params.q, "Buscar ASIN, modelo, título…", set),
         select("Periodo", PERIODS, String(days), (v) => set({ days: v === "28" ? "" : v })),
         select("Cuenta", az.accounts, params.account, (v) => set({ account: v })),
         select("Marca", brands, params.brand, (v) => set({ brand: v })),

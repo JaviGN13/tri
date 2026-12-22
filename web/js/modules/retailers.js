@@ -1,6 +1,6 @@
 // Por tienda: scorecard of each retailer over the filtered products, one block per pillar.
 
-import { h } from "../core/dom.js";
+import { h, rowAction } from "../core/dom.js";
 import { num, pct } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { filterProducts } from "../data/model.js";
@@ -40,15 +40,14 @@ export default {
           ...scoreCsvColumns(),
         ], rows) }, "Exportar CSV")),
       // Choosing a Tienda here opens that retailer's page (with the other filters) instead of filtering the list.
-      productFilters(cat, params, (patch, o) => (patch.retailer
+      productFilters(cat, params, (patch) => (patch.retailer
         ? (location.hash = link({ retailer: patch.retailer }))
-        : set({ ...keep, ...patch }, o))),
+        : set({ ...keep, ...patch }))),
       scoreLegend(),
       rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "table hover scorecard" },
         scoreHead([sortHeader("Tienda", "retailer", params, set, "lead"), sortHeader("Productos", "products", params, set, "num"),
           sortHeader("Con ficha", "direct", params, set, "num")], params, set),
-        h("tbody", {}, rows.map((r) => h("tr", { tabindex: 0, onclick: () => { location.hash = link(r); },
-          onkeydown: (e) => { if (e.key === "Enter") location.hash = link(r); } },
+        h("tbody", {}, rows.map((r) => h("tr", rowAction(() => { location.hash = link(r); }),
           h("td", { class: "lead" }, h("a", { href: link(r), class: "strong-link" }, r.retailer)),
           h("td", { class: "num" }, num(r.products)),
           h("td", { class: "num" }, num(r.direct), h("div", { class: "muted small" }, r.products ? pct(r.direct / r.products) : "—")),

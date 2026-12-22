@@ -5,7 +5,7 @@ import { h, extLink } from "../core/dom.js";
 import { num, pct, dateTime, VERIFICATION_ES, LINK_TYPE_ES, ORIGIN_ES } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { filterProducts } from "../data/model.js";
-import { pageHeader, productFilters, productTitle, chip, openProduct, emptyState, verificationBadge, originBadge, kpi } from "../core/ui.js";
+import { pageHeader, productFilters, productTitle, chip, emptyState, pageOf, productHref, verificationBadge, originBadge, kpi } from "../core/ui.js";
 
 const PAGE_SIZE = 150;
 
@@ -40,8 +40,8 @@ function matrix(ctx, products) {
   const { cat, params, set } = ctx;
   const retailers = params.retailer ? [params.retailer] : cat.retailers;
   const rows = products.flatMap((p) => p.variants.map((v) => ({ p, v })));
-  const page = Math.max(1, Number(params.page) || 1);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = pageOf(params, pages);
   const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   if (!rows.length) return emptyState("Ningún producto coincide con los filtros.");
   return [
@@ -53,7 +53,7 @@ function matrix(ctx, products) {
     h("div", { class: "table-wrap" }, h("table", { class: "table matrix" },
       h("thead", {}, h("tr", {}, h("th", {}, "Producto"), h("th", {}, "Variante"), retailers.map((r) => h("th", { class: "rot" }, h("span", {}, r))))),
       h("tbody", {}, shown.map(({ p, v }) => h("tr", {},
-        h("td", { class: "clickable", onclick: () => openProduct(p, cat.retailers) }, productTitle(p), h("div", { class: "muted small" }, p.category)),
+        h("td", {}, h("a", { href: productHref(p), class: "strong-link" }, productTitle(p)), h("div", { class: "muted small" }, p.category)),
         h("td", {}, v.retailModel && chip(v.retailModel, "alias"), v.label || (v.retailModel ? "" : "Unidad"),
           v.hardwareVersion && h("span", { class: "muted small" }, ` ${v.hardwareVersion}`)),
         retailers.map((r) => cell(v.listings.filter((l) => l.retailer === r)))))))),
@@ -79,15 +79,15 @@ function filterListings(products, params) {
 
 function list(ctx, listings) {
   const { params, set } = ctx;
-  const page = Math.max(1, Number(params.page) || 1);
   const pages = Math.max(1, Math.ceil(listings.length / PAGE_SIZE));
+  const page = pageOf(params, pages);
   const shown = listings.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   if (!listings.length) return emptyState("Ningún enlace coincide con los filtros.");
   return [
     h("div", { class: "table-wrap" }, h("table", { class: "table" },
       h("thead", {}, h("tr", {}, ["Producto", "Variante", "Tienda", "Origen", "Enlace", "Tipo", "ID tienda", "Estado", "Revisado"].map((t) => h("th", {}, t)))),
       h("tbody", {}, shown.map((l) => h("tr", { class: l.origin !== "official" ? "row-unofficial" : "" },
-        h("td", { class: "clickable", onclick: () => openProduct(l.product, ctx.cat.retailers) }, productTitle(l.product)),
+        h("td", {}, h("a", { href: productHref(l.product), class: "strong-link" }, productTitle(l.product))),
         h("td", {}, l.variant.retailModel && chip(l.variant.retailModel, "alias"), l.variant.label || ""),
         h("td", {}, h("strong", {}, l.retailer)),
         h("td", {}, originBadge(l.origin)),
@@ -111,7 +111,8 @@ export default {
     const { cat, params, set } = ctx;
     const view = params.view === "list" ? "list" : "matrix";
     const products = filterProducts(cat.products, params);
-    const listings = cat.listings.filter(filterListings(products, params));
+    const listings = cat.listings.filter(filterListings(products,
+      view === "list" ? params : { ...params, origin: "", ltype: "", vstatus: "" }))   // those three filters only exist in the list;
     const variants = products.flatMap((p) => p.variants);
     const withOfficial = variants.filter((v) => v.listings.some((l) => l.origin === "official")).length;
     const onlyUnofficial = variants.filter((v) => v.listings.length && !v.listings.some((l) => l.origin === "official")).length;
