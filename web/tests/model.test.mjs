@@ -51,7 +51,10 @@ test("real snapshot: counts match the export and TC models are merged", () => {
   assert.equal(cat.listings.length, snapshot.listings.length);
   assert.deepEqual(new Set(cat.brands), new Set(["TP-Link", "Tapo", "Mercusys"]));
   const mapped = readFileSync(new URL("../../config/model_equivalences.csv", import.meta.url), "utf8")
-    .split(/\r?\n/).slice(1).filter(Boolean).map((line) => line.split(",")[0].trim());
+    .split(/\r?\n/).slice(1).filter(Boolean)
+    // An equivalence added after the snapshot was exported ("J (2026-12-22)") is merged in the next weekly export.
+    .filter((line) => !(line.match(/\((\d{4}-\d{2}-\d{2})\)/)?.[1] > snapshot.generated_at.slice(0, 10)))
+    .map((line) => line.split(",")[0].trim());
   assert.ok(mapped.length >= 9);
   for (const alias of mapped) {
     assert.ok(!cat.products.some((p) => p.model.toLowerCase() === alias.toLowerCase()),`${alias} is not its own product`);
