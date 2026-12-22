@@ -5,7 +5,7 @@ import { h, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
 import { productTitle, chip, emptyState, variantLinks, gapHints, retailerLink } from "../core/ui.js";
-import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status, badge } from "../core/scorecard.js";
+import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status, badge, revealDetail } from "../core/scorecard.js";
 import { productScore, retailerApplies, priceRatio, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
 import { OBS_STATUS, statusOf, reasonOf } from "../data/coverage.js";
@@ -158,7 +158,7 @@ export default {
       h("div", { class: "product-layout" },
         factSheet(p, s),
         h("div", { class: "product-main" },
-          section("resumen", "Resumen", "Nota de cada bloque en todas las tiendas, con sus indicadores.", scoreboard(s, { main: false })),
+          section("resumen", "Resumen", "Nota de cada bloque en todas las tiendas, con sus indicadores.", scoreboard(s, { main: false, pick: (k) => revealDetail("#sec-tiendas", k) })   /* a block shows its column per retailer */),
           section("tiendas", "Por tienda", "Cada bloque en cada tienda. Pasa el ratón por un guion para ver por qué falta el dato.",
             perRetailer(p, cat, params)),
           section("fichas", "Precio, stock y Buy Box por ficha", "Lo que mostró cada ficha de tienda en la última lectura. Índice = precio / referencia × 100.",

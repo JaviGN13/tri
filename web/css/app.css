@@ -569,3 +569,86 @@ a.bar-label:hover { color: var(--text); text-decoration: underline; }
   .switch span::after { transition: transform .25s var(--ease-spring); }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; animation-timing-function: ease-out; }
 }
+
+/* ---------- Motion, part 2 (2026-12-22, J: "algo más que eso, y los bloques han de ser clicables") ----------
+   Clickable blocks, the network motion graphic (js/core/network.js), the gliding menu pill, page transitions,
+   linked highlight between the donut legend, the donut and the retailer bars. */
+
+/* Clickable blocks: KPI cards, block cards, Índice TRI card and each indicator row open their detail. */
+[data-pick] { cursor: pointer; position: relative; }
+[data-pick]:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.go-cue { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; color: var(--c-ink, var(--brand));
+  opacity: 0; white-space: nowrap; }
+.card-sub .go-cue { margin-left: 10px; }
+.sb-head { position: relative; }
+.sb-head .go-cue { position: absolute; right: 0; top: 50%; translate: 0 -50%; }
+[data-pick]:hover > .sb-head .go-cue, [data-pick]:focus-visible > .sb-head .go-cue, [data-pick]:hover .card-sub .go-cue { opacity: 1; }
+[data-pick]:hover .sb-head .sb-partial { display: none; }
+.sb-inds > [data-pick] { margin: 0 -8px; padding: 2px 8px; border-radius: 6px; }
+.sb-inds > [data-pick]:hover { background: color-mix(in srgb, var(--c, var(--brand)) 14%, transparent); }
+.sb-inds > [data-pick]:hover dt { color: var(--text); }
+/* The column behind a clicked block flashes once in the block colour. */
+.table td.flash, .table th.flash { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--c) 20%, transparent); }   /* reduced motion: a still tint */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tri-flash { 0%, 100% { box-shadow: inset 0 0 0 999px transparent; } 25% { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--c) 24%, transparent); } }
+  .table td.flash, .table th.flash { box-shadow: none; animation: tri-flash 1.6s ease-in-out; }
+}
+/* The sticky top bar must not cover the table header after the jump. */
+.table-wrap, .panel { scroll-margin-top: 72px; }
+/* The cue is a real button: reset it, and show it whenever it has keyboard focus. */
+button.go-cue { border: 0; background: none; padding: 2px 4px; border-radius: 4px; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--c-ink, var(--brand)); cursor: pointer; }
+button.go-cue:focus-visible { opacity: 1; }
+@media (pointer: coarse) { .sb-inds > [data-pick] { min-height: 36px; align-items: center; } .go-cue { opacity: 1; } }
+
+/* Page header with the network motion graphic on its right. */
+.page-title.hero { position: relative; isolation: isolate; padding: 6px 0 8px; min-height: 76px; }
+.page-title.hero > :not(canvas) { position: relative; z-index: 1; }
+.net { position: absolute; pointer-events: none; display: block; }
+.hero-net { z-index: 0; top: -22px; right: 0; bottom: -8px; width: min(62%, 760px); height: calc(100% + 30px);
+  -webkit-mask-image: linear-gradient(to left, #000 45%, transparent); mask-image: linear-gradient(to left, #000 45%, transparent); opacity: .9; }
+.auth { position: relative; overflow: hidden; isolation: isolate; }
+.auth-net { inset: 0; width: 100%; height: 100%; z-index: -1; }
+.auth-card { position: relative; box-shadow: var(--card-shadow); }
+
+/* Sidebar: the current item's pill glides between items. */
+.side-nav { position: relative; }
+.side-group { position: relative; z-index: 1; }
+.side-glider { position: absolute; left: 0; right: 0; top: 0; z-index: 0; border-radius: 6px; background: var(--brand-soft); opacity: 0; pointer-events: none; }
+.side-glider::before { content: ""; position: absolute; left: 0; top: 22%; bottom: 22%; width: 3px; border-radius: 2px; background: var(--brand); }
+.side-link.current { background: transparent; }
+
+/* Linked highlight: pointing at a block in the donut legend (or at its arc) dims the others in the donut and bars. */
+.donut-arc, .bar-track > span, .donut-key li { transition: opacity .25s, stroke-width .25s; }
+.donut-key li { cursor: default; }
+.sb-top:has(.donut-key li.c-presence:hover, .donut-arc.c-presence:hover) :is(.donut-arc, .bar-track > span):not(.c-presence),
+.sb-top:has(.donut-key li.c-price:hover, .donut-arc.c-price:hover) :is(.donut-arc, .bar-track > span):not(.c-price),
+.sb-top:has(.donut-key li.c-trust:hover, .donut-arc.c-trust:hover) :is(.donut-arc, .bar-track > span):not(.c-trust),
+.sb-top:has(.donut-key li.c-content:hover, .donut-arc.c-content:hover) :is(.donut-arc, .bar-track > span):not(.c-content) { opacity: .18; }
+.sb-top:has(.donut-key li:hover) .donut-key li:not(:hover) { opacity: .5; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .go-cue { transform: translateX(-6px); transition: opacity .2s, transform .25s var(--ease-out); }
+  [data-pick]:hover > .sb-head .go-cue, [data-pick]:focus-visible > .sb-head .go-cue, [data-pick]:hover .card-sub .go-cue { transform: none; }
+  [data-pick]:hover .go-arrow { animation: tri-nudge .9s var(--ease-out) infinite; }
+  @keyframes tri-nudge { 0%, 100% { transform: none; } 50% { transform: translateX(3px); } }
+  .sb-inds > [data-pick] { transition: background-color .18s; }
+  .sb-inds > [data-pick] dt { transition: color .18s; }
+  /* Spotlight: soft light under the pointer on clickable blocks (js/core/motion.js sets --mx / --my). */
+  .sb-col[data-pick], .sb-index[data-pick], a.kpi-card { position: relative; overflow: hidden; }
+  .sb-col[data-pick]::after, .sb-index[data-pick]::after, a.kpi-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--c, var(--brand)) 16%, transparent), transparent 70%);
+    opacity: 0; transition: opacity .3s; }
+  .sb-col[data-pick]:hover::after, .sb-index[data-pick]:hover::after, a.kpi-card:hover::after { opacity: 1; }
+  .sb-col[data-pick]:hover, .sb-index[data-pick]:hover { transform: translateY(-3px); box-shadow: var(--card-shadow), 0 14px 30px rgba(0, 0, 0, .18); }
+  .sb-col[data-pick]:active, .sb-index[data-pick]:active, a.kpi-card:active { transform: translateY(-1px) scale(.99); }
+  .side-glider.ready { transition: transform .38s var(--ease-spring), height .3s var(--ease-out), opacity .2s; }
+  /* Page change: the old page slides away a little while the new one cascades in. */
+  .content { view-transition-name: page; }
+  ::view-transition-old(page) { animation: tri-out .2s ease-in both; }
+  ::view-transition-new(page) { animation: none; }
+  ::view-transition-group(page) { animation-duration: 0s; }
+  @keyframes tri-out { to { opacity: 0; transform: translateY(-8px); } }
+  /* "Datos en vivo": the green square breathes, so live data looks live. */
+  .source.supabase::before { animation: tri-live 2.4s ease-in-out infinite; }
+  @keyframes tri-live { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 60% { box-shadow: 0 0 0 5px transparent; } }
+}

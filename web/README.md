@@ -46,7 +46,9 @@ web/
   js/core/scorecard.js      tablas con cabecera agrupada por bloque y mapa de calor, marcador, barra del Índice TRI
   js/core/i18n.js           idioma de la interfaz (ES / EN)
   js/core/motion.js         animaciones: entrada de cada página, números que cuentan, donut que se dibuja (CSS «Motion»);
+                            cifras y barras que se mueven al filtrar, menú con pastilla que se desliza, foco bajo el ratón;
                             nada se mueve si el sistema pide movimiento reducido
+  js/core/network.js        gráfico animado de red (cabecera de las vistas y fondo del login)
   js/theme-boot.js          aplica el modo claro / oscuro guardado antes de pintar
   js/modules/registry.js    pestañas del scorecard y barra de iconos (RAIL)
   js/core/icons.js          iconos de la barra (SVG propios)

@@ -78,7 +78,7 @@ export const EXACT_ZH = {
   "Buscar modelo, nombre, TC, ASIN…": "搜索型号、名称、TC、ASIN…", "Buscar": "搜索",
   "Marca": "品牌", "Sección": "版块", "Categoría": "品类", "Tienda": "零售商", "Enlaces": "链接",
   "Quitar filtros": "清除筛选", "Exportar CSV": "导出 CSV", "Detalle": "详情", "Solo notas": "仅显示评分",
-  "Columnas": "列", "‹ Anterior": "‹ 上一页", "Siguiente ›": "下一页 ›", "Ordenar": "排序",
+  "Columnas": "列", "‹ Anterior": "‹ 上一页", "Siguiente ›": "下一页 ›", "Ver detalle": "查看详情", "Ordenar": "排序",
   "Con enlaces oficiales": "有官方链接", "Solo enlaces no oficiales": "仅有非官方链接", "Sin enlaces": "无链接",
   // Scorecard
   "Presencia": "覆盖", "Precio": "价格", "Reputación": "口碑", "Calidad de ficha": "页面质量", "WTB oficial": "官网购买链接",

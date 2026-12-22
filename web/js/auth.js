@@ -2,6 +2,7 @@
 // administrator (public sign-up disabled in Supabase), with password reset and invitation links.
 
 import { h, clear } from "./core/dom.js";
+import { networkCanvas } from "./core/network.js";
 
 // Official npm build kept in the repository: the page that handles the session runs no code from other servers.
 const SUPABASE_JS = "js/vendor/supabase-js-2.120.0.js";
@@ -42,7 +43,7 @@ export function signOut(auth) {
 }
 
 function authCard(title, subtitle, form) {
-  return h("main", { class: "auth" },
+  return h("main", { class: "auth" }, networkCanvas({ className: "net auth-net", density: .5, link: 150, max: 70 }),
     h("div", { class: "auth-card" },
       h("div", { class: "brand-mark" }, h("img", { class: "brand-logo", src: document.documentElement.getAttribute("data-theme") === "light" ? "img/tplink-logo-light.png" : "img/tplink-logo-dark.png", alt: "TP-Link", width: 640, height: 241 }), h("span", { class: "brand-sub" }, "Retail Intelligence")),
       h("h1", {}, title),
