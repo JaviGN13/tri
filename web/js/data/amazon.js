@@ -28,7 +28,7 @@ export const REPORT_ES = {
   inventory_manufacturing: "Inventario (manufacturing)", inventory_sourcing: "Inventario (sourcing)", net_ppm: "Net PPM",
   forecast: "Previsión", realtime_sales: "Ventas tiempo real", realtime_traffic: "Tráfico tiempo real",
   realtime_inventory: "Inventario tiempo real", promotions: "Promociones", coupons: "Cupones",
-  ba_market_basket: "Brand Analytics: cesta", ba_repeat_purchase: "Brand Analytics: recompra",
+  ba_search_terms: "Brand Analytics: búsquedas", ba_market_basket: "Brand Analytics: cesta", ba_repeat_purchase: "Brand Analytics: recompra",
   "API:searchCatalogItems": "Catalog Items API", "API:getItemOffers": "Pricing API", LWA_TOKEN: "Login (LWA)",
 };
 

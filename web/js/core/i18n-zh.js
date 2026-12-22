@@ -17,7 +17,7 @@ export const PILLAR_HOW_ZH = {
 export const INDICATOR_ZH = {
   assortment: ["品类覆盖", "拥有产品页（而不只是通用链接）的产品 × 零售商组合所占比例。"],
   wtb: ["官网购买链接", "官网（在哪里购买）中指向产品页、而非零售商搜索或分类页的购买链接。衡量“在哪里购买”的质量，而非在零售商的覆盖情况。"],
-  search: ["站内搜索", "待定：产品在各零售商站内搜索中的排名。尚未衡量，暂无数据来源。"],
+  search: ["站内搜索", "仅限亚马逊：我们的产品位列点击量前三的通用 A 级关键词，搜索量高的权重更大。来源：Brand Analytics，最近读取的一周。不影响评分。其他零售商无数据来源。详见关键词健康度。"],
   priceIndex: ["价格指数", "当前价格 / 参考价 × 100（建议零售价，若无则为官方商店价格）。100 = 等于参考价；低于 100 = 更便宜；高于 100 = 更贵。第三方卖家、缺货页面和 7 天前的读取不计入。"],
   erosion: ["价格侵蚀", "价格低于建议零售价 15 % 以上的页面所占比例（仅统计有建议零售价可比的页面）。越高说明建议零售价被破坏得越严重。不扣分：价格评分仅在高于建议零售价时下降。"],
   buybox: ["Buy Box", "已读取的 Amazon.es 页面中，推荐报价（Buy Box）由亚马逊或品牌官方商店而非第三方持有的比例。只有亚马逊有 Buy Box。"],
@@ -33,6 +33,15 @@ export const INDICATOR_ZH = {
 };
 
 export const EXACT_ZH = {
+  "sin fuente": "无来源",
+  "Buscador de Amazon": "亚马逊搜索",
+  "En qué búsquedas uno de nuestros productos está entre los 3 con más clics. Cuentan más las más buscadas; las keywords que Amazon no incluye en su informe no cuentan.": "我们的产品位列点击量前三的搜索。搜索量越高权重越大；亚马逊报告未包含的关键词不计入。",
+  "Semana": "周",
+  "Puesto por búsquedas": "搜索排名",
+  "Nuestro mejor producto": "我们的最佳产品",
+  "Cuota de clics": "点击份额",
+  "Más clics": "点击最多",
+  "Fuera del top 3": "未进前三",
   "Para cada keyword del repositorio: qué porcentaje de los títulos de nuestras fichas la lleva, por tienda, dentro de las categorías de producto que le corresponden. La cobertura da más peso a las más buscadas y separa las de marca. No hace falta llegar al 100 %: sirve para comparar tiendas y ver qué títulos cambiar. Solo se revisan títulos leídos (fichas de tienda, Amazon.es y catálogo de Amazon Vendor). Las keywords de competidores y de compatibilidad no se esperan en nuestros títulos y no se muestran.": "关键词库中的每个关键词：在其对应产品类别内，各零售商的产品标题包含该词的比例。覆盖率对搜索量高的词赋予更高权重，品牌词单独统计。无需达到 100%：用于比较零售商并确定需修改的标题。仅检查已读取的标题（零售商页面、Amazon.es 和 Amazon Vendor 目录）。竞品词和兼容性词不应出现在我们的标题中，因此不显示。",
   "Porcentaje medio de títulos leídos que llevan cada keyword genérica de prioridad A de su categoría, con más peso para las más buscadas. Las de marca no cuentan. No entra en la nota. Detalle en Salud de keywords.": "已读取标题中包含其类别各通用 A 级关键词的平均比例，搜索量高的权重更大。品牌词不计入，且不影响评分。详见关键词健康度。",
   "Cobertura genéricas": "通用词覆盖率",
@@ -344,6 +353,8 @@ export const EXACT_ZH = {
 
 // Texts with numbers or names inside. `$n` = captured group. Same order as the English patterns.
 export const PATTERNS_ZH = [
+
+
 
   [/^(\d+) de (\d+)$/, "$1 / $2"],
   [/^No se pudo guardar: (.+)$/, "无法保存：$1"],

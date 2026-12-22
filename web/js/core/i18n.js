@@ -41,7 +41,7 @@ const PILLAR_HOW_EN = {
 
 const INDICATOR_EN = {
   assortment: ["Assortment", "Share of product × retailer pairs that have a product page (not just a generic link)."],
-  search: ["Search", "Pending: position of the product in each retailer's search. Not measured yet; no source."],
+  search: ["Search", "Amazon only: generic priority-A keywords where one of our products is among the 3 most clicked, with more weight for the most searched. Source: Brand Analytics, last week read. Not part of the score. Other retailers have no source. Detail in Keyword health."],
   priceIndex: ["Price index", "Current price / reference price × 100 (RRP or, if nobody shows it, the official store price). 100 = at " +
     "reference; below 100 = cheaper; above 100 = more expensive. Third-party sellers, out-of-stock pages and readings older than 7 days do not count."],
   erosion: ["Erosion", "Pages priced more than 15 % below the RRP, over those with an RRP to compare with. The higher it is, the more the " +
@@ -60,6 +60,15 @@ const INDICATOR_EN = {
 };
 
 const EXACT = {
+  "sin fuente": "no source",
+  "Buscador de Amazon": "Amazon search",
+  "En qué búsquedas uno de nuestros productos está entre los 3 con más clics. Cuentan más las más buscadas; las keywords que Amazon no incluye en su informe no cuentan.": "Searches where one of our products is among the 3 most clicked. The most searched ones count more; keywords that Amazon leaves out of its report do not count.",
+  "Semana": "Week",
+  "Puesto por búsquedas": "Search rank",
+  "Nuestro mejor producto": "Our best product",
+  "Cuota de clics": "Click share",
+  "Más clics": "Most clicked",
+  "Fuera del top 3": "Outside the top 3",
   "Para cada keyword del repositorio: qué porcentaje de los títulos de nuestras fichas la lleva, por tienda, dentro de las categorías de producto que le corresponden. La cobertura da más peso a las más buscadas y separa las de marca. No hace falta llegar al 100 %: sirve para comparar tiendas y ver qué títulos cambiar. Solo se revisan títulos leídos (fichas de tienda, Amazon.es y catálogo de Amazon Vendor). Las keywords de competidores y de compatibilidad no se esperan en nuestros títulos y no se muestran.": "For each keyword in the repository: the share of our page titles that carry it, per retailer, within its product categories. Coverage gives more weight to the most searched ones and keeps brand keywords apart. There is no need to reach 100%: use it to compare retailers and see which titles to change. Only titles that were read are checked (retailer pages, Amazon.es and the Amazon Vendor catalogue). Competitor and compatibility keywords are not expected in our titles and are not shown.",
   "Porcentaje medio de títulos leídos que llevan cada keyword genérica de prioridad A de su categoría, con más peso para las más buscadas. Las de marca no cuentan. No entra en la nota. Detalle en Salud de keywords.": "Average share of titles read that carry each generic priority-A keyword of their category, with more weight for the most searched. Brand keywords do not count. Not part of the score. Detail in Keyword health.",
   "Cobertura genéricas": "Generic coverage",
@@ -373,6 +382,8 @@ for (const [dict, labels] of [[EXACT, INDICATOR_EN], [EXACT_ZH, INDICATOR_ZH]]) 
 
 // Texts with numbers or names inside. `$n` = captured group.
 const PATTERNS = [
+
+
 
   [/^(\d+) de (\d+)$/, "$1 of $2"],
   [/^No se pudo guardar: (.+)$/, "Could not save: $1"],

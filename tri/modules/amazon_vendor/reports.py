@@ -156,6 +156,11 @@ def download_document(client: SpApiClient, document_id: str) -> dict | list | No
         return {"_text": text[:2000]}
 
 
+def save_document(client: SpApiClient, document_id: str, path) -> None:
+    """Report document to a file, as Amazon sends it (usually gzip)."""
+    client.download_to(client.request("getReportDocument", "GET", f"{REPORTS_PATH}/documents/{document_id}")["url"], path)
+
+
 def fatal_reason(client: SpApiClient, report: dict) -> str | None:
     """FATAL reports often carry a small JSON document explaining why (e.g. data not yet available)."""
     doc_id = report.get("reportDocumentId")

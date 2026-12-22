@@ -84,6 +84,25 @@ export async function loadTargetsSupabase(client) {
   return optional(fetchAll(client, "target_assortment", ["product_id", "retailer"]));
 }
 
+/** Amazon search terms of the last week read (Brand Analytics). Empty until the report has been read. */
+export async function loadSearchTermsSupabase(client) {
+  try {
+    const last = await client.from("amazon_search_terms").select("week_start").order("week_start", { ascending: false }).limit(1);
+    if (last.error) throw new Error(last.error.message);
+    if (!last.data.length) return [];
+    const rows = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await client.from("amazon_search_terms").select("*").eq("week_start", last.data[0].week_start).order("id").range(from, from + PAGE - 1);
+      if (error) throw new Error(error.message);
+      rows.push(...data);
+      if (data.length < PAGE) return rows;
+    }
+  } catch (err) {
+    console.warn("Amazon search terms:", err.message || err);
+    return [];
+  }
+}
+
 /** Vendor figures per ASIN and day: by far the largest view (tens of thousands of rows), so the app shows the
  * rest first and adds these when they arrive. */
 export const loadAmazonDailySupabase = (client) => fetchAll(client, "web_amazon_daily", ["day", "account", "asin"], 5);

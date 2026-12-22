@@ -20,6 +20,7 @@ from tri.db.models import (AmazonCatalogItem, AmazonCatalogObservation, AmazonRe
 from tri.db.session import get_session, init_db
 from tri.modules.amazon_vendor import catalog as cat_api
 from tri.modules.amazon_vendor import reports as rep
+from tri.modules.amazon_vendor import search_terms
 from tri.modules.amazon_vendor.client import SpApiClient, SpApiError
 from tri.modules.amazon_vendor.config import SpApiConfig, load_config
 from tri.modules.amazon_vendor.mapping import Mapper
@@ -225,6 +226,7 @@ def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = No
     init_db()
     db = get_session()
     today = today or datetime.now(timezone.utc).date()
+    search = not keys      # only in full runs, not when some reports are asked for by name
     keys = keys or (rep.CHECK_KEYS if mode == "check" else rep.SYNC_KEYS)
     days = 1 if mode == "check" else days
     run = ScrapingRun(module="amazon_vendor", params={"mode": mode, "days": days, "reports": keys,
@@ -255,6 +257,9 @@ def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = No
     # Every account asks first and waits later: Amazon prepares the reports of all of them at the same time.
     for client, created in requested:
         _collect_reports(db, client, cfg, created, stats, asins)
+    if requested and (search or mode == "check"):
+        # Weekly and very large: its result never changes the status of the daily sync.
+        out["search_terms"] = search_terms.sync(db, [c for c, _ in requested], cfg.marketplace_id, run.id, today, force=mode == "check")
     catalog_client = catalog_client or pricing_client
     if catalog and catalog_client:
         all_asins = asins | _wtb_asins(db) | {a for a in db.scalars(select(AmazonVendorMetric.asin).distinct())}
@@ -273,7 +278,7 @@ def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = No
     return out
 
 
-API_LABELS = {"API:searchCatalogItems": "Catalog Items API", "API:getItemOffers": "Product Pricing API (ofertas)",
+API_LABELS = {"API:searchCatalogItems": "Catalog Items API", "API:getItemOffers": "Product Pricing API (ofertas)", search_terms.KEY: search_terms.SPEC.label,
               "LWA_TOKEN": "Login (LWA)"}
 STATUS_ES = {"DONE": "✅ autorizado, con datos", "FATAL": "⚠️ autorizado, Amazon no generó el informe",
              "CANCELLED": "⚠️ autorizado, sin datos en el periodo", "TIMEOUT": "⏳ autorizado, no terminó a tiempo",

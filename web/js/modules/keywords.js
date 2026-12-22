@@ -7,6 +7,7 @@ import { downloadCsv } from "../core/csv.js";
 import { pageHeader, emptyState, chip, kpi } from "../core/ui.js";
 import { RETAILER_ORDER } from "../data/model.js";
 import { keywordHealth, healthSummary } from "../data/keywords.js";
+import { visibility } from "../data/searchTerms.js";
 
 const MAX_ROWS = 300;
 
@@ -17,6 +18,27 @@ function cell(c) {
 }
 const tone = (v) => (v === 0 ? "low" : v >= 0.5 ? "high" : "mid");
 const covCell = (v) => h("td", { class: v == null ? "num muted" : `num cov ${tone(v)}` }, v == null ? "—" : h("strong", {}, pct(v)));
+
+/** Amazon search card: is one of our products among the 3 most clicked of each search? Only drawn when there is data. */
+function searchCard(rows, terms) {
+  const found = rows.filter((k) => terms.has(k.keyword)).map((k) => ({ ...k, t: terms.get(k.keyword) })).sort((a, b) => a.t.rank - b.t.rank);
+  if (!found.length) return null;
+  const generic = visibility(rows.filter((k) => !k.brand), terms), brand = visibility(rows.filter((k) => k.brand), terms);
+  const week = [found[0].t.from, found[0].t.to].map((d) => new Date(`${d}T12:00:00`).toLocaleDateString("es-ES")).join(" - ");
+  const share = (v) => (v.value == null ? "—" : `${pct(v.value)} (${num(v.present)} / ${num(v.found)})`);
+  return h("section", { class: "card" },
+    h("h2", {}, "Buscador de Amazon"),
+    h("p", { class: "muted small" }, "En qué búsquedas uno de nuestros productos está entre los 3 con más clics. Cuentan más las más buscadas; las keywords que Amazon no incluye en su informe no cuentan."),
+    h("p", { class: "small" }, h("span", {}, "Genéricas"), ": ", h("strong", {}, share(generic)), " · ", h("span", {}, "De marca"), ": ", h("strong", {}, share(brand)),
+      " · ", h("span", {}, "Semana"), ` ${week}`),
+    h("div", { class: "table-scroll" }, h("table", { class: "table compact" },
+      h("thead", {}, h("tr", {}, h("th", {}, "Keyword"), h("th", { class: "num" }, "Puesto por búsquedas"), h("th", {}, "Nuestro mejor producto"), h("th", { class: "num" }, "Cuota de clics"), h("th", {}, "Más clics"))),
+      h("tbody", {}, found.slice(0, MAX_ROWS).map((k) => h("tr", {},
+        h("td", {}, h("strong", {}, k.keyword)), h("td", { class: "num" }, num(k.t.rank)),
+        h("td", { class: "small" }, k.t.best ? [chip(`${k.t.best.position ?? "—"}.º`, "status ok"), " ", h("span", { "data-no-i18n": "" }, k.t.best.name || k.t.best.asin)] : chip("Fuera del top 3", "status bad")),
+        h("td", { class: "num" }, k.t.best?.clicks == null ? "—" : pct(k.t.best.clicks)),
+        h("td", { class: "small", "data-no-i18n": "" }, k.t.top[0]?.name || k.t.top[0]?.asin || "—")))))));
+}
 
 export default {
   id: "keywords",
@@ -77,6 +99,7 @@ export default {
         kpi("Cobertura de marca", sum.brand == null ? "—" : pct(sum.brand), "aparte, porque casi siempre están"),
         kpi("En ningún título", sum.missing, "oportunidad de contenido", sum.missing ? "bad" : ""),
         kpi("Importadas", all.length, all[0]?.importedAt ? `el ${new Date(all[0].importedAt).toLocaleDateString("es-ES")}` : "")),
+      (!params.retailer || params.retailer === "Amazon") && searchCard(rows, cat.searchTerms || new Map()),
       rows.length ? h("section", { class: "card" },
         rows.length > shown.length && h("p", { class: "muted small" }, `Se muestran ${shown.length} de ${num(rows.length)}. El CSV incluye todas.`),
         h("div", { class: "table-scroll" }, h("table", { class: "table compact" },

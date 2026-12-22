@@ -7,12 +7,25 @@
 
 import { isForeign } from "./language.js";
 import { fold } from "../core/format.js";
+import { visibility } from "./searchTerms.js";
 import { titleHasKeyword, weightedCoverage } from "./keywords.js";
 
 // Priority-A keywords of the repository (Supabase only), set once the catalogue is loaded. Empty = no indicator.
 let KEYWORDS_A = [];
 export function setScoringKeywords(keywords) {
   KEYWORDS_A = (keywords || []).filter((k) => k.priority === "A" && !k.brand && k.categories?.length);
+}
+
+// Amazon search terms (data/searchTerms.js) of the last week read. Empty = no indicator.
+let SEARCH_TERMS = new Map();
+export function setScoringSearch(terms) { SEARCH_TERMS = terms || new Map(); }
+
+/** «Buscador» of a retailer: only Amazon has a source. Generic priority-A keywords of the categories in scope. */
+function searchVisibility(products, retailer) {
+  if (retailer !== "Amazon" || !SEARCH_TERMS.size) return { search: null, searchBase: 0 };
+  const cats = new Set(products.map((p) => p.category));
+  const v = visibility(KEYWORDS_A.filter((k) => k.categories.some((c) => cats.has(c))), SEARCH_TERMS);
+  return { search: v.value, searchBase: v.found };
 }
 
 // The whole catalogue, set once loaded: whether a retailer has enough pages read is judged on all its pages, so a
@@ -425,8 +438,9 @@ export const INDICATORS = {
   wtb: { block: "presence", label: "WTB oficial", unit: "pct",
     how: "Enlaces de compra de la web oficial (Dónde comprar) que llevan a la ficha del producto y no a una búsqueda o " +
       "categoría de la tienda. Mide la calidad del Dónde comprar, no la presencia en la tienda." },
-  search: { block: "presence", label: "Buscador", unit: "pct", pending: true,
-    how: "Pendiente: posición del producto en el buscador de cada tienda. Aún no se mide; no hay fuente." },
+  search: { block: "presence", label: "Buscador", unit: "pct", pending: true, retailers: ["Amazon"],
+    how: "Solo Amazon: keywords genéricas de prioridad A en las que uno de nuestros productos está entre los 3 con más clics, con más " +
+      "peso para las más buscadas. Fuente: Brand Analytics, última semana leída. No entra en la nota. Las demás tiendas no tienen fuente. Detalle en Salud de keywords." },
   priceIndex: { block: "price", label: "Índice precio", unit: "index",
     how: "Precio actual / precio de referencia × 100 (PVPR o, si nadie lo muestra, precio de la tienda oficial). " +
       "100 = en referencia; menos de 100 = más barato; más de 100 = más caro. No cuentan vendedores externos, fichas agotadas " +
@@ -563,12 +577,12 @@ export function productIndicators(product, retailers, retailer = "") {
 /** Indicators of one retailer over the given products. */
 export function retailerIndicators(products, retailer) {
   const ps = products.filter((p) => retailerApplies(retailer, p));
-  return indicators(ps.map((p) => presenceFor(p, retailer)), ps.flatMap((p) => listingsAt(p, retailer)));
+  return { ...indicators(ps.map((p) => presenceFor(p, retailer)), ps.flatMap((p) => listingsAt(p, retailer))), ...searchVisibility(ps, retailer) };
 }
 
 /** Indicators over many products (category rows, summary). */
 export function groupIndicators(products, retailers, retailer = "") {
   const rs = retailer ? [retailer] : retailers;
   const presence = products.flatMap((p) => rs.filter((r) => retailerApplies(r, p)).map((r) => presenceFor(p, r)));
-  return indicators(presence, products.flatMap((p) => scopeListings(p, retailers, retailer)));
+  return { ...indicators(presence, products.flatMap((p) => scopeListings(p, retailers, retailer))), ...searchVisibility(products, retailer) };
 }

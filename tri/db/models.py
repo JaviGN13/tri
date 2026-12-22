@@ -5,10 +5,10 @@ set TRI_DATABASE_URL to switch. See docs/schema.md for the diagram and field not
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
-from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
+from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
                         UniqueConstraint, Index, func, true)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -660,6 +660,26 @@ class NotificationCursor(Base):
 # --- Keywords ---------------------------------------------------------------------------------------------
 # J's keyword repository (Excel), imported with `python -m tri.cli import-keywords <file.xlsx>`. Kept only in the
 # database (Supabase), never in the public repository. The web measures "keyword health" from it.
+
+class AmazonSearchTerm(Base):
+    """Top 3 clicked products of a search term on Amazon in one week (Brand Analytics), only for the terms of our
+    keyword repository. No row for a keyword = the term is not in Amazon's report that week."""
+    __tablename__ = "amazon_search_terms"
+    __table_args__ = (UniqueConstraint("marketplace_id", "week_start", "search_term", "asin", name="uq_amazon_search_term"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    marketplace_id: Mapped[str] = mapped_column(String(20))
+    week_start: Mapped[date] = mapped_column(Date)
+    week_end: Mapped[date] = mapped_column(Date)
+    keyword: Mapped[str] = mapped_column(String(200))            # as in `keywords`
+    search_term: Mapped[str] = mapped_column(Text)               # as Amazon writes it
+    search_rank: Mapped[Optional[int]] = mapped_column(Integer)  # 1 = the most searched term of the marketplace
+    asin: Mapped[str] = mapped_column(String(16))
+    item_name: Mapped[Optional[str]] = mapped_column(Text)
+    click_rank: Mapped[Optional[int]] = mapped_column(Integer)   # 1-3
+    click_share: Mapped[Optional[float]] = mapped_column(Float)
+    conversion_share: Mapped[Optional[float]] = mapped_column(Float)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
 
 class TargetAssortment(Base):
     """Which key products each retailer should list (target assortment). Shared by the whole team and written from the
