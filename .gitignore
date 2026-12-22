@@ -11,3 +11,7 @@ web/data/amazon.json
 # Amazon.es browser profile (cookies of the page reader)
 data/amazon_browser_profile/
 data/price_browser_profile/
+
+# Built site and Cloudflare tool cache
+_site/
+.wrangler/

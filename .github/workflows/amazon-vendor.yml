@@ -20,9 +20,7 @@ on:
       days:
         description: "Days of daily reports to (re)load (max 1460; 15 days per request)"
         default: "14"
-  push:   # access check when the module changes on a working branch
-    branches: ["claude/**"]
-    paths: ["tri/modules/amazon_vendor/**", ".github/workflows/amazon-vendor.yml"]
+  # No push trigger on purpose: code of an unreviewed branch must not run with the Amazon and database secrets.
 
 permissions:
   contents: write
@@ -54,7 +52,7 @@ jobs:
           SP_API_REGION: ${{ secrets.SP_API_REGION }}
           SPAPI_MARKETPLACE: ${{ secrets.SPAPI_MARKETPLACE || secrets.MARKETPLACE_ID }}
           TRI_DATABASE_URL: ${{ secrets.TRI_DATABASE_URL }}
-          MODE: ${{ github.event_name == 'push' && 'check' || inputs.mode || 'sync' }}
+          MODE: ${{ inputs.mode || 'sync' }}
           DAYS: ${{ inputs.days || '14' }}
         run: |
           if [ -z "$TRI_DATABASE_URL" ]; then

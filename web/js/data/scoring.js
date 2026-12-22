@@ -364,7 +364,7 @@ export const INDICATORS = {
       "el Radar las marca para revisar." },
   buybox: { block: "price", label: "Buy Box", unit: "pct",
     how: "Fichas de Amazon.es leídas en las que la oferta destacada (Buy Box) la tiene Amazon o la tienda oficial " +
-      "de la marca, y no un tercero. Solo Amazon muestra Buy Box. Fuente: API de precios de Amazon (cada hora) o lectura de la ficha." },
+      "de la marca, y no un tercero. Solo Amazon muestra Buy Box. Fuente: API de precios de Amazon (cada 6 horas) o lectura de la ficha." },
   rating: { block: "trust", label: "Valoración", unit: "stars",
     how: "Media de estrellas de las fichas, ponderada por número de opiniones." },
   reviews: { block: "trust", label: "Opiniones", unit: "count",

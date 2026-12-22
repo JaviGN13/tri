@@ -91,7 +91,8 @@ def _login_emails(db: Session) -> dict[str, str] | None:
         return {str(uid): email for uid, email in db.execute(text("SELECT id, email FROM auth.users"))}
     except Exception:
         db.rollback()
-        return None
+        log.error("notifications: login emails not readable; no email is sent in this run")
+        return {}
 
 
 def _web_url() -> str:
@@ -173,6 +174,9 @@ def send_due_emails(db: Session, mailer_factory=None, now: datetime | None = Non
     with mailer_factory() as mailer:
         for (uid, freq), ds in groups.items():
             to = (logins.get(uid) if logins is not None else (settings.get(uid).email if settings.get(uid) else None))
+            if not to and logins == {}:      # addresses unreadable: try again in the next run
+                stats["waiting"] += len(ds)
+                continue
             if not to:
                 for d in ds:
                     d.status, d.error = "failed", "el usuario no tiene email"

@@ -222,6 +222,13 @@ def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headles
                                                f"HTTP {resp.status if resp else '?'}"))
                         stats["not_found"] += 1
                         continue
+                    if not raw.get("title") or (resp is not None and resp.status >= 400):
+                        # Error or unknown page: storing it as a reading would look like a lost Buy Box.
+                        detail = f"Página no reconocida como ficha de producto (HTTP {resp.status if resp else '?'})"
+                        save(db, lambda: store(db, run_id, asin, "error", raw, None, detail))
+                        stats["error"] += 1
+                        log.warning("%s en %s", detail, asin)
+                        continue
                     _human_scroll(page)
                     raw = page.evaluate(EXTRACT_JS)   # again: lazy blocks (reviews, A+) are now loaded
                     offers_raw = None
@@ -252,7 +259,8 @@ def observe(limit: Optional[int] = 80, only: Optional[list[str]] = None, headles
             ctx.close()
     def finish():
         run.finished_at, run.stats = utcnow(), stats
-        run.status = "partial" if stats["captcha"] else "completed"
+        nothing = not stats["ok"] and (stats["error"] or stats["captcha"])
+        run.status = "failed" if nothing else "partial" if stats["captcha"] or stats["error"] else "completed"
         db.commit()
     save(db, finish)
     return stats
