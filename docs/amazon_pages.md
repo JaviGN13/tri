@@ -19,6 +19,31 @@ ASIN que se leen: los del catálogo Vendor (`amazon_catalog_items`) y los de los
 Primero los nunca leídos, luego los leídos hace más tiempo. Mapeo al Product Master: el del catálogo Vendor
 (manual, enlace oficial, EAN, modelo; TC retail → equivalente) o, si no, el enlace oficial de Dónde comprar.
 
+## Idioma del A+, la Brand Story y las imágenes
+
+Cada lectura comprueba si el contenido está en español o en otro idioma, para poder corregirlo
+(`tri/modules/amazon_pages/content_lang.py`).
+
+- **Qué se lee**: el texto de cada módulo del A+ y de la Brand Story, y el **texto impreso en cada imagen**
+  (galería, A+ y Brand Story) con OCR. No se usan las fichas de otros productos que aparecen en los carruseles
+  ni los textos de la propia interfaz de Amazon («Visita la tienda», «Página siguiente»…).
+- **OCR**: en Windows se usa el OCR que trae Windows 10/11 (`windows_ocr.ps1`, Windows.Media.Ocr): no hay que
+  instalar nada y está firmado por Microsoft. En otros sistemas, RapidOCR (`pip install -r requirements-ocr.txt`).
+  Todo se procesa en el propio ordenador: las imágenes no se envían a ningún servicio. `--no-ocr` lo desactiva.
+- **Una vez por imagen**: el texto leído se guarda en `amazon_image_texts` por id de imagen (Amazon cambia el id
+  cuando cambia la imagen), así que cada imagen se lee solo la primera vez.
+- **Resultado** (`amazon_content_languages`, una fila por visita y bloque): `es`, el idioma (`en`, `it`, `pt`,
+  `fr`, `de`), `mixed` (español y otro idioma) o `unknown` (no hay texto suficiente para decidir: fotos sin texto,
+  frases con solo nombres de modelo). Se guardan los elementos en otro idioma (URL de la imagen y un fragmento).
+  Si el bloque no está en la página no hay fila.
+- **Sin OCR** (no disponible), las imágenes del A+ y la Brand Story se juzgan por su texto alternativo y las de
+  la galería quedan sin comprobar (`images_read` = 0).
+- **Web**: «Amazon.es: fichas» muestra el idioma de cada bloque, los elementos a corregir, el filtro
+  «Contenido: En otro idioma» y las columnas del CSV. **Avisos**: el tema «Contenido en otro idioma» incluye
+  «A+ en inglés en Amazon», etc.
+- **Límites**: el detector es el mismo que el de los títulos (listas de palabras, sin IA): solo decide cuando la
+  evidencia es clara y deja «sin verificar» lo dudoso. El OCR puede fallar con letra muy pequeña o sobre fotos.
+
 ## Reglas de lectura
 
 - Solo páginas públicas `/dp/` (permitidas en robots.txt). Sin iniciar sesión, sin cesta, sin formularios. El panel de

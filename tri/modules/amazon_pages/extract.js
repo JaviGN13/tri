@@ -67,6 +67,37 @@
   out.has_video = out.video_count > 0 || !!$("#videoBlock_feature_div video, #vse-related-videos .vse-video-item");
   const img = $("#landingImage, #imgBlkFront");
   out.main_image = img ? (img.getAttribute("data-old-hires") || img.getAttribute("src")) : null;
+  // Text and pictures of A+, Brand Story and the gallery, to check their language (content_lang.py). Only the
+  // brand's modules: Amazon's own headings ("Descripción del producto", "Del fabricante") are left out.
+  const imgSrc = (i) => { const u = i.getAttribute("data-src") || i.getAttribute("data-a-hires") || i.getAttribute("src") || "";
+    return /^https:\/\/[^/]*media-amazon\.com\/images\//.test(u) && !/pixel|sprite|loading|\.gif/i.test(u) ? u : null; };
+  const block = (root, moduleSel, skip) => {
+    if (!root) return null;
+    skip = skip && skip !== root && root.contains(skip) ? skip : null;
+    // product tiles of "more from the brand" carousels link to other ASINs: their titles are not this content
+    const outside = (e) => !(skip && skip.contains(e)) && !e.closest("a[href*='/dp/'], a[href*='/gp/product/']");
+    const mods = $$(moduleSel, root).filter((m, _, all) => outside(m) && !all.some((o) => o !== m && o.contains(m)));
+    let texts = mods.map(txt);
+    if (!mods.length) {   // no module markup: the block's own text, without the nested Brand Story
+      const c = root.cloneNode(true);
+      if (skip && skip.id) c.querySelectorAll(`#${skip.id}`).forEach((x) => x.remove());
+      texts = [txt(c)];
+    }
+    texts = texts.filter(Boolean).map((t) => t.slice(0, 3000)).slice(0, 40);
+    const seen = new Set(); const images = [];
+    for (const i of $$("img", root)) {
+      const url = imgSrc(i); if (!url || seen.has(url) || !outside(i)) continue; seen.add(url);
+      images.push({ url, alt: clean(i.getAttribute("alt")) || null });
+    }
+    return texts.length || images.length ? { texts, images: images.slice(0, 40) } : null;
+  };
+  const storyRoot = $("#aplusBrandStory_feature_div");
+  out.content_blocks = {
+    aplus: block($("#aplus") || $("#aplus_feature_div"), ".aplus-module, .premium-aplus-module, [class*='premium-module']", storyRoot),
+    brand_story: block(storyRoot, ".apm-brand-story-card, .apm-brand-story-hero, .aplus-module, li"),
+    images: { texts: [], images: $$("#altImages li.imageThumbnail img, #altImages li.item:not(.videoThumbnail) img")
+      .map(imgSrc).filter((u, i, a) => u && a.indexOf(u) === i).map((url) => ({ url })) },
+  };
   out.has_variations = !!$("#twister .a-button-toggle, #twister li[data-asin], #inline-twister-row-size_name, [id^=inline-twister-row]");
 
   // ---------- product details (model, rank, first available) ----------

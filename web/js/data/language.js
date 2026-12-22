@@ -11,18 +11,24 @@ export const LANGS = { es: "español", en: "inglés", it: "italiano", pt: "portu
 const WORDS = {
   es: "de del la las el los con para sin y o en por camara camaras vigilancia seguridad exterior interior inalambrica " +
     "inalambrico inteligente enchufe enchufes bombilla tira repetidor amplificador senal blanco negro unidades paquete " +
-    "deteccion vision nocturna giratoria bateria aspirador robot fregona alcance doble banda puertos",
+    "deteccion vision nocturna giratoria bateria aspirador robot fregona alcance doble banda puertos " +
+    "que hasta cada todo toda mas tu tus su sus facil hogar",
   en: "the and with for of to in camera cameras security outdoor indoor wireless plug plugs bulb strip extender range " +
-    "white black pack detection night vision battery vacuum cleaner mop dual band ports works compatible",
+    "white black pack detection night vision battery vacuum cleaner mop dual band ports works compatible " +
+    "your you is are on from up all every more easy home",
   it: "di del della delle dei degli la le il lo gli con per senza e o in telecamera telecamere videosorveglianza " +
     "sicurezza esterno esterna interno interna intelligente presa prese lampadina striscia ripetitore segnale bianco nero " +
-    "rilevamento visione notturna batteria aspirapolvere lavapavimenti porte confezione",
+    "rilevamento visione notturna batteria aspirapolvere lavapavimenti porte confezione " +
+    "che tuo tua tutto tutti ogni piu",
   pt: "de do da dos das o os a as com para sem e ou em por camara cameras vigilancia seguranca inteligente tomada " +
-    "tomadas lampada repetidor sinal branco preto deteccao visao noturna bateria aspirador",
+    "tomadas lampada repetidor sinal branco preto deteccao visao noturna bateria aspirador " +
+    "nao mais seu sua voce",
   fr: "de du des la le les avec pour sans et ou en par camera cameras surveillance securite exterieure interieure " +
-    "intelligente prise prises ampoule ruban repeteur signal blanc noir detection vision nocturne batterie aspirateur",
+    "intelligente prise prises ampoule ruban repeteur signal blanc noir detection vision nocturne batterie aspirateur " +
+    "votre vos est sont tout chaque",
   de: "der die das den dem und mit fur ohne oder in von kamera uberwachungskamera sicherheit aussen innen intelligente " +
-    "steckdose steckdosen gluhbirne lampe repeater signal weiss schwarz erkennung nachtsicht akku staubsauger",
+    "steckdose steckdosen gluhbirne lampe repeater signal weiss schwarz erkennung nachtsicht akku staubsauger " +
+    "ihr ihre ist sind alle jede mehr einfach",
 };
 
 const SETS = Object.fromEntries(Object.entries(WORDS).map(([k, w]) => [k, new Set(w.split(" "))]));

@@ -16,11 +16,12 @@ from sqlalchemy.orm import Session
 
 from tri.core.language import LANGS, detect_language
 from tri.core.retailers import is_excluded
-from tri.db.models import (AmazonPageObservation, Brand, ExtractionError, ListingObservation, NotificationCursor, NotificationEvent, PriceObservation, Product,
+from tri.db.models import (AmazonContentLanguage, AmazonPageObservation, Brand, ExtractionError, ListingObservation, NotificationCursor, NotificationEvent, PriceObservation, Product,
                            ProductVariant, Retailer, RetailerListing, ScrapingRun, UrlHistory, utcnow)
 from tri.modules.notifications.schedule import as_utc
 
 log = logging.getLogger(__name__)
+SECTION_NAMES = {"aplus": "A+", "brand_story": "Brand Story", "images": "imágenes"}
 
 AVAILABLE = {"in_stock", "preorder", "limited"}
 UNAVAILABLE = {"out_of_stock", "not_listed"}
@@ -250,6 +251,7 @@ class Detector:
             ("listing_observations", ListingObservation, ListingObservation.observed_at),
             ("price_observations_lang", PriceObservation, PriceObservation.first_seen_at),
             ("amazon_page_observations_lang", AmazonPageObservation, AmazonPageObservation.observed_at),
+            ("amazon_content_languages", AmazonContentLanguage, AmazonContentLanguage.observed_at),
         )
         for name, model, time_col in sources:
             cur = self._cursor(name, model, backfill_hours, time_col)
@@ -263,6 +265,8 @@ class Detector:
                 self.db.flush()
 
     def _language_row(self, r) -> None:
+        if isinstance(r, AmazonContentLanguage):
+            return self._content_language_row(r)
         lang = detect_language(getattr(r, "title", None))
         if not lang or lang == "es":
             return
@@ -285,6 +289,26 @@ class Detector:
                    title=f"{name}: ficha en {LANGS[lang]} en {retailer or 'una tienda'}",
                    body=f"Título: «{(r.title or '')[:200]}»", new_value=lang,
                    source_table=type(r).__tablename__, source_id=r.id)
+
+    def _content_language_row(self, r: AmazonContentLanguage) -> None:
+        """A+, Brand Story or gallery images of an Amazon.es page with text in another language (one event per
+        page, block and language)."""
+        foreign = r.foreign_items or []
+        langs = sorted({f.get("lang") for f in foreign if f.get("lang") in LANGS and f.get("lang") != "es"})
+        if r.verdict in ("es", "unknown") or not langs:
+            return
+        block = SECTION_NAMES.get(r.section, r.section)
+        c = self.ctx.asin_listing(r.asin)
+        name = c.get("model") or f"ASIN {r.asin}"
+        names = " y ".join(LANGS[x] for x in langs)
+        examples = "; ".join(f"«{f['sample']}»" for f in foreign if f.get("sample"))[:400]
+        self._emit(topic="content_language", dedup_key=f"lang:asin:{r.asin}:{r.section}:{'+'.join(langs)}",
+                   severity="warning", occurred_at=r.observed_at, retailer="Amazon", brand=c.get("brand") or None,
+                   model=c.get("model"), product_id=c.get("product_id"), variant_id=c.get("variant_id"),
+                   listing_id=c.get("listing_id"), url=f"https://www.amazon.es/dp/{r.asin}",
+                   title=f"{name}: {block} en {names} en Amazon",
+                   body=f"{r.units_foreign} de {r.units_checked} elementos en otro idioma" + (f". {examples}" if examples else ""),
+                   new_value="+".join(langs), source_table=AmazonContentLanguage.__tablename__, source_id=r.id)
 
     # -- failed jobs (scraping_runs) ---------------------------------------------------------------------------
     def failed_runs(self, now: datetime) -> None:

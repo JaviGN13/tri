@@ -5,7 +5,8 @@ import { h, extLink, select, debounce } from "../core/dom.js";
 import { num, dateTime, fold } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { pageHeader, emptyState, chip, kpi, thumb } from "../core/ui.js";
-import { BUYBOX_ES, STOCK_ES, READ_ES, CONTENT_RULES, pageTotals } from "../data/amazonPages.js";
+import { BUYBOX_ES, STOCK_ES, READ_ES, CONTENT_RULES, LANG_SECTIONS, langOf, pageTotals } from "../data/amazonPages.js";
+import { LANGS } from "../data/language.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const money = (v) => (v == null ? "—" : eur.format(v));
@@ -30,6 +31,8 @@ const CSV = [
   { label: "Imágenes", value: (r) => r.image_count ?? "" }, { label: "Viñetas", value: (r) => r.bullet_count ?? "" },
   { label: "Descripción (caracteres)", value: (r) => r.description_chars ?? "" }, { label: "A+", value: (r) => yes(r.has_aplus) },
   { label: "Brand Story", value: (r) => yes(r.has_brand_story) },
+  ...Object.entries(LANG_SECTIONS).map(([k, name]) => ({ label: `Idioma ${name}`, value: (r) => langOf(r, k)?.label || "" })),
+  { label: "Contenido en otro idioma", value: (r) => (r.langIssues || []).join("; ") },
   { label: "Vídeo", value: (r) => yes(r.has_video) }, { label: "BSR", value: (r) => r.sales_rank ?? "" },
   { label: "Categoría BSR", value: (r) => r.sales_rank_category || "" }, { label: "Leída", value: (r) => r.data_observed_at || "" },
   { label: "Último intento", value: (r) => READ_ES[r.last_status]?.label || r.last_status || "" },
@@ -49,7 +52,27 @@ function contentCell(r) {
     `${r.image_count ?? 0} img · ${r.bullet_count ?? 0} viñetas`,
     h("div", {}, r.has_aplus ? chip("A+", "status ok") : chip("Sin A+", "status bad"), " ",
       r.has_brand_story ? chip("Brand Story", "status ok") : chip("Sin Brand Story", "status warn"), " ",
-      !!r.has_video && chip("Vídeo", "status ok")));
+      !!r.has_video && chip("Vídeo", "status ok"), " ",
+      (r.langIssues || []).map((g) => chip(g, "status bad"))));
+}
+
+/** Language of A+, Brand Story and gallery images, with the items in another language so they can be fixed. */
+function languageBlock(r) {
+  const secs = Object.entries(LANG_SECTIONS).map(([k, name]) => [k, name, langOf(r, k)]).filter(([, , l]) => l);
+  if (!secs.length) {
+    return h("p", { class: "muted small" }, r.dataAt ? "Idioma del contenido: aún sin comprobar en esta ficha." : "");
+  }
+  return h("div", {},
+    h("p", { class: "small" }, secs.map(([, name, l], i) => [i ? " · " : "", `${name}: `, chip(l.label, `status ${l.tone}`),
+      h("span", { class: "muted" }, ` (${l.checked}/${l.total} elementos con idioma${l.imagesTotal ? `, texto leído en ${l.imagesRead}/${l.imagesTotal} imágenes` : ""})`)])),
+    secs.filter(([, , l]) => l.foreign.length).map(([, name, l]) => h("div", {},
+      h("p", { class: "small" }, h("strong", {}, `${name}: ${l.foreign.length} elemento${l.foreign.length > 1 ? "s" : ""} en otro idioma`)),
+      h("ul", { class: "small" }, l.foreign.map((f) => h("li", {},
+        chip(LANGS[f.lang] || f.lang, "status bad"), " ",
+        f.kind === "image" ? [f.url ? extLink(f.url, "Imagen ↗") : "Imagen", f.source === "alt" ? " (texto alternativo)" : ""] : "Texto",
+        f.sample ? h("span", { class: "muted" }, ` «${f.sample}»`) : ""))))),
+    h("p", { class: "muted small" }, "Se lee el texto de cada bloque y el texto impreso en cada imagen (OCR en el ordenador que lee las fichas). " +
+      "«Sin verificar»: no hay texto suficiente para decidir el idioma."));
 }
 
 function histogram(hg) {
@@ -98,6 +121,8 @@ function openDetail(r) {
     h("p", { class: "small" }, `${r.image_count ?? 0} imágenes (objetivo ${CONTENT_RULES.images}) · ${r.bullet_count ?? 0} viñetas (objetivo ${CONTENT_RULES.bullets}) · `,
       `descripción ${num(r.description_chars ?? 0)} caracteres · A+ ${yes(r.has_aplus)} · Brand Story ${yes(r.has_brand_story)} · vídeo ${yes(r.has_video)} · variaciones ${yes(r.has_variations)}`),
     r.gaps.length > 0 && h("p", {}, r.gaps.map((g) => chip(g, "status warn"))),
+    h("h3", {}, "Idioma del contenido"),
+    languageBlock(r),
     h("h3", {}, "Valoraciones"),
     histogram(r.rating_histogram),
     h("h3", {}, `Opiniones vistas en la ficha (${r.reviews.length})`),
@@ -142,7 +167,8 @@ export default {
     const rows = ap.rows.filter((r) => (!params.brand || (r.brand || r.amazon_brand) === params.brand)
       && (!params.buybox || r.buybox === params.buybox)
       && (!params.stock || r.availability_status === params.stock)
-      && (!params.gaps || (params.gaps === "any" ? r.gaps.length > 0 : params.gaps === "aplus" ? r.dataAt && !r.has_aplus : r.gaps.length === 0))
+      && (!params.gaps || (params.gaps === "any" ? r.gaps.length > 0 : params.gaps === "aplus" ? r.dataAt && !r.has_aplus :
+        params.gaps === "lang" ? r.langIssues.length > 0 : r.gaps.length === 0))
       && (!q || fold([r.asin, r.model, r.title, r.buybox_seller].join(" ")).includes(q)));
     const sorts = {
       bsr: (a, b) => (a.sales_rank ?? 1e12) - (b.sales_rank ?? 1e12),
@@ -167,7 +193,7 @@ export default {
         select("Marca", brands, params.brand, (v) => set({ brand: v })),
         select("Buy Box", Object.entries(BUYBOX_ES).map(([k, v]) => [k, v.label]), params.buybox, (v) => set({ buybox: v })),
         select("Stock", Object.entries(STOCK_ES).map(([k, v]) => [k, v.label]), params.stock, (v) => set({ stock: v })),
-        select("Contenido", [["any", "Con huecos"], ["aplus", "Sin A+"], ["ok", "Completo"]], params.gaps, (v) => set({ gaps: v })),
+        select("Contenido", [["any", "Con huecos"], ["aplus", "Sin A+"], ["lang", "En otro idioma"], ["ok", "Completo"]], params.gaps, (v) => set({ gaps: v })),
         select("Orden", [["bsr", "BSR"], ["price", "Precio"], ["rating", "Peor valoración"], ["offers", "Más ofertas"]], params.sort, (v) => set({ sort: v === "bsr" ? "" : v })),
         filterKeys.some((k) => params[k]) && h("button", { class: "btn link", onclick: () => set(Object.fromEntries(filterKeys.map((k) => [k, ""]))) }, "Quitar filtros"),
         h("button", { class: "btn", onclick: () => downloadCsv("TRI_amazon_fichas.csv", CSV, rows) }, "Exportar CSV")),
@@ -180,7 +206,8 @@ export default {
         kpi("Valoración media", t.rating != null ? `${t.rating.toFixed(2)}★` : "—",
           `${num(t.votes)} valoraciones · ${num(t.badRecent)} opiniones ≤2★ en 30 días`, t.badRecent ? "warn" : ""),
         kpi("Sin A+", t.noAplus, share(t.noAplus), t.noAplus ? "warn" : ""),
-        kpi("Sin Brand Story", t.noBrandStory, share(t.noBrandStory), t.noBrandStory ? "warn" : "")),
+        kpi("Sin Brand Story", t.noBrandStory, share(t.noBrandStory), t.noBrandStory ? "warn" : ""),
+        kpi("Contenido en otro idioma", t.foreignContent, "A+, Brand Story o imágenes", t.foreignContent ? "warn" : "")),
       rows.length ? h("section", { class: "card" },
         h("h2", {}, `Por ASIN (${num(rows.length)})`),
         rows.length > show.length && h("p", { class: "muted small" }, `Se muestran ${show.length}. El CSV incluye todos.`),

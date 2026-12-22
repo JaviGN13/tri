@@ -524,6 +524,43 @@ class AmazonReview(Base):
     last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class AmazonImageText(Base):
+    """Text read (OCR, on the computer that reads the pages) from one Amazon image: a gallery, A+ or Brand Story
+    picture. Keyed by the image id, which Amazon changes when the picture changes, so each image is read once."""
+    __tablename__ = "amazon_image_texts"
+    __table_args__ = (UniqueConstraint("image_key", name="uq_amazon_image_text"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    image_key: Mapped[str] = mapped_column(String(300))
+    url: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16))            # ok | no_text | failed
+    text: Mapped[Optional[str]] = mapped_column(Text)
+    lang: Mapped[Optional[str]] = mapped_column(String(8))     # tri/core/language.py key, None = undecided
+    engine: Mapped[Optional[str]] = mapped_column(String(40))
+    read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AmazonContentLanguage(Base):
+    """Language of one content block (A+, Brand Story, gallery images) of an Amazon.es page at one visit.
+    verdict: es | <other language key> | mixed (Spanish and another language) | unknown (nothing decidable).
+    No row = the block was not on the page (or the visit predates this check)."""
+    __tablename__ = "amazon_content_languages"
+    __table_args__ = (UniqueConstraint("observation_id", "section", name="uq_amazon_content_lang"),
+                      Index("ix_amazon_content_lang_asin_time", "asin", "observed_at"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    observation_id: Mapped[int] = mapped_column(ForeignKey("amazon_page_observations.id", ondelete="CASCADE"))
+    asin: Mapped[str] = mapped_column(String(16))
+    observed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    section: Mapped[str] = mapped_column(String(16))           # aplus | brand_story | images
+    verdict: Mapped[str] = mapped_column(String(8))
+    units_total: Mapped[int] = mapped_column(Integer, default=0)     # text blocks + images in the section
+    units_checked: Mapped[int] = mapped_column(Integer, default=0)   # with a decided language
+    units_es: Mapped[int] = mapped_column(Integer, default=0)
+    units_foreign: Mapped[int] = mapped_column(Integer, default=0)
+    images_total: Mapped[int] = mapped_column(Integer, default=0)
+    images_read: Mapped[int] = mapped_column(Integer, default=0)     # images whose text was read (OCR)
+    foreign_items: Mapped[Optional[list]] = mapped_column(JSON)      # [{kind, lang, url, sample}] to find and fix
+
+
 # --- Notifications --------------------------------------------------------------------------------------
 # Events are detected from the history tables (prices, links, Amazon pages, runs) and shared by everyone.
 # Settings, subscriptions and deliveries belong to one platform user (Supabase Auth user id): on Supabase each

@@ -2,6 +2,7 @@
 // Pure functions (no DOM) so they can be tested with node.
 
 import { parseDate } from "../core/format.js";
+import { LANGS } from "./language.js";
 
 /** Who holds the featured offer ("Buy Box"). */
 export const BUYBOX_ES = {
@@ -43,6 +44,35 @@ export function buyboxOf(p) {
 /** Content checks: what a complete Amazon page should have. Thresholds are TRI defaults, not Amazon rules. */
 export const CONTENT_RULES = { images: 7, bullets: 5 };
 
+/** Content blocks whose language is checked (tri/modules/amazon_pages/content_lang.py). */
+export const LANG_SECTIONS = { aplus: "A+", brand_story: "Brand Story", images: "Imágenes" };
+
+/** Language of one block: { verdict, label, tone, checked, total, imagesRead, imagesTotal, foreign } or null when the
+ *  block was not on the page or not checked yet. verdict: es | <lang> | mixed | unknown. */
+export function langOf(p, section) {
+  const v = p[`${section}_lang`];
+  if (!v) return null;
+  const foreign = json(p[`${section}_lang_foreign`]) || [];
+  const others = [...new Set(foreign.map((f) => LANGS[f.lang] || f.lang))];
+  const label = v === "es" ? "Español" : v === "unknown" ? "Sin verificar"
+    : v === "mixed" ? `Mezcla: español y ${others.join(", ") || "otro idioma"}` : (LANGS[v] || v).replace(/^./, (c) => c.toUpperCase());
+  return { verdict: v, label, tone: v === "es" ? "ok" : v === "unknown" ? "neutral" : "bad",
+    checked: p[`${section}_lang_checked`] ?? 0, total: p[`${section}_lang_total`] ?? 0,
+    imagesRead: p[`${section}_images_read`] ?? 0, imagesTotal: p[`${section}_images_total`] ?? 0, foreign };
+}
+
+/** "A+ en inglés", "Imágenes en español y italiano"… for every block with content in another language. */
+export function langIssues(p) {
+  const out = [];
+  for (const [k, name] of Object.entries(LANG_SECTIONS)) {
+    const l = langOf(p, k);
+    if (!l || l.tone !== "bad") continue;
+    const langs = [...new Set(l.foreign.map((f) => LANGS[f.lang] || f.lang))];
+    out.push(`${name} en ${langs.join(" y ") || LANGS[l.verdict] || l.verdict}`);
+  }
+  return out;
+}
+
 export function contentGaps(p) {
   if (!p.data_observed_at) return [];
   const gaps = [];
@@ -50,6 +80,7 @@ export function contentGaps(p) {
   if ((p.image_count ?? 0) < CONTENT_RULES.images) gaps.push(`${p.image_count ?? 0} imágenes`);
   if ((p.bullet_count ?? 0) < CONTENT_RULES.bullets) gaps.push(`${p.bullet_count ?? 0} viñetas`);
   if (!p.has_video) gaps.push("Sin vídeo");
+  gaps.push(...langIssues(p));
   return gaps;
 }
 
@@ -83,6 +114,7 @@ export function normalisePages(raw) {
       rating_histogram: json(p.rating_histogram),
       buybox: buyboxOf(p),
       gaps: contentGaps(p),
+      langIssues: langIssues(p),
       priceChange: price != null && prev != null && Number(prev) ? (price - Number(prev)) / Number(prev) : null,
       offers: (offers.get(p.asin) || []).map((o) => ({ ...o, price: o.price != null ? Number(o.price) : null }))
         .sort((a, b) => (a.position ?? 99) - (b.position ?? 99)),
@@ -108,7 +140,8 @@ export function pageTotals(rows) {
     thirdParty: count((r) => r.buybox === "third_party"), noBuybox: count((r) => r.buybox === "none"),
     outOfStock: count((r) => r.availability_status === "out_of_stock"),
     withOffers: count((r) => (r.other_offers_count ?? 0) > 1),
-    noAplus: count((r) => !r.has_aplus), noBrandStory: count((r) => !r.has_brand_story), withGaps: count((r) => r.gaps.length > 0),
+    noAplus: count((r) => !r.has_aplus), noBrandStory: count((r) => !r.has_brand_story),
+    foreignContent: count((r) => r.langIssues?.length > 0), withGaps: count((r) => r.gaps.length > 0),
     rating: votes ? rated.reduce((a, r) => a + r.rating * r.rating_count, 0) / votes : null, votes,
     badRecent: read.reduce((a, r) => a + r.reviews.filter((v) => v.rating != null && v.rating <= 2
       && v.review_date && Date.parse(v.review_date) >= since).length, 0),
