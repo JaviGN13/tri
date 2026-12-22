@@ -40,11 +40,12 @@ web/
   js/auth.js                login, invitación y recuperación de contraseña (Supabase Auth)
   js/data/model.js          construye el catálogo: fusiona modelos TC con su Tapo, separa enlaces oficiales y no oficiales
   js/data/{local,supabase,source}.js
-  js/core/                  DOM seguro (sin innerHTML), router por hash, formato es-ES, CSV
+  js/core/                  DOM seguro (sin innerHTML; `keepFocus` conserva foco y cursor al repintar), router por hash, formato es-ES, CSV
   js/data/scoring.js        puntuaciones de los bloques Presencia, Precio, Reputación, Ficha y conversión, el
                             Índice TRI y los indicadores de cada bloque (pesos y reglas en un solo sitio)
   js/core/scorecard.js      tablas con cabecera agrupada por bloque y mapa de calor, marcador, barra del Índice TRI
-  js/core/i18n.js           idioma de la interfaz (ES / EN)
+  js/core/i18n.js           idioma de la interfaz (ES / EN / 中文); el chino en i18n-zh.js
+  js/core/i18n-more.js      más textos y patrones, una fila por frase con sus dos traducciones: añadir aquí los nuevos
   js/core/motion.js         animaciones: entrada de cada página, números que cuentan, donut que se dibuja (CSS «Motion»);
                             nada se mueve si el sistema pide movimiento reducido
   js/theme-boot.js          aplica el modo claro / oscuro guardado antes de pintar

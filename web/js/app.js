@@ -10,7 +10,7 @@ import { moduleById, DEFAULT_MODULE, NAV } from "./modules/registry.js";
 import { summaryScores, retailerScores } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
-import { getLang, setLang, watch, LANGS, LANG_LABEL } from "./core/i18n.js";
+import { getLang, setLang, watch, LANGS, LANG_LABEL, translate } from "./core/i18n.js";
 import { setUnreadBadge } from "./modules/alerts.js";
 import { unreadCount } from "./data/notifications.js";
 import { enter, crossFade } from "./core/motion.js";
@@ -135,6 +135,7 @@ function render(main, cat) {
   const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params)] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
+  document.title = translate(document.title);   // the tab title is outside the translated tree
   enter(main, `${mod.id}|${params.id || params.name || ""}`);   // entrance only when another page opens
 }
 
