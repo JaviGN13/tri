@@ -67,7 +67,8 @@ function factSheet(name, r, rows, cov) {
       donut(r, 132),
       h("div", { class: "facts-score-side" },
         h("span", { class: "muted small" }, "Índice TRI"), status(r.overall),
-        h("span", { class: "muted small" }, `${r.basis ?? 0} de 4 bloques con datos`))),
+        h("span", { class: "muted small" }, `${r.basis ?? 0} de 4 bloques con datos`),
+        r.overall == null && r.basis > 0 && h("span", { class: "muted small" }, "El Índice TRI de una tienda necesita al menos 3 bloques con datos."))),
     h("div", { class: "facts-card" }, h("h2", {}, badge("store"), "Datos de la tienda"), h("dl", { class: "facts-list" },
       fact("Con ficha de producto", `${num(r.direct)} (${r.products ? pct(r.direct / r.products) : "—"})`),
       fact("Solo enlace genérico", num(generic), generic ? "alert" : ""),
@@ -97,7 +98,7 @@ function categoriesTable(products, cat, name, params) {
 function productsTable(rows, name, params, set) {
   const want = params.link || "";
   let list = want ? rows.filter((x) => x.link === want) : rows;
-  list = sortRows(list, params.sort || "overall", {
+  list = sortRows(list, params.sort || (rows.some((x) => x.s.overall != null) ? "overall" : "presence"), {
     model: (x) => x.p.model, eur: (x) => x.obs?.price ?? null, ...scoreAccessors((x) => x.s) });
   const page = Math.max(1, Number(params.page) || 1);
   const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));

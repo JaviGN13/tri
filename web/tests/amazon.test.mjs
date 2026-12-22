@@ -55,7 +55,7 @@ test("vendor catalog + stock fill Amazon listings without page data", async () =
   assert.equal(l1.obs.method, "amazon_vendor"); assert.equal(l1.obs.price, undefined);
   assert.equal(l2.obs.availability, "out_of_stock"); assert.equal(l2.obs.title, null);
   assert.equal(own.obs.method, undefined); assert.equal(other.obs, null);
-  assert.equal(contentScore(l1), 100);
+  assert.equal(contentScore(l1), null);   // Vendor data is not the page
 });
 
 test("hourly Pricing API fills Buy Box; vendor catalog and page reads add the rest", async () => {
@@ -72,7 +72,7 @@ test("hourly Pricing API fills Buy Box; vendor catalog and page reads add the re
   assert.equal(attachAmazonPricing([l1, l2]), 2);
   assert.equal(l1.amazon.buybox, "amazon"); assert.equal(l2.amazon.buybox, "third_party");   // newer than the page read
   assert.equal(l2.obs.rating, 4.5); assert.equal(l2.obs.review_count, 20); assert.equal(l2.obs.price, 24.9);
-  assert.equal(l1.obs.image_count, 6); assert.equal(l1.obs.content_from, "amazon_vendor"); assert.equal(contentScore(l1), 100);
+  assert.equal(l1.obs.image_count, 6); assert.equal(l1.obs.content_from, "amazon_vendor"); assert.equal(contentScore(l1), null);   // Vendor data is not the page
 });
 
 test("Buy Box held by TP-Link España Oficial is the brand's, also in readings stored as third party", async () => {

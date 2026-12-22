@@ -8,6 +8,8 @@ const variant = (o) => ({ brand: "Tapo", section: "Smart Home", category: "Cáma
 const listing = (id, variant_id, retailer, o = {}) => ({ listing_id: id, variant_id, retailer, found_on: "both", link_type: "product",
   original_url: `https://x/${id}`, clean_url: `https://x/${id}`, is_official_store: retailer === "Tienda Oficial Tapo", ...o });
 
+const READ_AT = new Date(Date.now() - 86400000).toISOString();   // recent: old prices do not count
+
 function cat() {
   const c = buildCatalogue({
     variants: [
@@ -17,10 +19,11 @@ function cat() {
     listings: [listing(1, 1, "Amazon", { asin: "B0TEST0001" }), listing(2, 1, "MediaMarkt"), listing(3, 1, "PcComponentes"),
       listing(4, 1, "Alcampo")],
     observations: [
-      { listing_id: 1, last_status: "ok", data_observed_at: "2026-12-15T10:00:00Z", price: 40, availability: "in_stock",
+      { listing_id: 1, last_status: "ok", data_observed_at: READ_AT, price: 40, availability: "in_stock",
         rating: 4.6, review_count: 4, title: "Tapo C230 cámara", image_count: 8, description_chars: 900 },
-      { listing_id: 4, last_status: "ok", data_observed_at: "2026-12-15T10:00:00Z", price: 52, recommended_price: 45,
-        availability: "out_of_stock", rating: 3.2, review_count: 30, title: "Cámara Wi-Fi", image_count: 2, description_chars: 100 },
+      { listing_id: 4, last_status: "ok", data_observed_at: READ_AT, price: 52, recommended_price: 45,
+        availability: "in_stock", rating: 3.2, review_count: 30, title: "Cámara Wi-Fi", image_count: 2, description_chars: 100 },
+      { listing_id: 2, last_status: "ok", data_observed_at: READ_AT, availability: "out_of_stock" },
     ],
   });
   c.amazon = null;
@@ -34,11 +37,11 @@ test("rules fire on the data that meets them, with evidence and source", () => {
   const fs = radarFindings(c, c.products, defaultConfig());
   assert.deepEqual(rules(fs), [
     "content_gaps:Alcampo", "few_reviews:Amazon", "low_rating:Alcampo", "missing_retailer:El Corte Inglés",
-    "no_links:Tapo C100", "out_of_stock:Alcampo", "price_above:Alcampo", "price_spread:Tapo C230",
+    "no_links:Tapo C100", "out_of_stock:MediaMarkt", "price_above:Alcampo", "price_spread:Tapo C230",
   ].filter((x) => !x.startsWith("missing_retailer") || c.retailers.includes("El Corte Inglés")).sort());
   const price = fs.find((f) => f.rule === "price_above");
   assert.match(price.evidence, /52,00 € frente a 45,00 €/);
-  assert.equal(price.source.at, "2026-12-15T10:00:00Z");
+  assert.equal(price.source.at, READ_AT);
   assert.equal(price.type, "risk");
 });
 
