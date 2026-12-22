@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from typing import Optional
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 from sqlalchemy import func, select
 
@@ -174,7 +174,8 @@ def _observe(db, run, http, listing, method: str, res) -> str:
     try:
         if method == "shopify_tapo":
             js = http.get(shopify_js_url(res.final_url or page_url(listing)), use_cache=False)
-            data: PageData = parser(res.text, js.text if js.ok else None)
+            variant_id = dict(parse_qsl(urlsplit(res.final_url or page_url(listing)).query)).get("variant")
+            data: PageData = parser(res.text, js.text if js.ok else None, variant_id)
             if not js.ok:
                 extra_note = f"JSON de producto no disponible ({js.status or js.error})"
         else:

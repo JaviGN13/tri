@@ -124,3 +124,38 @@ def test_web_views_leave_out_excluded_retailers(tmp_path):
     with eng.connect() as c:
         rows = c.execute(text("SELECT retailer FROM web_listings")).scalars().all()
     assert rows == ["Amazon"]
+
+
+def test_web_observations_ignore_no_source_rows_and_use_hourly_tapo_prices(tmp_path):
+    from datetime import datetime, timezone
+    from tri.db.models import ListingObservation, PriceObservation
+    eng = create_engine(f"sqlite:///{tmp_path / 'n.db'}")
+    Base.metadata.create_all(eng)
+    create_views(eng)
+    t = lambda h: datetime(2026, 12, 21, h, tzinfo=timezone.utc)
+    with Session(eng) as db:
+        amazon, tapo = Retailer(name="Amazon", domain="amazon.es"), Retailer(name="Tienda Oficial Tapo", domain="es.store.tapo.com")
+        p = Product(source="t", product_key="/c200/", model="Tapo C200", official_url="u", status="active")
+        db.add_all([amazon, tapo, p]); db.flush()
+        v = ProductVariant(product=p, variant_key="default"); db.add(v); db.flush()
+        la = RetailerListing(variant_id=v.id, retailer_id=amazon.id, original_url="a", link_type="product", found_on="both",
+                             retailer_product_id="B1", asin="B1")
+        lt = RetailerListing(variant_id=v.id, retailer_id=tapo.id, original_url="b", link_type="product", found_on="both",
+                             retailer_product_id="tapo-c200")
+        db.add_all([la, lt]); db.flush()
+        db.add(ListingObservation(listing_id=la.id, observed_at=t(8), status="ok", method="spapi_pricing", price=25,
+                                  extra={"buybox": "amazon"}))
+        db.add(ListingObservation(listing_id=lt.id, observed_at=t(8), status="ok", method="shopify_tapo", price=30,
+                                  recommended_price=40, title="Tapo C200", review_count=3))
+        db.flush()
+        db.add(ListingObservation(listing_id=la.id, observed_at=t(9), status="no_source", status_detail="captcha"))
+        db.add(PriceObservation(retailer_id=tapo.id, offer_key="tapo-c200", price=26, regular_price=26, availability="out_of_stock",
+                                source="tapo_store_products_json", first_seen_at=t(10), last_seen_at=t(10)))
+        ids = la.id, lt.id
+        db.commit()
+    with eng.connect() as c:
+        rows = {x["listing_id"]: x for x in c.execute(text("SELECT * FROM web_observations")).mappings().all()}
+    a, s = rows[ids[0]], rows[ids[1]]
+    assert (a["method"], a["last_status"], float(a["price"])) == ("spapi_pricing", "ok", 25)   # Buy Box stays usable
+    assert (float(s["price"]), s["availability"], s["regular_price"]) == (26, "out_of_stock", None)
+    assert float(s["recommended_price"]) == 40 and s["review_count"] == 3
