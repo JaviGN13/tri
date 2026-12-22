@@ -208,7 +208,7 @@ class PriceObservation(Base):
     """Price, stock and promotion of one retailer offer over time (hourly monitor; any future source too).
 
     Stored as change intervals: a new row only when price, regular price, availability or promotion changes;
-    while nothing changes the latest row's ``last_seen_at`` and ``checks`` move forward. So the history is
+    (or after 36 h without readings); while nothing changes the latest row's ``last_seen_at`` and ``checks`` move forward. So the history is
     complete (each value with the period it was seen) without one row per hour. ``first_seen_at`` /
     ``last_seen_at`` bound what TRI actually observed: a gap between rows means no reading, not a value.
 

@@ -14,6 +14,7 @@ pestañas *Avisos* (bandeja) y *Preferencias*.
 | Enlace de compra nuevo / retirado | `url_history` | La web oficial publica (o vuelve a publicar) / deja de publicar un enlace de Dónde comprar. |
 | Enlace roto | `url_history` | La verificación pasa a `broken` (404). Un bloqueo de la tienda no es un enlace roto. |
 | Cambio de Buy Box en Amazon | `amazon_page_observations` | Cambia el vendedor de la oferta destacada entre dos lecturas correctas (las de captcha no cuentan). «Atención» si Amazon la pierde. |
+| Fuente de datos parada | `web_source_health` | La última lectura con datos de una fuente supera su límite (`tri/core/source_health.py`): 24 h, 72 h en Amazon Vendor y 9 días en el catálogo. En las fuentes del PC no cuentan sábado ni domingo. Un aviso por parada. |
 | Fallo de una extracción | `scraping_runs` | Una ejecución termina en `failed` (últimos 7 días). |
 
 Filtros por tema: marcas, tiendas y (en precio) cambio mínimo. Vacío = todo. Un aviso de una oferta que no está

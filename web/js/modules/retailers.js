@@ -7,13 +7,20 @@ import { filterProducts } from "../data/model.js";
 import { retailerScores } from "../data/scoring.js";
 import { gapHint } from "../data/coverage.js";
 import { buildHash } from "../core/router.js";
-import { pageHeader, productFilters, emptyState } from "../core/ui.js";
+import { monitorState, MONITOR } from "../data/sourceHealth.js";
+import { chip, pageHeader, productFilters, emptyState } from "../core/ui.js";
 import { scoreHead, scoreCells, sortHeader, sortRows, scoreAccessors, scoreLegend, scoreCsvColumns, viewToggle } from "../core/scorecard.js";
 
 /** Tooltip for blocks without values at this retailer (why the data is missing). */
 function hintsFor(cat, r) {
   const hint = gapHint(cat.listings, r.retailer);
   return hint ? { price: hint, trust: hint, content: hint } : {};
+}
+
+/** Retailers that TRI cannot read say so next to their name: their missing scores are not bad scores. */
+function monitorChip(cat, retailer) {
+  const m = monitorState(cat.listings, retailer);
+  return m && m.state !== "ok" ? h("div", {}, chip(MONITOR[m.state].label, `status ${MONITOR[m.state].tone}`, { title: m.reason })) : null;
 }
 
 export default {
@@ -48,7 +55,7 @@ export default {
         scoreHead([sortHeader("Tienda", "retailer", params, set, "lead"), sortHeader("Productos", "products", params, set, "num"),
           sortHeader("Con ficha", "direct", params, set, "num")], params, set),
         h("tbody", {}, rows.map((r) => h("tr", rowAction(() => { location.hash = link(r); }),
-          h("td", { class: "lead" }, h("a", { href: link(r), class: "strong-link" }, r.retailer)),
+          h("td", { class: "lead" }, h("a", { href: link(r), class: "strong-link" }, r.retailer), monitorChip(cat, r.retailer)),
           h("td", { class: "num" }, num(r.products)),
           h("td", { class: "num" }, num(r.direct), h("div", { class: "muted small" }, r.products ? pct(r.direct / r.products) : "—")),
           scoreCells(r, params, hintsFor(cat, r))))))) : emptyState("Ninguna tienda coincide con los filtros."),

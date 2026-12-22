@@ -23,13 +23,14 @@ async function fetchAll(client, view, orderBy, parallel = 1) {
 }
 
 export async function loadSupabase(client) {
-  const [variants, listings, runs, observations] = await Promise.all([
+  const [variants, listings, runs, observations, sources] = await Promise.all([
     fetchAll(client, "web_variants", "variant_id"),
     fetchAll(client, "web_listings", "listing_id"),
     fetchAll(client, "web_runs", "run_id"),
     fetchAll(client, "web_observations", "listing_id"),
+    optional(fetchAll(client, "web_source_health", "position")),
   ]);
-  return { variants, listings, runs, observations, generated_at: new Date().toISOString() };
+  return { variants, listings, runs, observations, sources, generated_at: new Date().toISOString() };
 }
 
 /** A view that does not exist yet (module not run on this database) gives no rows instead of an error. */
@@ -45,6 +46,32 @@ export async function loadAmazonSupabase(client) {
     optional(fetchAll(client, "web_amazon_page_history", ["asin", "observed_at"])),
   ]);
   return { daily: [], items, access, pages, offers, reviews, history };
+}
+
+/** Changes recorded by the notifications job in the last days (same for every user). */
+export async function loadRecentEvents(client, days) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const rows = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await client.from("notification_events").select("*").gte("occurred_at", since).order("id").range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...data);
+    if (data.length < PAGE) return rows;
+  }
+}
+
+/** Price intervals of the given retailer pages in the last days. Asked for when a product page opens. */
+export async function loadPriceHistory(client, listingIds, days) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const rows = [];
+  for (let from = 0; listingIds.length; from += PAGE) {
+    const { data, error } = await client.from("web_price_history").select("*").in("listing_id", listingIds).gte("last_seen_at", since)
+      .order("listing_id").order("observation_id").range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  return rows;
 }
 
 /** Keyword repository (table `keywords`). Optional: an empty list until the Excel has been imported. */

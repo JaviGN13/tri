@@ -37,7 +37,7 @@ function tagsOf(raw) {
   try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch { return String(raw).split(",").map((s) => s.trim()).filter(Boolean); }
 }
 
-export function buildCatalogue({ variants = [], listings = [], runs = [], observations = [], generated_at = null } = {}) {
+export function buildCatalogue({ variants = [], listings = [], runs = [], observations = [], sources = [], generated_at = null } = {}) {
   // Latest state of each retailer page (price, reviews, content), or null when never visited.
   const obsByListing = new Map(observations.map((o) => [o.listing_id, o]));
   const listingsByVariant = new Map();
@@ -124,7 +124,7 @@ export function buildCatalogue({ variants = [], listings = [], runs = [], observ
   return {
     products, listings: allListings, retailers, brands, sections, categories,
     variantsCount: products.reduce((n, p) => n + p.variants.length, 0),
-    generatedAt: parseDate(generated_at), lastRun, runs,
+    generatedAt: parseDate(generated_at), lastRun, runs, sources: sources || [],
   };
 }
 

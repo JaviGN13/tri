@@ -234,3 +234,30 @@ def test_two_sources_of_the_same_offer_keep_separate_histories(tmp_path):
     s = record_offers(db, run, shop, [_offer("B1", 30)], "spapi_item_offers", complete=True, now=t0 + timedelta(hours=6))
     assert s["not_listed"] == 0
     assert len(db.scalars(select(PriceObservation)).all()) == 3
+
+
+def test_same_price_after_days_without_readings_opens_a_new_row_and_no_event(tmp_path):
+    from sqlalchemy import text
+    from tri.db.models import Product, ProductVariant, RetailerListing
+    from tri.modules.notifications.detect import detect_events
+    init_db(f"sqlite:///{tmp_path / 'g.db'}")
+    db = get_session()
+    shop = Retailer(name="Amazon", domain="amazon.es")
+    p = Product(source="t", product_key="/a/", model="A", official_url="u", status="active")
+    run = ScrapingRun(module="price_monitor")
+    db.add_all([shop, p, run])
+    db.flush()
+    v = ProductVariant(product=p, variant_key="default")
+    db.add(v)
+    db.flush()
+    db.add(RetailerListing(variant_id=v.id, retailer_id=shop.id, original_url="x", link_type="product", found_on="both", asin="b0abc"))
+    db.commit()
+    t0 = datetime(2026, 12, 18, 10, tzinfo=timezone.utc)
+    for hours in (0, 30, 100):       # 30 h: still the same row; 70 h more: nobody looked
+        s = record_offers(db, run, shop, [_offer("B0ABC", 30)], "test", complete=True, now=t0 + timedelta(hours=hours))
+        db.commit()
+    assert (s["unchanged"], s["changed"], s["new"]) == (1, 0, 0)
+    rows = db.execute(text("SELECT price, checks FROM web_price_history ORDER BY observation_id")).all()
+    assert [(float(r[0]), r[1]) for r in rows] == [(30.0, 2), (30.0, 1)]
+    events = detect_events(db, now=t0 + timedelta(hours=101))
+    assert not [k for k in events if k.startswith("price") and events[k]]

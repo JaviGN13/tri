@@ -39,7 +39,7 @@ def test_web_views_expose_active_rows_and_merge_retail_models(tmp_path):
     assert tc["model"] == "Tapo C200" and tc["retail_equivalent_of"] == "Tapo C200"
     assert tc["canonical_product_id"] == variants[0]["product_id"] and tc["brand"] == "Tapo"
     assert [l["original_url"] for l in listings] == ["a"]                         # inactive and EOL excluded
-    assert set(WEB_VIEWS) == {"web_variants", "web_listings", "web_runs", "web_observations"}
+    assert set(WEB_VIEWS) == {"web_variants", "web_listings", "web_runs", "web_observations", "web_price_history"}
 
 
 def test_web_observations_keep_last_data_after_a_blocked_visit(tmp_path):

@@ -11,6 +11,7 @@ from __future__ import annotations
 from sqlalchemy import text
 
 from tri.core.retailers import excluded_sql
+from tri.core.source_health import health_view_sql
 
 WEB_VIEWS: dict[str, str] = {
     "web_variants": """
@@ -92,6 +93,19 @@ WEB_VIEWS: dict[str, str] = {
         LEFT JOIN price_observations m
              ON m.id = lp.id AND (d.id IS NULL OR m.last_seen_at > d.observed_at)
         WHERE (a.id IS NOT NULL OR m.id IS NOT NULL) AND l.active = TRUE AND p.status = 'active' AND r.name NOT IN {EXCLUDED}
+    """,
+    # Price history of each product page, as change intervals (a gap between rows = no readings). Read per product by the
+    # web, never as a whole, and left out of the public snapshot.
+    "web_price_history": """
+        SELECT l.id AS listing_id, m.source, m.price, m.regular_price, m.availability, m.seller,
+               m.first_seen_at, m.last_seen_at, m.checks, m.id AS observation_id
+        FROM retailer_listings l
+        JOIN retailers r ON r.id = l.retailer_id
+        JOIN price_observations m
+             ON m.retailer_id = l.retailer_id
+                AND m.offer_key = CASE WHEN l.asin IS NOT NULL AND r.name = 'Amazon' THEN UPPER(l.asin)
+                                       ELSE COALESCE(l.retailer_product_id, l.final_url, l.clean_url, l.original_url) END
+        WHERE l.link_type = 'product' AND l.active = TRUE AND r.name NOT IN {EXCLUDED}
     """,
     "web_runs": """
         SELECT id AS run_id, module, status, started_at, finished_at
@@ -241,7 +255,7 @@ def create_views(engine) -> None:
     pg = engine.dialect.name == "postgresql"
     with engine.begin() as conn:
         web = {k: v.replace("{EXCLUDED}", excluded_sql()) for k, v in WEB_VIEWS.items()}
-        for name, sql in {**web, **amazon_views(pg), **amazon_page_views(pg)}.items():
+        for name, sql in {**web, **amazon_views(pg), **amazon_page_views(pg), "web_source_health": health_view_sql()}.items():
             if pg:
                 conn.execute(text(f"CREATE OR REPLACE VIEW {name} WITH (security_invoker = on) AS {sql}"))
             else:

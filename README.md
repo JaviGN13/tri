@@ -20,6 +20,9 @@ los principios del proyecto.
 | Precios, stock y promociones cada hora: Tienda Oficial Tapo (nube) y Amazon, PcComponentes, El Corte Inglés y MediaMarkt (navegador en un PC en España) | ✅ | `tri/modules/price_monitor/` · [guía](docs/price_monitor.md) |
 | Avisos por usuario: temas, cuándo (al momento / resumen diario / semanal) y dónde (plataforma / email) | ✅ (email pendiente de cuenta SMTP) | `tri/modules/notifications/` · [guía](docs/notifications.md) |
 | Opportunity Radar v1: riesgos, oportunidades e insights por reglas configurables, con evidencia, fuente y fecha | ✅ (calculado en la web con los datos ya cargados) | `web/js/data/radar.js` · web: *Radar* |
+| Salud de las fuentes: último dato de cada fuente, aviso cuando una se para y etiqueta «No monitorizable» en las tiendas que no se pueden leer | ✅ | `tri/core/source_health.py`, `web/js/data/sourceHealth.js` |
+| Revisión semanal en el Radar: cambios netos de 7 días por oferta, fichas que corregir y Excel | ✅ (a partir de los eventos de Alertas) | `web/js/data/weekly.js`, `web/js/core/xlsx.js` |
+| Histórico de precio por producto y tienda, con huecos donde no hubo lecturas y mínimo de 30 días solo si está completo | ✅ (datos desde 2026-12-15) | vista `web_price_history`, `web/js/data/priceHistory.js` |
 | Salud de keywords: keywords del repositorio (Excel) presentes en los títulos de nuestras fichas por tienda; regla del Radar para keywords A ausentes | ✅ (keywords solo en Supabase: `import-keywords`) | `tri/imports/keywords.py` · `web/js/data/keywords.js` · web: *Salud de keywords* |
 | Analytics | pendiente (huecos en la web) | — |
 

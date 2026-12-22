@@ -12,6 +12,7 @@ import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
 import { getLang, setLang, watch, LANGS, LANG_LABEL, translate } from "./core/i18n.js";
 import { setUnreadBadge } from "./modules/alerts.js";
+import { stoppedNotice } from "./core/ui.js";
 import { unreadCount } from "./data/notifications.js";
 import { enter, crossFade, snapshot, pageChange, glide, spotlight } from "./core/motion.js";
 import { heroNetwork } from "./core/network.js";
@@ -154,7 +155,7 @@ function render(main, cat) {
     setParams({ page: "", ...patch });
     keepFocus(main, () => render(main, cat));
   };
-  const head = mod.group === "scorecard" ? [h("header", { class: "page-title hero" }, heroNetwork(), h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params, set, mod.id)] : [];
+  const head = mod.group === "scorecard" ? [h("header", { class: "page-title hero" }, heroNetwork(), h("h1", {}, mod.title), h("p", {}, mod.question)), stoppedNotice(cat, params.retailer), summary(cat, params, set, mod.id)] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
   const before = snapshot(main);   // figures before the redraw, so a filter change animates them to the new values
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));

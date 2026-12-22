@@ -6,6 +6,7 @@ import { num, pct, dateTime } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { filterProducts } from "../data/model.js";
 import { coverageByRetailer, hasData, reasonOf, statusOf, OBS_STATUS, DATA_PILLAR_IDS } from "../data/coverage.js";
+import { sourceHealth, SOURCE_STATE, monitorState, MONITOR } from "../data/sourceHealth.js";
 import { pageHeader, productFilters, emptyState, chip, kpi, retailerLink } from "../core/ui.js";
 
 const PILLAR_LABEL = { price: "Precio", trust: "Reputación", content: "Ficha" };
@@ -21,6 +22,30 @@ function statusChips(statuses) {
     const s = OBS_STATUS[st] || { label: st, tone: "neutral" };
     return chip(`${s.label} ${num(n)}`, `status ${s.tone}`);
   });
+}
+
+function monitorCell(cat, retailer) {
+  const m = monitorState(cat.listings, retailer);
+  return m ? chip(MONITOR[m.state].label, `status ${MONITOR[m.state].tone}`, { title: m.reason }) : h("span", { class: "muted" }, "—");
+}
+
+/** Is every source still bringing data? */
+function sourcesBlock(cat) {
+  const list = sourceHealth(cat.sources);
+  if (!list.length) return null;
+  const limit = (s) => (s.max_age_hours > 72 ? `${num(Math.round(s.max_age_hours / 24))} días` : `${num(s.max_age_hours)} h`);
+  return h("section", { class: "card" },
+    h("h2", {}, "Estado de las fuentes"),
+    h("p", { class: "muted small" }, "Una fuente cuenta como parada cuando su último dato supera el límite. En las que se leen desde el PC no cuentan sábados ni domingos."),
+    h("div", { class: "table-scroll" }, h("table", { class: "table compact" },
+      h("thead", {}, h("tr", {}, ["Fuente", "Estado", "Último dato", "Límite", "Se lee desde", "Qué hacer"].map((t) => h("th", {}, t)))),
+      h("tbody", {}, list.map((s) => h("tr", {},
+        h("td", {}, h("strong", {}, s.label)),
+        h("td", {}, chip(SOURCE_STATE[s.state].label, `status ${SOURCE_STATE[s.state].tone}`)),
+        h("td", { class: "nowrap" }, s.last ? dateTime(s.last) : "—"),
+        h("td", { class: "nowrap" }, limit(s)),
+        h("td", {}, s.pc ? "PC" : "Nube"),
+        h("td", { class: "small" }, s.state === "stopped" ? s.hint : h("span", { class: "muted" }, "—"))))))));
 }
 
 const GAP_CSV = [
@@ -58,17 +83,18 @@ export default {
         "Fichas de tienda (enlaces de Dónde comprar) con datos para cada pilar. Presencia se calcula con los enlaces y " +
         "siempre tiene dato. Sin datos no es una puntuación baja: el pilar queda sin calcular en esa tienda.",
         h("button", { class: "btn", onclick: () => downloadCsv("TRI_cobertura_datos.csv", GAP_CSV, listings) }, "Exportar CSV")),
+      sourcesBlock(cat),
       productFilters(cat, params, set),
       h("div", { class: "kpis" },
         kpi("Fichas de tienda", all, `${num(rows.length)} tiendas`),
         ...DATA_PILLAR_IDS.map((p) => kpi(`${PILLAR_LABEL[p]} con datos`, tot[p], all ? pct(tot[p] / all) : "—", tot[p] ? "" : "bad")),
         kpi("Sin ningún dato", missing.length, "fichas", missing.length ? "warn" : "")),
       rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "table" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Tienda"), h("th", { class: "num" }, "Fichas"),
+        h("thead", {}, h("tr", {}, h("th", {}, "Tienda"), h("th", {}, "Seguimiento"), h("th", { class: "num" }, "Fichas"),
           DATA_PILLAR_IDS.map((p) => h("th", { class: "num" }, PILLAR_LABEL[p])),
           h("th", {}, "Estado de la última visita"), h("th", {}, "Por qué faltan datos"), h("th", {}, "Última visita"))),
         h("tbody", {}, rows.map((r) => h("tr", {},
-          h("td", {}, retailerLink(r.retailer)), h("td", { class: "num" }, num(r.listings)),
+          h("td", {}, retailerLink(r.retailer)), h("td", {}, monitorCell(cat, r.retailer)), h("td", { class: "num" }, num(r.listings)),
           DATA_PILLAR_IDS.map((p) => ratioCell(r[p], r.listings)),
           h("td", { class: "chips" }, statusChips(r.statuses)),
           h("td", { class: "small" }, r.mainGap || h("span", { class: "muted" }, "—")),

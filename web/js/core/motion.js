@@ -125,7 +125,8 @@ export function glide(nav) {
   if (!cur) { glider.style.opacity = "0"; return; }
   glider.style.opacity = "1";
   glider.style.height = `${cur.offsetHeight}px`;
-  glider.style.transform = `translateY(${cur.offsetTop}px)`;
+  // measured against the menu: offsetTop is relative to the group, so every group's first item gave the same position
+  glider.style.transform = `translateY(${cur.getBoundingClientRect().top - nav.getBoundingClientRect().top}px)`;
   if (!glider.classList.contains("ready")) requestAnimationFrame(() => glider.classList.add("ready"));
 }
 
