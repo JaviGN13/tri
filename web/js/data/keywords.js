@@ -48,14 +48,16 @@ export function words(text) {
   return t.split(/[^a-z0-9]+/).filter((w) => w && !STOP.has(w));
 }
 
-const stem = (w) => (w.length > 4 && w.endsWith("es") ? w.slice(0, -2) : w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w);
+/** Forms a word can share with its plural: "enchufes" -> enchufes, enchufe, enchuf ("enchufe" is one of them). */
+const forms = (w) => [w, ...(w.length > 3 && w.endsWith("s") ? [w.slice(0, -1)] : []),
+  ...(w.length > 4 && w.endsWith("es") ? [w.slice(0, -2)] : [])];
 
 /** Every meaningful word of the keyword appears in the title (simple plurals ignored). */
 export function titleHasKeyword(title, keyword) {
   const kw = words(keyword);
   if (!kw.length || !title) return false;
-  const have = new Set(words(title).flatMap((w) => [w, stem(w)]));
-  return kw.every((w) => have.has(w) || have.has(stem(w)));
+  const have = new Set(words(title).flatMap(forms));
+  return kw.every((w) => forms(w).some((f) => have.has(f)));
 }
 
 export function normaliseKeywords(rows) {
@@ -75,7 +77,7 @@ function titlesByRetailer(products) {
       const t = l.obs?.title;
       if (!t) continue;
       if (!out.has(l.retailer)) out.set(l.retailer, new Map());
-      out.get(l.retailer).set(l.obs.page_url || l.clean_url || l.listing_id, { title: t, product: p, listing: l });
+      out.get(l.retailer).set(l.asin || l.retailer_product_id || l.obs.page_url || l.clean_url || l.listing_id, { title: t, product: p, listing: l });
     }
   }
   return new Map([...out].map(([r, m]) => [r, [...m.values()]]));

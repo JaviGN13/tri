@@ -25,3 +25,7 @@ def test_word_lists_match_the_web():
         m = re.search(lang + r':\s*((?:"[^"]*"\s*\+?\s*)+)', block)
         assert m, lang
         assert " ".join(re.findall(r'"([^"]*)"', m.group(1))).split() == words.split(), lang
+
+
+def test_codes_with_digits_are_not_words():
+    assert detect_language("Presa Wi-Fi 6E") is None
