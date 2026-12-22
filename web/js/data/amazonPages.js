@@ -3,6 +3,7 @@
 
 import { parseDate } from "../core/format.js";
 import { LANGS } from "./language.js";
+import { CONTENT_POINTS } from "./scoring.js";
 
 /** Who holds the featured offer ("Buy Box"). */
 export const BUYBOX_ES = {
@@ -42,7 +43,7 @@ export function buyboxOf(p) {
 }
 
 /** Content checks: what a complete Amazon page should have. Thresholds are TRI defaults, not Amazon rules. */
-export const CONTENT_RULES = { images: 7, bullets: 5 };
+export const CONTENT_RULES = { images: CONTENT_POINTS.fullImages, bullets: 5 };
 
 /** Content blocks whose language is checked (tri/modules/amazon_pages/content_lang.py). */
 export const LANG_SECTIONS = { aplus: "A+", brand_story: "Brand Story", images: "Imágenes" };

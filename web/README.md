@@ -114,7 +114,8 @@ exportaciones CSV siguen en español.
   fichas de Amazon.es (PC en España) ya ha leído el ASIN. Donde no, la celda queda «—» y el
   tooltip dice por qué; la sección *Cobertura de datos* resume por tienda cuántas fichas tienen dato y el motivo
   de cada hueco, con CSV de todas las fichas.
-  - Precio: precio frente al PVPR (o precio de la tienda oficial, o el más bajo en otra tienda). ≤ referencia = 100;
+  - Precio (v1.3): precio frente al PVPR (o, si nadie lo muestra, precio de la tienda oficial). No cuentan vendedores
+    externos, fichas agotadas ni lecturas de más de 7 días. *Erosión* = fichas más de un 15 % bajo el PVPR. ≤ referencia = 100;
     −4 puntos por cada 1 % por encima. *Índice precio* = precio / referencia × 100 (100 = en referencia).
     *Buy Box* = fichas de Amazon.es en las que la oferta destacada la tiene Amazon o la tienda oficial de la marca.
   - Reputación: 60 % valoración (3★ = 0, 5★ = 100) + 40 % nº de opiniones (log, 100+ = 100). Sin opiniones = 0.
@@ -122,6 +123,8 @@ exportaciones CSV siguen en español.
     *Ficha completa* = modelo en el título, 6+ imágenes, 500+ caracteres de descripción y especificaciones
     (o 5+ viñetas en Amazon).
 - **Índice TRI**: media ponderada (25 % cada bloque) de los bloques con datos; indica en cuántos se basa.
+  Un bloque puntúa en una tienda solo con 10+ fichas con nota y el 30 % de sus fichas leídas (sobre todo el catálogo), y
+  el índice de una tienda necesita 3+ bloques.
 - Amazon: la lectura de la ficha de Amazon.es (módulo `amazon_pages`) se une al enlace de Amazon del mismo ASIN.
   Si el lector genérico no tiene datos de esa ficha, se usan los del lector de Amazon (se indica en la ficha).
 
@@ -152,6 +155,10 @@ Todo se hace desde el navegador; no hace falta instalar nada.
    que las tablas nuevas nunca quedan abiertas a la clave anónima.
 5. **GitHub → Settings → Pages**: origen **GitHub Actions**. Luego *Actions → "Plataforma web TRI (publicar)" →
    Run workflow*. La web queda en `https://<usuario>.github.io/<repo>/`, **sin** la copia local de datos.
+   Con el repositorio privado y el plan gratuito, GitHub Pages deja de servir la web y la publica Cloudflare:
+   *Workers & Pages → Create → Import a repository*, Worker `tri`, build `bash tools/build_web.sh`, deploy
+   `npx wrangler deploy`, rama de producción `main` y sin builds de otras ramas. La dirección nueva
+   (`https://tri.<cuenta>.workers.dev`) se añade en Supabase → Authentication → URL Configuration.
 6. **Supabase → Authentication → URL Configuration**: *Site URL* = esa dirección.
 7. **Supabase → Authentication → Users → Invite user** para cada compañero: recibe un email, entra y crea su
    contraseña.

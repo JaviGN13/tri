@@ -27,9 +27,10 @@ const PILLAR_HOW_EN = {
   presence: "Commercial presence of each product at each retailer: product page = 100, whether it comes from the official " +
     "site, a web search or was added by hand; only a generic link (retailer search or category) = 30; no link = 0. " +
     "Position in each retailer's search is not measured yet.",
-  price: "Provisional. Current price against a reference price for the same variant: the RRP shown by the Tapo Official " +
-    "Store or, if none, that retailer's regular price; failing that, the lowest price seen at another retailer. At or below " +
-    "the reference = 100; each 1 % above takes 4 points off (25 % or more = 0). No reference or no price read: no data.",
+  price: "Provisional. Current price against the RRP of the same variant: the one shown by the Tapo Official Store or, if none, " +
+    "the one retailers show; if nobody shows it, the official store's price. At or below = 100; each 1 % above takes 4 points off " +
+    "(25 % or more = 0). Prices from third-party sellers (Buy Box held by a third party), out-of-stock pages and readings older than " +
+    "7 days do not count. No RRP or official price: no data.",
   trust: "Provisional. 60 % average rating (3★ or less = 0, 5★ = 100) and 40 % number of reviews (log scale, 100 reviews " +
     "or more = 100). Page without reviews = 0. Retailer that shows no reviews: no data.",
   content: "Provisional. Title with the model 15; images 25 (6 or more = 25); description 20 (500+ characters = 20, " +
@@ -46,8 +47,10 @@ const INDICATOR_EN = {
   keywords: ["Keywords", "Priority A keywords of the repository found in at least one title read of their category. Only keywords " +
     "with titles to check count. Details in Keyword health."],
   search: ["Search", "Pending: position of the product in each retailer's search. Not measured yet; no source."],
-  priceIndex: ["Price index", "Current price / reference price × 100 (RRP, or the official store price, or the lowest at another " +
-    "retailer). 100 = at reference; below 100 = cheaper; above 100 = more expensive."],
+  priceIndex: ["Price index", "Current price / reference price × 100 (RRP or, if nobody shows it, the official store price). 100 = at " +
+    "reference; below 100 = cheaper; above 100 = more expensive. Third-party sellers, out-of-stock pages and readings older than 7 days do not count."],
+  erosion: ["Erosion", "Pages priced more than 15 % below the RRP, over those with an RRP to compare with. The higher it is, the more the " +
+    "recommended price is being broken. It takes no points off: the price score only drops above the RRP."],
   buybox: ["Buy Box", "Amazon.es pages read where the featured offer (Buy Box) is held by Amazon or the brand's official " +
     "store, not a third party. Only Amazon shows a Buy Box."],
   rating: ["Rating", "Average stars of the pages, weighted by number of reviews."],
@@ -119,8 +122,15 @@ const EXACT = {
   "Pendiente": "Pending", "Ver cobertura de datos por tienda": "See data coverage by retailer",
   "Precio, Reputación y Ficha solo tienen datos en las tiendas cuyas fichas se pueden leer. ":
     "Price, Reputation and Page only have data at retailers whose pages can be read. ",
-  "Media ponderada (25 % cada bloque) de los bloques que ya tienen datos. Indica en cuántos se basa.":
-    "Weighted average (25 % each block) of the blocks that have data. Shows how many it is based on.",
+  "Media ponderada (25 % cada bloque) de los bloques que ya tienen datos. Indica en cuántos se basa. Una tienda necesita al menos 3 bloques para tener Índice TRI.":
+    "Weighted average (25 % each block) of the blocks that have data. Shows how many it is based on. A retailer needs at least 3 blocks to have a TRI Index.",
+  "Muestra insuficiente": "Not enough pages",
+  "Muestra insuficiente: hacen falta 10 fichas con nota y el 30 % de las fichas de la tienda leídas.": "Not enough pages: it takes 10 scored pages and 30 % of the retailer's pages read.",
+  "El Índice TRI de una tienda necesita al menos 3 bloques con datos.": "A retailer's TRI Index needs at least 3 blocks with data.",
+  "Sin Índice TRI por falta de datos:": "No TRI Index, not enough data:",
+  "no cuenta: vendedor externo": "not counted: third-party seller", "no cuenta: agotado": "not counted: out of stock",
+  "no cuenta: lectura de más de 7 días": "not counted: read over 7 days ago",
+  "Este precio no cuenta en la nota ni en el índice de precio": "This price does not count in the price score or index",
   "Resumen del scorecard": "Scorecard summary", "Bloques del scorecard": "Scorecard blocks",
   "Variantes sin enlaces": "Variants without links", "Sin opiniones": "No reviews",
   "Ninguna tienda coincide con los filtros.": "No retailer matches the filters.",
@@ -178,6 +188,7 @@ const EXACT = {
   "Las contraseñas no coinciden.": "The passwords do not match.", "Usa al menos 8 caracteres.": "Use at least 8 characters.",
   "Escribe tu email y vuelve a pulsar.": "Type your email and press again.",
   "Si el email tiene cuenta, recibirás un enlace para crear una contraseña nueva.": "If the email has an account, you will receive a link to create a new password.",
+  "El enlace no es válido o ha caducado. Pide uno nuevo.": "The link is not valid or has expired. Ask for a new one.",
   "Tu email aún no está confirmado. Revisa la invitación que recibiste.": "Your email is not confirmed yet. Check the invitation you received.",
   // Common
   "Sí": "Yes", "No": "No", "sí": "yes", "Sin datos": "No data", "sin datos": "no data", "Valoración": "Rating", "Imágenes": "Images",
@@ -271,6 +282,7 @@ const PATTERNS = [
   [/^(\d+)\/(\d+) bloques$/, "$1/$2 blocks"],
   [/^Media ponderada de los bloques con datos \((\d+) de (\d+)\)\.$/, "Weighted average of the blocks with data ($1 of $2)."],
   [/^Página (\d+) de (\d+)$/, "Page $1 of $2"],
+  [/^(\d+) de (\d+) fichas$/, "$1 of $2 pages"],
   [/^(\d+) fichas?$/, (m, n) => `${n} page${n === "1" ? "" : "s"}`],
   [/^(.+) ofertas$/, "$1 offers"], [/^ · desde (.+)$/, " · from $1"], [/^desde (.+)$/, "from $1"],
   [/^(\d+) img$/, "$1 img"], [/^(\d+) viñetas$/, "$1 bullets"], [/^(.+) car\.$/, "$1 chars"], [/^(.+) imágenes$/, "$1 images"],

@@ -125,7 +125,7 @@ function rulesView(set) {
   const save = () => { saveConfig(cfg); set({}); };
   return [
     h("p", { class: "muted" }, "Activa o desactiva cada regla y ajusta sus umbrales. Se guardan en este navegador. " +
-      "Los datos se actualizan con cada ejecución de TRI (precios cada hora, catálogo semanal, Amazon Vendor a diario)."),
+      "Los datos se actualizan con cada ejecución de TRI (precios varias veces al día, catálogo semanal, Amazon Vendor a diario)."),
     h("div", { class: "table-scroll" }, h("table", { class: "table compact" },
       h("thead", {}, h("tr", {}, ["Activa", "Tipo", "Regla", "Umbrales", "Cómo se calcula"].map((t) => h("th", {}, t)))),
       h("tbody", {}, RULES.map((r) => h("tr", {},

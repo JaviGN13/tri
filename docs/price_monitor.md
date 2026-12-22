@@ -1,10 +1,10 @@
-# Monitor de precios, stock y promociones (cada hora)
+# Monitor de precios, stock y promociones 
 
 Módulo `tri/modules/price_monitor/`. Dos partes que escriben en la misma tabla `price_observations`:
 
 | Parte | Tiendas | Dónde corre | Comando |
 |---|---|---|---|
-| Nube | Tienda Oficial Tapo, Amazon.es (API) | GitHub Actions, `.github/workflows/price-monitor.yml` (cada hora, minuto 17 UTC) | `python -m tri.cli monitor-prices` |
+| Nube | Tienda Oficial Tapo, Amazon.es (API) | GitHub Actions, `.github/workflows/price-monitor.yml` (4 veces al día: 5:17, 11:17, 17:17 y 23:17 UTC) | `python -m tri.cli monitor-prices` |
 | PC | Amazon.es, PcComponentes, El Corte Inglés, MediaMarkt, Leroy Merlin | Un PC con Windows en España, tarea programada «TRI Precios (PC)» cada hora | `python -m tri.cli monitor-prices-pc` |
 
 ## Qué tiendas y cómo

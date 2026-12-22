@@ -6,7 +6,9 @@ const cell = (v) => (typeof v === "number" ? (Number.isFinite(v) ? String(Number
 export function toCsv(columns, rows) {
   const esc = (v) => {
     if (v === null || v === undefined) return "";
-    const s = Array.isArray(v) ? v.join(", ") : String(v);
+    let s = Array.isArray(v) ? v.join(", ") : String(v);
+    // Titles and seller names come from other sites: Excel must not run one that looks like a formula.
+    if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d.,\s]+[%€]?$/.test(s)) s = "'" + s;
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [columns.map((c) => esc(c.label)).join(";")];
