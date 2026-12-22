@@ -127,7 +127,7 @@ class Detector:
             return
         prev = self.db.scalars(select(PriceObservation).where(
             PriceObservation.retailer_id == r.retailer_id, PriceObservation.offer_key == r.offer_key,
-            PriceObservation.id < r.id).order_by(PriceObservation.id.desc()).limit(1)).first()
+            PriceObservation.source == r.source, PriceObservation.id < r.id).order_by(PriceObservation.id.desc()).limit(1)).first()
         if prev is None:
             return   # first reading of this offer: nothing changed
         c = self.ctx.listing(r.listing_id)
