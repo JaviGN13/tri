@@ -1,87 +1,78 @@
 ﻿type,severity,stage,model,variant,url,message,date_utc
-Extracción,info,nav,,,https://www.tp-link.com/es/deco-mesh-wifi/,Menu link is not a product listing; skipped (Deco Wi-Fi Mesh IA > Descubre Deco Wi-Fi Mesh),2026-12-21 12:28
-Extracción,info,nav,,,https://www.tp-link.com/es/explore/wifi-router/,Menu link is not a product listing; skipped (Routers > Guía de compra),2026-12-21 12:28
-Extracción,info,nav,,,https://www.tp-link.com/es/technology/gaming/,Menu link is not a product listing; skipped (Routers > Routers Gaming),2026-12-21 12:28
-Extracción,info,wtb,Deco BE68,,https://www.tp-link.com/es/home-networking/deco/deco-be68/v1%20(3-pack)/,No retailer links published on the official site,2026-12-21 12:30
-Extracción,info,wtb,Deco BE68,,https://www.tp-link.com/es/home-networking/deco/deco-be68/v1%20(2-pack)/,No retailer links published on the official site,2026-12-21 12:30
-Extracción,info,wtb,Deco BE25,,https://www.tp-link.com/es/home-networking/deco/deco-be25/(eu)%20v1%20(1-pack)/,No retailer links published on the official site,2026-12-21 12:30
-Extracción,info,wtb,Deco BE22,,https://www.tp-link.com/es/home-networking/deco/deco-be22/v1%20(2-pack)/,No retailer links published on the official site,2026-12-21 12:31
-Extracción,info,wtb,Deco X10-5G,,https://www.tp-link.com/es/home-networking/deco/deco-x10-5g/,No retailer links published on the official site,2026-12-21 12:31
-Extracción,info,wtb,Deco X1500,,https://www.tp-link.com/es/home-networking/deco/deco-x1500/v1%20(1-pack)/,No retailer links published on the official site,2026-12-21 12:32
-Extracción,info,wtb,Archer BE700,,https://www.tp-link.com/es/home-networking/wifi-router/archer-be700/,No retailer links published on the official site,2026-12-21 12:33
-Extracción,info,wtb,Archer BE450,,https://www.tp-link.com/es/home-networking/wifi-router/archer-be450/,No retailer links published on the official site,2026-12-21 12:33
-Extracción,info,wtb,Archer BE220,,https://www.tp-link.com/es/home-networking/wifi-router/archer-be220/,No retailer links published on the official site,2026-12-21 12:33
-Extracción,info,wtb,Archer MR402-Outdoor,,https://www.tp-link.com/es/home-networking/5g-4g-router/archer-mr402-outdoor/,No retailer links published on the official site,2026-12-21 12:35
-Extracción,info,wtb,TL-MR110-Outdoor,,https://www.tp-link.com/es/home-networking/5g-4g-router/tl-mr110-outdoor/,No retailer links published on the official site,2026-12-21 12:35
-Extracción,info,wtb,RE405BE,,https://www.tp-link.com/es/home-networking/range-extender/re405be/,No retailer links published on the official site,2026-12-21 12:35
-Extracción,info,wtb,RE705X-Outdoor,,https://www.tp-link.com/es/home-networking/range-extender/re705x-outdoor/,No retailer links published on the official site,2026-12-21 12:35
-Extracción,warning,wtb,RE450,,https://www.tp-link.com/es/home-networking/range-extender/re450/,WTB links differ between listing (5) and detail page (0); union kept,2026-12-21 12:36
-Extracción,warning,wtb,RE315,,https://www.tp-link.com/es/home-networking/range-extender/re315/,WTB links differ between listing (4) and detail page (1); union kept,2026-12-21 12:36
-Extracción,info,wtb,M7400,,https://www.tp-link.com/es/home-networking/mifi/m7400/,No retailer links published on the official site,2026-12-21 12:37
-Extracción,info,wtb,TL-SG608E,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg608e/,No retailer links published on the official site,2026-12-21 12:38
-Extracción,info,wtb,TL-SG605E,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg605e/,No retailer links published on the official site,2026-12-21 12:38
-Extracción,info,wtb,TL-SG1008D,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg1008d/,No retailer links published on the official site,2026-12-21 12:38
-Extracción,info,wtb,TL-SG1005D,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg1005d/,No retailer links published on the official site,2026-12-21 12:38
-Extracción,info,wtb,TL-SF1008D,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sf1008d/,No retailer links published on the official site,2026-12-21 12:38
-Extracción,info,wtb,TL-SF1005D,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sf1005d/,No retailer links published on the official site,2026-12-21 12:38
-Extracción,info,wtb,TL-SG108,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg108/,No retailer links published on the official site,2026-12-21 12:38
-Extracción,info,wtb,TL-SG105,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg105/,No retailer links published on the official site,2026-12-21 12:38
-Extracción,info,wtb,UB5A,,https://www.tp-link.com/es/home-networking/adapter/ub5a/,No retailer links published on the official site,2026-12-21 12:39
-Extracción,info,wtb,Archer T2E,,https://www.tp-link.com/es/home-networking/pci-adapter/archer-t2e/,No retailer links published on the official site,2026-12-21 12:40
-Extracción,info,wtb,TL-WN881ND,,https://www.tp-link.com/es/home-networking/pci-adapter/tl-wn881nd/,No retailer links published on the official site,2026-12-21 12:40
-Extracción,info,wtb,TL-WN781ND,,https://www.tp-link.com/es/home-networking/pci-adapter/tl-wn781nd/,No retailer links published on the official site,2026-12-21 12:40
-Extracción,info,wtb,TG-3468,,https://www.tp-link.com/es/home-networking/pci-adapter/tg-3468/,No retailer links published on the official site,2026-12-21 12:40
-Extracción,info,wtb,UB6A,,https://www.tp-link.com/es/home-networking/bluetooth-adapter/ub6a/,No retailer links published on the official site,2026-12-21 12:40
-Extracción,info,wtb,UA520C,,https://www.tp-link.com/es/home-networking/usb-c-hub-and-converter/ua520c/,No retailer links published on the official site,2026-12-21 12:40
-Extracción,info,wtb,UA430C,,https://www.tp-link.com/es/home-networking/usb-c-hub-and-converter/ua430c/,No retailer links published on the official site,2026-12-21 12:40
-Extracción,info,wtb,Tapo C465,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c465/,No retailer links published on the official site,2026-12-21 12:41
-Extracción,info,wtb,Tapo C245D,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c245d/,No retailer links published on the official site,2026-12-21 12:41
-Extracción,info,wtb,Tapo C410,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c410/v2%20(4-pack)/,No retailer links published on the official site,2026-12-21 12:43
-Extracción,info,wtb,TC82,,https://www.tp-link.com/es/home-networking/cloud-camera/tc82/,No retailer links published on the official site,2026-12-21 12:43
-Extracción,info,wtb,TC43,,https://www.tp-link.com/es/home-networking/cloud-camera/tc43/,No retailer links published on the official site,2026-12-21 12:43
-Extracción,warning,detail,Tapo C510W,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c510w/,2 listing cards of this product share version 'V2' without pack label; each keeps its own listing WTB (official id 121099),2026-12-21 12:44
-Extracción,warning,detail,Tapo C510W,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c510w/,2 listing cards of this product share version 'V2' without pack label; each keeps its own listing WTB (official id 100015),2026-12-21 12:44
-Extracción,info,wtb,Tapo C250,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c250/,No retailer links published on the official site,2026-12-21 12:44
-Extracción,info,wtb,TC90G KIT,,https://www.tp-link.com/es/home-networking/cloud-camera/tc90g-kit/,No retailer links published on the official site,2026-12-21 12:44
-Extracción,info,wtb,Tapo RV50 Omni,,https://www.tp-link.com/es/smart-home/robot-vacuum/tapo-rv50-omni/,No retailer links published on the official site,2026-12-21 12:44
-Extracción,info,wtb,Tapo RV30 Max Plus Gen 2,,https://www.tp-link.com/es/smart-home/robot-vacuum/tapo-rv30-max-plus-gen-2/,No retailer links published on the official site,2026-12-21 12:44
-Extracción,info,wtb,Tapo RVA106,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva106/,No retailer links published on the official site,2026-12-21 12:45
-Extracción,info,wtb,Tapo RVA521,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva521/,No retailer links published on the official site,2026-12-21 12:45
-Extracción,info,wtb,Tapo RVA460,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva460/,No retailer links published on the official site,2026-12-21 12:45
-Extracción,info,wtb,Tapo RVA412,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva412/,No retailer links published on the official site,2026-12-21 12:46
-Extracción,info,wtb,Tapo RVA411,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva411/,No retailer links published on the official site,2026-12-21 12:46
-Extracción,info,wtb,Tapo RVA410,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva410/,No retailer links published on the official site,2026-12-21 12:46
-Extracción,info,wtb,Tapo P100MA,,https://www.tp-link.com/es/home-networking/smart-plug/tapo-p100ma/,No retailer links published on the official site,2026-12-21 12:46
-Extracción,info,wtb,Tapo L901-6,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l901-6/,No retailer links published on the official site,2026-12-21 12:47
-Extracción,info,wtb,Tapo L430P,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l430p/,No retailer links published on the official site,2026-12-21 12:47
-Extracción,warning,detail,Tapo L430C,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l430c/v1/,"Detail page shows a multi-pack instead of the single unit; detail WTB ignored, listing WTB kept",2026-12-21 12:47
-Extracción,info,wtb,Tapo L430C,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l430c/v1%20(4-pack)/,No retailer links published on the official site,2026-12-21 12:47
-Extracción,info,wtb,Tapo L530EA,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l530ea/,No retailer links published on the official site,2026-12-21 12:48
-Extracción,warning,wtb,Archer C6,,https://bit.ly/3R2WZAh,"Retailer not in the known list, identified by icon: PcComponentes",2026-12-21 12:51
-Extracción,warning,wtb,Archer C6,,https://bit.ly/47YhjZy,"Retailer not in the known list, identified by icon: El Corte Inglés",2026-12-21 12:51
-Extracción,warning,wtb,Archer C6,,https://bit.ly/3RahScH,"Retailer not in the known list, identified by icon: MediaMarkt",2026-12-21 12:51
-Extracción,info,equivalence,TC46,,https://www.tp-link.com/es/home-networking/cloud-camera/tc46/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,equivalence,TC60,,https://www.tp-link.com/es/home-networking/cloud-camera/tc60/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,equivalence,TC82,,https://www.tp-link.com/es/home-networking/cloud-camera/tc82/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,equivalence,TC43,,https://www.tp-link.com/es/home-networking/cloud-camera/tc43/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,equivalence,TL61-5,,https://www.tp-link.com/es/home-networking/smart-bulb/tl61-5/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,equivalence,TL13E,,https://www.tp-link.com/es/home-networking/smart-bulb/tl13e/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,equivalence,TC90G KIT,,https://www.tp-link.com/es/home-networking/cloud-camera/tc90g-kit/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,equivalence,TC40GW,,https://www.tp-link.com/es/home-networking/cloud-camera/tc40gw/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,equivalence,TC65,,https://www.tp-link.com/es/home-networking/cloud-camera/tc65/,Possible retail remodel without equivalence: please provide the equivalent Tapo model (config/model_equivalences.csv),2026-12-21 13:04
-Extracción,info,wtb,Halo H47BE,,https://www.mercusys.com/es/product/mesh/halo-h47be/v2/3-pack/,No retailer links published on the official site,2026-12-21 13:04
-Extracción,info,wtb,Halo H3600BE,,https://www.mercusys.com/es/product/mesh/halo-h3600be/v1/3-pack/,No retailer links published on the official site,2026-12-21 13:04
-Extracción,info,wtb,Halo H3600BE,,https://www.mercusys.com/es/product/mesh/halo-h3600be/v1/2-pack/,No retailer links published on the official site,2026-12-21 13:04
-Extracción,info,wtb,Halo S3,,https://www.mercusys.com/es/product/mesh/halo-s3/v1/2-pack/,No retailer links published on the official site,2026-12-21 13:05
-Extracción,info,wtb,MR27BE,,https://www.mercusys.com/es/product/wifi-router/mr27be/v2/,No retailer links published on the official site,2026-12-21 13:05
-Extracción,info,wtb,MT115,,https://www.mercusys.com/es/product/mobile-wifi/mt115/v1/,No retailer links published on the official site,2026-12-21 13:06
-Extracción,info,wtb,ME50G,,https://www.mercusys.com/es/product/range-extender/me50g/v1/,No retailer links published on the official site,2026-12-21 13:06
-Extracción,info,wtb,MP510 KIT,,https://www.mercusys.com/es/product/powerline/mp510-kit/v1/,No retailer links published on the official site,2026-12-21 13:06
-Extracción,info,wtb,MW300UM,,https://www.mercusys.com/es/product/adapter/mw300um/v3/,No retailer links published on the official site,2026-12-21 13:06
-Extracción,info,wtb,MW150US,,https://www.mercusys.com/es/product/adapter/mw150us/v2/,No retailer links published on the official site,2026-12-21 13:06
-Extracción,info,wtb,MS110P,,https://www.mercusys.com/es/product/switch/ms110p/v1/,No retailer links published on the official site,2026-12-21 13:06
-Extracción,info,wtb,MS108,,https://www.mercusys.com/es/product/switch/ms108/v1/,No retailer links published on the official site,2026-12-21 13:06
-Extracción,info,wtb,MC510,,https://www.mercusys.com/es/product/smart-camera/mc510/v1/,No retailer links published on the official site,2026-12-21 13:07
+Extracción,info,nav,,,https://www.tp-link.com/es/deco-mesh-wifi/,Menu link is not a product listing; skipped (Deco Wi-Fi Mesh IA > Descubre Deco Wi-Fi Mesh),2026-12-22 10:09
+Extracción,info,nav,,,https://www.tp-link.com/es/explore/wifi-router/,Menu link is not a product listing; skipped (Routers > Guía de compra),2026-12-22 10:09
+Extracción,info,nav,,,https://www.tp-link.com/es/technology/gaming/,Menu link is not a product listing; skipped (Routers > Routers Gaming),2026-12-22 10:09
+Extracción,info,wtb,Deco BE68,,https://www.tp-link.com/es/home-networking/deco/deco-be68/v1%20(3-pack)/,No retailer links published on the official site,2026-12-22 10:11
+Extracción,info,wtb,Deco BE68,,https://www.tp-link.com/es/home-networking/deco/deco-be68/v1%20(2-pack)/,No retailer links published on the official site,2026-12-22 10:11
+Extracción,info,wtb,Deco BE25,,https://www.tp-link.com/es/home-networking/deco/deco-be25/(eu)%20v1%20(1-pack)/,No retailer links published on the official site,2026-12-22 10:12
+Extracción,info,wtb,Deco BE22,,https://www.tp-link.com/es/home-networking/deco/deco-be22/v1%20(2-pack)/,No retailer links published on the official site,2026-12-22 10:12
+Extracción,info,wtb,Deco X10-5G,,https://www.tp-link.com/es/home-networking/deco/deco-x10-5g/,No retailer links published on the official site,2026-12-22 10:12
+Extracción,info,wtb,Deco X1500,,https://www.tp-link.com/es/home-networking/deco/deco-x1500/v1%20(1-pack)/,No retailer links published on the official site,2026-12-22 10:13
+Extracción,info,wtb,Archer BE700,,https://www.tp-link.com/es/home-networking/wifi-router/archer-be700/,No retailer links published on the official site,2026-12-22 10:14
+Extracción,info,wtb,Archer BE450,,https://www.tp-link.com/es/home-networking/wifi-router/archer-be450/,No retailer links published on the official site,2026-12-22 10:14
+Extracción,info,wtb,Archer BE220,,https://www.tp-link.com/es/home-networking/wifi-router/archer-be220/,No retailer links published on the official site,2026-12-22 10:15
+Extracción,info,wtb,Archer MR402-Outdoor,,https://www.tp-link.com/es/home-networking/5g-4g-router/archer-mr402-outdoor/,No retailer links published on the official site,2026-12-22 10:16
+Extracción,info,wtb,TL-MR110-Outdoor,,https://www.tp-link.com/es/home-networking/5g-4g-router/tl-mr110-outdoor/,No retailer links published on the official site,2026-12-22 10:16
+Extracción,info,wtb,RE405BE,,https://www.tp-link.com/es/home-networking/range-extender/re405be/,No retailer links published on the official site,2026-12-22 10:17
+Extracción,info,wtb,RE705X-Outdoor,,https://www.tp-link.com/es/home-networking/range-extender/re705x-outdoor/,No retailer links published on the official site,2026-12-22 10:17
+Extracción,warning,wtb,RE450,,https://www.tp-link.com/es/home-networking/range-extender/re450/,WTB links differ between listing (5) and detail page (0); union kept,2026-12-22 10:17
+Extracción,warning,wtb,RE315,,https://www.tp-link.com/es/home-networking/range-extender/re315/,WTB links differ between listing (4) and detail page (1); union kept,2026-12-22 10:17
+Extracción,info,wtb,M7400,,https://www.tp-link.com/es/home-networking/mifi/m7400/,No retailer links published on the official site,2026-12-22 10:19
+Extracción,info,wtb,TL-SG608E,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg608e/,No retailer links published on the official site,2026-12-22 10:19
+Extracción,info,wtb,TL-SG605E,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg605e/,No retailer links published on the official site,2026-12-22 10:19
+Extracción,info,wtb,TL-SG1008D,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg1008d/,No retailer links published on the official site,2026-12-22 10:19
+Extracción,info,wtb,TL-SG1005D,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg1005d/,No retailer links published on the official site,2026-12-22 10:19
+Extracción,info,wtb,TL-SF1008D,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sf1008d/,No retailer links published on the official site,2026-12-22 10:19
+Extracción,info,wtb,TL-SF1005D,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sf1005d/,No retailer links published on the official site,2026-12-22 10:19
+Extracción,info,wtb,TL-SG108,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg108/,No retailer links published on the official site,2026-12-22 10:19
+Extracción,info,wtb,TL-SG105,,https://www.tp-link.com/es/home-networking/soho-switch/tl-sg105/,No retailer links published on the official site,2026-12-22 10:20
+Extracción,info,wtb,UB5A,,https://www.tp-link.com/es/home-networking/adapter/ub5a/,No retailer links published on the official site,2026-12-22 10:20
+Extracción,info,wtb,Archer T2E,,https://www.tp-link.com/es/home-networking/pci-adapter/archer-t2e/,No retailer links published on the official site,2026-12-22 10:21
+Extracción,info,wtb,TL-WN881ND,,https://www.tp-link.com/es/home-networking/pci-adapter/tl-wn881nd/,No retailer links published on the official site,2026-12-22 10:21
+Extracción,info,wtb,TL-WN781ND,,https://www.tp-link.com/es/home-networking/pci-adapter/tl-wn781nd/,No retailer links published on the official site,2026-12-22 10:21
+Extracción,info,wtb,TG-3468,,https://www.tp-link.com/es/home-networking/pci-adapter/tg-3468/,No retailer links published on the official site,2026-12-22 10:21
+Extracción,info,wtb,UB6A,,https://www.tp-link.com/es/home-networking/bluetooth-adapter/ub6a/,No retailer links published on the official site,2026-12-22 10:22
+Extracción,info,wtb,UA520C,,https://www.tp-link.com/es/home-networking/usb-c-hub-and-converter/ua520c/,No retailer links published on the official site,2026-12-22 10:22
+Extracción,info,wtb,UA430C,,https://www.tp-link.com/es/home-networking/usb-c-hub-and-converter/ua430c/,No retailer links published on the official site,2026-12-22 10:22
+Extracción,info,wtb,Tapo C465,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c465/,No retailer links published on the official site,2026-12-22 10:22
+Extracción,info,wtb,Tapo C245D,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c245d/,No retailer links published on the official site,2026-12-22 10:23
+Extracción,info,wtb,Tapo C410,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c410/v2%20(4-pack)/,No retailer links published on the official site,2026-12-22 10:24
+Extracción,info,wtb,TC82,,https://www.tp-link.com/es/home-networking/cloud-camera/tc82/,No retailer links published on the official site,2026-12-22 10:24
+Extracción,info,wtb,TC43,,https://www.tp-link.com/es/home-networking/cloud-camera/tc43/,No retailer links published on the official site,2026-12-22 10:25
+Extracción,warning,detail,Tapo C510W,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c510w/,2 listing cards of this product share version 'V2' without pack label; each keeps its own listing WTB (official id 121099),2026-12-22 10:25
+Extracción,warning,detail,Tapo C510W,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c510w/,2 listing cards of this product share version 'V2' without pack label; each keeps its own listing WTB (official id 100015),2026-12-22 10:25
+Extracción,info,wtb,Tapo C250,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c250/,No retailer links published on the official site,2026-12-22 10:25
+Extracción,info,wtb,TC90G KIT,,https://www.tp-link.com/es/home-networking/cloud-camera/tc90g-kit/,No retailer links published on the official site,2026-12-22 10:25
+Extracción,info,wtb,Tapo RV50 Omni,,https://www.tp-link.com/es/smart-home/robot-vacuum/tapo-rv50-omni/,No retailer links published on the official site,2026-12-22 10:26
+Extracción,info,wtb,Tapo RV30 Max Plus Gen 2,,https://www.tp-link.com/es/smart-home/robot-vacuum/tapo-rv30-max-plus-gen-2/,No retailer links published on the official site,2026-12-22 10:26
+Extracción,info,wtb,Tapo RVA106,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva106/,No retailer links published on the official site,2026-12-22 10:26
+Extracción,info,wtb,Tapo RVA521,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva521/,No retailer links published on the official site,2026-12-22 10:27
+Extracción,info,wtb,Tapo RVA460,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva460/,No retailer links published on the official site,2026-12-22 10:27
+Extracción,info,wtb,Tapo RVA412,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva412/,No retailer links published on the official site,2026-12-22 10:27
+Extracción,info,wtb,Tapo RVA411,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva411/,No retailer links published on the official site,2026-12-22 10:27
+Extracción,info,wtb,Tapo RVA410,,https://www.tp-link.com/es/smart-home/robot-vacuum-accessory/tapo-rva410/,No retailer links published on the official site,2026-12-22 10:27
+Extracción,info,wtb,Tapo P100MA,,https://www.tp-link.com/es/home-networking/smart-plug/tapo-p100ma/,No retailer links published on the official site,2026-12-22 10:27
+Extracción,info,wtb,Tapo L901-6,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l901-6/,No retailer links published on the official site,2026-12-22 10:28
+Extracción,info,wtb,Tapo L430P,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l430p/,No retailer links published on the official site,2026-12-22 10:28
+Extracción,warning,detail,Tapo L430C,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l430c/v1/,"Detail page shows a multi-pack instead of the single unit; detail WTB ignored, listing WTB kept",2026-12-22 10:28
+Extracción,info,wtb,Tapo L430C,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l430c/v1%20(4-pack)/,No retailer links published on the official site,2026-12-22 10:28
+Extracción,info,wtb,Tapo L530EA,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l530ea/,No retailer links published on the official site,2026-12-22 10:29
+Extracción,warning,wtb,Archer C6,,https://bit.ly/3R2WZAh,"Retailer not in the known list, identified by icon: PcComponentes",2026-12-22 10:33
+Extracción,warning,wtb,Archer C6,,https://bit.ly/47YhjZy,"Retailer not in the known list, identified by icon: El Corte Inglés",2026-12-22 10:33
+Extracción,warning,wtb,Archer C6,,https://bit.ly/3RahScH,"Retailer not in the known list, identified by icon: MediaMarkt",2026-12-22 10:33
+Extracción,info,wtb,Halo H47BE,,https://www.mercusys.com/es/product/mesh/halo-h47be/v2/3-pack/,No retailer links published on the official site,2026-12-22 10:49
+Extracción,info,wtb,Halo H3600BE,,https://www.mercusys.com/es/product/mesh/halo-h3600be/v1/3-pack/,No retailer links published on the official site,2026-12-22 10:49
+Extracción,info,wtb,Halo H3600BE,,https://www.mercusys.com/es/product/mesh/halo-h3600be/v1/2-pack/,No retailer links published on the official site,2026-12-22 10:49
+Extracción,info,wtb,Halo S3,,https://www.mercusys.com/es/product/mesh/halo-s3/v1/2-pack/,No retailer links published on the official site,2026-12-22 10:49
+Extracción,info,wtb,MR27BE,,https://www.mercusys.com/es/product/wifi-router/mr27be/v2/,No retailer links published on the official site,2026-12-22 10:49
+Extracción,info,wtb,MT115,,https://www.mercusys.com/es/product/mobile-wifi/mt115/v1/,No retailer links published on the official site,2026-12-22 10:50
+Extracción,info,wtb,ME50G,,https://www.mercusys.com/es/product/range-extender/me50g/v1/,No retailer links published on the official site,2026-12-22 10:50
+Extracción,info,wtb,MP510 KIT,,https://www.mercusys.com/es/product/powerline/mp510-kit/v1/,No retailer links published on the official site,2026-12-22 10:50
+Extracción,info,wtb,MW300UM,,https://www.mercusys.com/es/product/adapter/mw300um/v3/,No retailer links published on the official site,2026-12-22 10:50
+Extracción,info,wtb,MW150US,,https://www.mercusys.com/es/product/adapter/mw150us/v2/,No retailer links published on the official site,2026-12-22 10:50
+Extracción,info,wtb,MS110P,,https://www.mercusys.com/es/product/switch/ms110p/v1/,No retailer links published on the official site,2026-12-22 10:50
+Extracción,info,wtb,MS108,,https://www.mercusys.com/es/product/switch/ms108/v1/,No retailer links published on the official site,2026-12-22 10:51
+Extracción,info,wtb,MC510,,https://www.mercusys.com/es/product/smart-camera/mc510/v1/,No retailer links published on the official site,2026-12-22 10:51
 Dato ausente,info,wtb,UA430C,,https://www.tp-link.com/es/home-networking/usb-c-hub-and-converter/ua430c/,La web oficial no publica enlaces de Dónde comprar para esta variante,
 Dato ausente,info,data_quality,UA430C,,https://www.tp-link.com/es/home-networking/usb-c-hub-and-converter/ua430c/,Sin subcategoría en la web oficial,
 URL no resuelta,warning,verify,UA430C,,https://www.amazon.es/TP-Link-UA430C-Memory-microSD-Simultaneous/dp/B0DT1LZ162,Amazon: No verificable (bloqueo tienda),2026-11-27T20:24:42+00:00
@@ -791,6 +782,10 @@ URL no resuelta,warning,verify,Tapo A200,,https://www.amazon.es/dp/B0BZMLGCC5?ma
 URL no resuelta,warning,verify,Tapo A201,,https://www.amazon.es/dp/B0D54719NV?maas=maas_adg_5467B45B02DE6E435924E576C810C9DE_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo A202,,https://www.amazon.es/dp/B0FWCZD763?maas=maas_adg_9A21DB9C7A18BEA751177FD8CFCFA8D3_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C100,,https://www.amazon.es/TP-Link-Vigilancia-Detecci%C3%B3n-Movimiento-Almacenamiento/dp/B083V41T6M?maas=maas_adg_DBE9DB2A61D81C66C04490C93F78FA3C_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TC60,,https://www.elcorteingles.es/electronica/A44314990-camara-de-vigilancia-tapo-tc60-1080p-vision-nocturna-deteccion-movimiento-wifi/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:14:51+00:00
+URL no resuelta,warning,verify,TC60,,https://www.fnac.es/Camara-de-vigilancia-Tp-Link-TC60-Wi-Fi-Accesorios-informatica-Red/a9475600,FNAC: No verificable (bloqueo tienda),2026-11-27T15:13:19+00:00
+URL no resuelta,warning,verify,TC60,,https://www.mediamarkt.es/es/product/_camara-de-seguridad-ip-tp-link-tc60-para-interior-fhd-funcion-vision-nocturna-wifi-blanco-1534975.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:17+00:00
+URL no resuelta,warning,verify,TC60,,https://www.pccomponentes.com/tp-link-tapo-tc-camara-wifi-vigilancia-wifi-1080p-1080p-indoor,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:09+00:00
 URL no resuelta,warning,verify,Tapo C110,,https://www.amazon.es/TP-Link-TAPO-C110-bidireccional-notificaciones/dp/B094DM9LZQ?maas=maas_adg_FD348B348C131F16C8127999CDE372C9_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C113,,https://www.amazon.es/dp/B0FC2XLSP4?maas=maas_adg_34C906E9BAD232DC8E3FECE9E24B3299_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C120,,https://www.amazon.es/dp/B0CQLJDGVN?maas=maas_adg_3C90B8E4A66BE4450D63F1C839D52B96_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
@@ -846,12 +841,20 @@ URL no resuelta,warning,verify,Tapo C260,,https://www.mediamarkt.es/es/product/_
 URL no resuelta,warning,verify,Tapo C260,,https://www.pccomponentes.com/camara-ip-tp-link-tapo-c260-8mp-4k-vision-nocturna-deteccion-facial-wi-fi-alexa-google,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:16:53+00:00
 URL no resuelta,warning,verify,Tapo C310,,https://www.amazon.es/dp/B08JLR2751/?maas=maas_adg_2BCF73233A2F26F1DF53FA01FC52258D_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C310,,https://www.leroymerlin.es/productos/tapo-c310-camara-de-seguridad-ip-exterior-cubo-2304-x-1296-pixeles-pared-86613378.html,Leroy Merlin: No verificable (bloqueo tienda),2026-12-16T13:03:04+00:00
+URL no resuelta,warning,verify,TC65,,https://www.compraonline.alcampo.es/products/c%C3%A1mara-de-seguridad-wifi-tp-link-tc65-3-mp-detecci%C3%B3n-de-movimientos-visi%C3%B3n-nocturna/951739,Alcampo: Roto (404),2026-12-22T10:53:45+00:00
+URL no resuelta,warning,verify,TC65,,https://www.carrefour.es/camara-de-seguridad-wi-fi-exteriores-tp-link-tc65/VC4A-19160490/p,Carrefour: No verificable (bloqueo tienda),2026-11-27T15:12:41+00:00
+URL no resuelta,warning,verify,TC65,,https://www.elcorteingles.es/electronica/A44314989-camara-de-vigilancia-tapo-tc65-exterior-ip66-2k-3mp-vision-nocturna-wifi-alarma/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:10+00:00
+URL no resuelta,warning,verify,TC65,,https://www.mediamarkt.es/es/product/_camara-de-seguridad-ip-tp-link-tc65-para-exterior-2304-x-1296p-funcion-vision-nocturna-wifi-blanco-1534974.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TC65,,https://www.pccomponentes.com/tp-link-tapo-camara-wifi-vigilancia-2k-3mp-exterior-2k-qhd-3mp-outdoor,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C320WS,,https://www.amazon.es/TP-Link-Tapo-C320WS-Vigilancia-Notificaciones/dp/B098TVZ6TS?maas=maas_adg_101BAF12A1D8DD990F66AC10B3878795_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C320WS,,https://www.elcorteingles.es/electronica/A43322732-camara-de-vigilancia-tp-link-tapo-c320ws-2k-qhd-sensor-nocturno-ip66-control-por-voz/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:07+00:00
 URL no resuelta,warning,verify,Tapo C320WS,,https://www.mediamarkt.es/es/product/_camara-de-seguridad-tp-link-tapo-c320ws-wi-fi-2k-qhd-sensor-starlight-night-vision-ip66-control-por-voz-blanco-1530826.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C320WS,,https://www.pccomponentes.com/tp-link-tapo-camara-wifi-vigilancia-2k-3mp-exterior-2k-qhd-4mp-outdoor,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C325WB,,https://www.pccomponentes.com/tp-link-tapo-c325wb-camara-vigilancia-exterior-qhd-vision-nocturna-alarma-integrada-deteccion-por-ia?srsltid=AfmBOoquldZG8M7Ii3NnuXG0T9d77RExd8x1gdH-do0rpc31dDtUcJ4q,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,Tapo C325WB,,https://es.store.tapo.com/products/tapo-c325wb-camara-de-vigilancia-wi-fi-para-exterior-2k-qhd-vision-nocturna-colorpro,Tienda Oficial Tapo: Roto (404),2026-12-22T10:56:13+00:00
 URL no resuelta,warning,verify,Tapo C400,,https://www.amazon.es/dp/B0FH5J2YK7?maas=maas_adg_F00C55510F7F1DC7D664835C1B0CE35C_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+Dato ausente,info,wtb,TC82,,https://www.tp-link.com/es/home-networking/cloud-camera/tc82/,La web oficial no publica enlaces de Dónde comprar para esta variante,
+URL no resuelta,warning,verify,TC82,,https://www.pccomponentes.com/tp-link-tapo-tc82-camara-de-seguridad-ip-interior-y-exterior-2304-x-1296-pixeles-techo-pared,PcComponentes: No verificable (bloqueo tienda),2026-11-27T20:24:50+00:00
 URL no resuelta,warning,verify,Tapo C400 KIT,,https://www.amazon.es/dp/B0FQPPYC67?maas=maas_adg_65D5BE516323DD34743F10FB21C6B149_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,TC82 KIT,,https://www.elcorteingles.es/electronica/A52508989-camara-de-vigilancia-con-panel-solar-tapo-tc82-kit-2k-qhd-vision-nocturna-a-color-deteccion-inteligente-ia-ip65/?stype=text_box_multi&parentCategoryId=999.51569013&color=Blanco,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:14:54+00:00
 URL no resuelta,warning,verify,TC82 KIT,,https://www.mediamarkt.es/es/product/_camara-de-vigilancia-ip-tp-link-tc82-kit-2304-x-1296-pixeles-funcion-de-vision-nocturna-blanco-1583701.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
@@ -879,6 +882,8 @@ URL no resuelta,warning,verify,TC40,,https://www.elcorteingles.es/electronica/A5
 URL no resuelta,warning,verify,TC40,,https://www.mediamarkt.es/es/product/_camara-de-vigilancia-ip-tp-link-tc40-full-hd-1920-x-1080-pixeles-funcion-de-vision-nocturna-interior-y-exterior-inalambrico-blanco-1573887.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,TC40,,https://www.pccomponentes.com/tp-link-tapo-camara-de-vigilancia-360o-para-exterior-fullhd-version-2,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C501GW,,https://www.amazon.es/dp/B0DKLTYVQ5?maas=maas_adg_0224AA036FE25C34F7B2EAF105CE70A8_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TC40GW,,https://www.elcorteingles.es/electronica/A57518553-8885020628548-pr-camara-de-vigilancia-4g-tapo-tc40gw-exterior-rotacion-360-1080p/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:02+00:00
+URL no resuelta,warning,verify,TC40GW,,https://www.pccomponentes.com/tapo-tc40gw-camara-de-vigilancia-4g-360o-1080p-deteccion-ia-gratuita-vision-nocturna-a-color,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 Dato ausente,info,wtb,Tapo C510W,,https://www.tp-link.com/es/home-networking/cloud-camera/tapo-c510w/,La web oficial no publica enlaces de Dónde comprar para esta variante,
 URL no resuelta,warning,verify,Tapo C510W,,https://www.amazon.es/dp/B0BZMLKXL4?maas=maas_adg_EBD6B9409FA23E52FECF4DB552EF0550_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,TC41,,https://www.pccomponentes.com/tp-link-tapo-tc41-camara-de-vigilancia-exterior-360o-wifi-2k-vision-nocturna-ip65,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
@@ -889,11 +894,15 @@ URL no resuelta,warning,verify,TC42,,https://www.elcorteingles.es/electronica/A5
 URL no resuelta,warning,verify,TC42,,https://www.mediamarkt.es/es/product/_camara-de-vigilancia-ip-tp-link-tc42-2560-x-1440-pixeles-wifi-funcion-vision-nocturna-interior-y-exterior-360o-deteccion-ia-avanzada-blanco-1612287.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,TC42,,https://www.pccomponentes.com/camara-ip-tp-link-tapo-tc42-full-hd-con-vision-nocturna-y-compatibilidad-alexa-google,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C530WS,,https://www.amazon.es/dp/B0DY94MCLN?maas=maas_adg_C7DBF3EBE0D06CFADE7C17FA787CDD2B_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+Dato ausente,info,wtb,TC43,,https://www.tp-link.com/es/home-networking/cloud-camera/tc43/,La web oficial no publica enlaces de Dónde comprar para esta variante,
+URL no resuelta,warning,verify,TC43,,https://www.amazon.es/TP-Link-C%C3%A1mara-Videovigilancia-Nocturna-Control/dp/B0G38HDHPR,Amazon: No verificable (bloqueo tienda),2026-11-27T20:24:52+00:00
+URL no resuelta,warning,verify,TC43,,https://www.pccomponentes.com/camara-ip-tp-link-tapo-tc43-3k-vision-nocturna-exterior-ia-audio-bidireccional,PcComponentes: No verificable (bloqueo tienda),2026-11-27T20:24:52+00:00
 URL no resuelta,warning,verify,Tapo C545D,,https://www.amazon.es/dp/B0G6BMWHYN/?maas=maas_adg_8DD2194E5B1677F72179CC533611A3FE_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C545D,,https://www.elcorteingles.es/electronica/A201394559-8885020629255-pr-camara-de-vigilancia-tapo-c545d-doble-lente-2k-ip-66-blanco/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:14:31+00:00
 URL no resuelta,warning,verify,Tapo C545D,,https://www.mediamarkt.es/es/product/_camara-de-vigilancia-ip-tp-link-tapo-c545d-2304-x-1296-pixeles-funcion-de-vision-nocturna-blanco-y-negro-1625218.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:16:48+00:00
 URL no resuelta,warning,verify,Tapo C545D,,https://www.pccomponentes.com/camara-ip-tp-link-tapo-c545d-2k-vision-nocturna-exterior-deteccion-ia-audio-bidireccional,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:16:41+00:00
 URL no resuelta,warning,verify,Tapo C560WS,,https://www.amazon.es/dp/B0FH5CVRLL?maas=maas_adg_F70D617E2F377E19775507C5BE1C0122_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TC46,,https://www.pccomponentes.com/tapo-tc46-camara-de-vigilancia-360o-exterior-4k-8mp-deteccion-ia-gratuita-avanzada-reconocimiento-facial-vision-nocturna-a-color,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C575D,,https://www.amazon.es/dp/B0H2ZRHQNJ?maas=maas_adg_5B140CBDB0F81BBD9541A03FA744EDE4_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,TC90 KIT,,https://www.elcorteingles.es/electronica/A57518558-1210002605328-pr-camara-de-vigilancia-para-exterior-360-con-panel-solar-y-bateria-tapo-tc90-kit/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:14:56+00:00
 URL no resuelta,warning,verify,TC90 KIT,,https://www.fnac.es/Camara-de-Vigilancia-con-Panel-solar-TP-Link-Tapo-TC90-Kit-exterior-360-Wi-Fi-2K-Deteccion-inteligente-con-IA-Accesorios-informatica/a13487655,FNAC: No verificable (bloqueo tienda),2026-11-27T15:13:21+00:00
@@ -903,6 +912,8 @@ URL no resuelta,warning,verify,Tapo C615G KIT,,https://www.amazon.es/Tapo-C615G-
 URL no resuelta,warning,verify,Tapo C615G KIT,,https://www.elcorteingles.es/electronica/A58181552-8885020629705-pr-camara-de-vigilancia-para-exterior-con-panel-solar-y-bateria-tapo-c615g-kit-2k-360-deteccion-ia-vision-nocturna-a-color-alarma-de-luz-y-sonido/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:14:33+00:00
 URL no resuelta,warning,verify,Tapo C615G KIT,,https://www.mediamarkt.es/es/product/_camara-de-vigilancia-ip-tp-link-tapo-c615g-kit-dci-2k-3mp-funcion-de-vision-nocturna-a-color-rotacion-360o-exterior-blanco-1612293.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:16:56+00:00
 URL no resuelta,warning,verify,Tapo C615G KIT,,https://www.pccomponentes.com/camara-ip-tp-link-tapo-c615g-2k-vision-nocturna-exterior-ia-audio-bidireccional-alarma,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:16:48+00:00
+Dato ausente,info,wtb,TC90G KIT,,https://www.tp-link.com/es/home-networking/cloud-camera/tc90g-kit/,La web oficial no publica enlaces de Dónde comprar para esta variante,
+URL no resuelta,warning,verify,TC90G KIT,,https://www.pccomponentes.com/camara-ip-tp-link-tc90g-2k-vision-nocturna-exterior-alarma-solar-audio-bidireccional,PcComponentes: No verificable (bloqueo tienda),2026-11-27T20:24:55+00:00
 URL no resuelta,warning,verify,Tapo C630 KIT,,https://www.amazon.es/dp/B0GGZXM3GQ?maas=maas_adg_F40073A7F98A87FA948EC288227E04A7_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C645D KIT,,https://www.amazon.es/dp/B0GFMY6QC8?maas=maas_adg_0294759F52C2D3C1AB70545815E5A925_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C645D KIT,,https://www.pccomponentes.com/camara-ip-tp-link-tapo-c645d-2k-vision-nocturna-exterior-alarma-panel-solar-audio-bidireccional,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:16:38+00:00
@@ -917,25 +928,6 @@ URL no resuelta,warning,verify,Tapo C720,,https://www.pccomponentes.com/camara-i
 URL no resuelta,warning,verify,Tapo C840,,https://www.amazon.es/dp/B0FLY5TY3P?maas=maas_adg_5847D8C7D541B3DB018CAE7394E7CF4F_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo C840,,https://www.mediamarkt.es/es/product/_camara-de-vigilancia-ip-tp-link-c840-dual-1920-x-1080-y-2560-x-1440-pixeles-interior-funcion-de-vision-nocturna-monitor-bebe-ia-blanco-1612292.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:16:59+00:00
 URL no resuelta,warning,verify,Tapo C840,,https://www.pccomponentes.com/video-monitor-para-bebes-tp-link-tapo-c840-wi-fi-2k-qhd-vision-nocturna-audio-bidireccional,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:16:51+00:00
-URL no resuelta,warning,verify,TC40GW,,https://www.elcorteingles.es/electronica/A57518553-8885020628548-pr-camara-de-vigilancia-4g-tapo-tc40gw-exterior-rotacion-360-1080p/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:02+00:00
-URL no resuelta,warning,verify,TC40GW,,https://www.pccomponentes.com/tapo-tc40gw-camara-de-vigilancia-4g-360o-1080p-deteccion-ia-gratuita-vision-nocturna-a-color,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-Dato ausente,info,wtb,TC43,,https://www.tp-link.com/es/home-networking/cloud-camera/tc43/,La web oficial no publica enlaces de Dónde comprar para esta variante,
-URL no resuelta,warning,verify,TC43,,https://www.amazon.es/TP-Link-C%C3%A1mara-Videovigilancia-Nocturna-Control/dp/B0G38HDHPR,Amazon: No verificable (bloqueo tienda),2026-11-27T20:24:52+00:00
-URL no resuelta,warning,verify,TC43,,https://www.pccomponentes.com/camara-ip-tp-link-tapo-tc43-3k-vision-nocturna-exterior-ia-audio-bidireccional,PcComponentes: No verificable (bloqueo tienda),2026-11-27T20:24:52+00:00
-URL no resuelta,warning,verify,TC46,,https://www.pccomponentes.com/tapo-tc46-camara-de-vigilancia-360o-exterior-4k-8mp-deteccion-ia-gratuita-avanzada-reconocimiento-facial-vision-nocturna-a-color,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-URL no resuelta,warning,verify,TC60,,https://www.elcorteingles.es/electronica/A44314990-camara-de-vigilancia-tapo-tc60-1080p-vision-nocturna-deteccion-movimiento-wifi/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:14:51+00:00
-URL no resuelta,warning,verify,TC60,,https://www.fnac.es/Camara-de-vigilancia-Tp-Link-TC60-Wi-Fi-Accesorios-informatica-Red/a9475600,FNAC: No verificable (bloqueo tienda),2026-11-27T15:13:19+00:00
-URL no resuelta,warning,verify,TC60,,https://www.mediamarkt.es/es/product/_camara-de-seguridad-ip-tp-link-tc60-para-interior-fhd-funcion-vision-nocturna-wifi-blanco-1534975.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:17+00:00
-URL no resuelta,warning,verify,TC60,,https://www.pccomponentes.com/tp-link-tapo-tc-camara-wifi-vigilancia-wifi-1080p-1080p-indoor,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:09+00:00
-URL no resuelta,warning,verify,TC65,,https://www.compraonline.alcampo.es/products/c%C3%A1mara-de-seguridad-wifi-tp-link-tc65-3-mp-detecci%C3%B3n-de-movimientos-visi%C3%B3n-nocturna/951739,Alcampo: Roto (404),2026-11-27T15:12:32+00:00
-URL no resuelta,warning,verify,TC65,,https://www.carrefour.es/camara-de-seguridad-wi-fi-exteriores-tp-link-tc65/VC4A-19160490/p,Carrefour: No verificable (bloqueo tienda),2026-11-27T15:12:41+00:00
-URL no resuelta,warning,verify,TC65,,https://www.elcorteingles.es/electronica/A44314989-camara-de-vigilancia-tapo-tc65-exterior-ip66-2k-3mp-vision-nocturna-wifi-alarma/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:10+00:00
-URL no resuelta,warning,verify,TC65,,https://www.mediamarkt.es/es/product/_camara-de-seguridad-ip-tp-link-tc65-para-exterior-2304-x-1296p-funcion-vision-nocturna-wifi-blanco-1534974.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-URL no resuelta,warning,verify,TC65,,https://www.pccomponentes.com/tp-link-tapo-camara-wifi-vigilancia-2k-3mp-exterior-2k-qhd-3mp-outdoor,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-Dato ausente,info,wtb,TC82,,https://www.tp-link.com/es/home-networking/cloud-camera/tc82/,La web oficial no publica enlaces de Dónde comprar para esta variante,
-URL no resuelta,warning,verify,TC82,,https://www.pccomponentes.com/tp-link-tapo-tc82-camara-de-seguridad-ip-interior-y-exterior-2304-x-1296-pixeles-techo-pared,PcComponentes: No verificable (bloqueo tienda),2026-11-27T20:24:50+00:00
-Dato ausente,info,wtb,TC90G KIT,,https://www.tp-link.com/es/home-networking/cloud-camera/tc90g-kit/,La web oficial no publica enlaces de Dónde comprar para esta variante,
-URL no resuelta,warning,verify,TC90G KIT,,https://www.pccomponentes.com/camara-ip-tp-link-tc90g-2k-vision-nocturna-exterior-alarma-solar-audio-bidireccional,PcComponentes: No verificable (bloqueo tienda),2026-11-27T20:24:55+00:00
 URL no resuelta,warning,verify,MC200,,https://www.amazon.es/dp/B0FLDBZMQZ?maas=maas_adg_5E08FA82B45F7B11BFF568AE77056C5F_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:53:13+00:00
 URL no resuelta,warning,verify,MC200,,https://www.pccomponentes.com/mercusys-mc200-camara-de-vigilancia-1080p-vision-360o-vision-nocturna-deteccion-ia,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:53:13+00:00
 URL no resuelta,warning,verify,MC210,,https://www.amazon.es/dp/B0FLF4464M?maas=maas_adg_548030F8FBA7CBC9E27C7752B99A1F8D_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:53:13+00:00
@@ -1004,6 +996,11 @@ URL no resuelta,warning,verify,Tapo L520E,,https://www.amazon.es/TP-Link-TAPO-L5
 URL no resuelta,warning,verify,Tapo L530E,Paquete de 1,https://www.amazon.es/dp/B08GDC99PX?maas=maas_adg_BF70EAEC1C54591D1EC2C973413730D6_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo L530E,Paquete de 2,https://www.amazon.es/dp/B08QRQQ53T?maas=maas_adg_5063B9C9DC189BAACC406A5E169D4EEE_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo L530E,Paquete de 4,https://www.amazon.es/TP-Link-Tapo-L530E-4-Pack-inteligente/dp/B09MM39P84?maas=maas_adg_1AEFF2D4206650CAA94372269EEA2610_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TL13E,Paquete de 1,https://www.elcorteingles.es/electronica/A57518615-4897098680391-pr-bombilla-led-inteligente-multicolor-tapo-tl13e/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:35+00:00
+URL no resuelta,warning,verify,TL13E,Paquete de 1,https://www.mediamarkt.es/es/product/_bombilla-inteligente-tp-link-tl13e-e27-rgb-wi-fi-compatibilidad-alexagoogle-1-unidad-blanco-1612297.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TL13E,Paquete de 2,https://www.elcorteingles.es/electronica/A57518612-1210002609234-pr-pack-de-2-bombillas-led-inteligentes-multicolor-tapo-tl13e/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:32+00:00
+URL no resuelta,warning,verify,TL13E,Paquete de 2,https://www.mediamarkt.es/es/product/_bombilla-inteligente-tp-link-tl13e-e27-rgb-wi-fi-compatibilidad-alexagoogle-2-unidad-blanco-1612298.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TL13E,Paquete de 2,https://www.pccomponentes.com/bombilla-inteligente-tp-link-multicolor-wi-fi-e27-806-lm-regulable,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 Dato ausente,info,wtb,Tapo L530EA,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l530ea/,La web oficial no publica enlaces de Dónde comprar para esta variante,
 URL no resuelta,warning,verify,Tapo L530EA,,https://www.amazon.es/Tapo-L530EA-inteligente-multicolor-2500K-6500K/dp/B0DPG8DJL1,Amazon: No verificable (bloqueo tienda),2026-11-27T20:25:08+00:00
 URL no resuelta,warning,verify,Tapo L535E,,https://www.amazon.es/dp/B0CKXSYYH2?maas=maas_adg_1224E498652A56C3515A3BC70FCACC64_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
@@ -1021,6 +1018,9 @@ URL no resuelta,warning,verify,Tapo L900-10,,https://www.amazon.es/TP-Link-Tapo-
 URL no resuelta,warning,verify,Tapo L900-10,,https://www.elcorteingles.es/electronica/A44314979-tira-de-luz-wi-fi-inteligente-tapo-l900-10/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:27+00:00
 URL no resuelta,warning,verify,Tapo L900-10,,https://www.leroymerlin.es/productos/tiras-led-tp-link-tapo-l900-10-84045016.html,Leroy Merlin: No verificable (bloqueo tienda),2026-12-16T13:02:46+00:00
 URL no resuelta,warning,verify,Tapo L900-5,,https://www.amazon.es/TP-Link-Tapo-L900-5-sincronizaci%C3%B3n-compatible/dp/B098FJ6LXB?maas=maas_adg_4C50E3684C7D343CB07EFF34E8395CE9_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TL61-5,,https://www.elcorteingles.es/electronica/A57518609-tira-de-luz-led-inteligente-tapo-tl61-5-de-5-metros/?stype=text_box&color=Sin+especificar,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:30+00:00
+URL no resuelta,warning,verify,TL61-5,,https://www.mediamarkt.es/es/product/_tira-led-tp-link-tl61-5-control-por-voz-led-wifi-5m-multicolor-1612295.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
+URL no resuelta,warning,verify,TL61-5,,https://www.pccomponentes.com/tira-led-inteligente-tp-link-tl61-5-wi-fi-multicolor-regulable-5m-135w-alexa-google,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 Dato ausente,info,wtb,Tapo L901-6,,https://www.tp-link.com/es/home-networking/smart-bulb/tapo-l901-6/,La web oficial no publica enlaces de Dónde comprar para esta variante,
 URL no resuelta,warning,verify,Tapo L920-5,,https://www.amazon.es/TP-Link-Tapo-L920-5-Iluminaci%C3%B3n-Segmentable/dp/B09FSTVWFF?maas=maas_adg_38C460FD3614D08F8456CF22FB1D4B8E_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo L930-10,,https://www.amazon.es/dp/B0BD58BZ6F?maas=maas_adg_D119D2971DCB14EB16E0F69D586BFBDB_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
@@ -1028,14 +1028,6 @@ URL no resuelta,warning,verify,Tapo L930-5,,https://www.amazon.es/TP-Link-Tapo-L
 URL no resuelta,warning,verify,Tapo L930-5,,https://www.elcorteingles.es/electronica/A56246204-tira-led-inteligente-multicolor-tapo-l930-5-5m-150-leds-color-150-blancos-16-millones-de-colores-50-zonas-independientes-horario-y-temporizador/?stype=text_box_multi&parentCategoryId=999.51569013&color=Multicolor,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:25+00:00
 URL no resuelta,warning,verify,Tapo L930-5,,https://www.mediamarkt.es/es/product/_tira-de-luz-led-inteligente-tp-link-tapo-l930-5-multicolor-luz-blanca-50-zonas-independientes-control-app-tapo-control-por-voz-5-metros-1599902.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo L930-5,,https://www.pccomponentes.com/tira-de-luz-inteligente-tp-link-tapo-l930-5-5m-led-multicolor-wi-fi-regulable-ac,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-URL no resuelta,warning,verify,TL13E,Paquete de 1,https://www.elcorteingles.es/electronica/A57518615-4897098680391-pr-bombilla-led-inteligente-multicolor-tapo-tl13e/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:35+00:00
-URL no resuelta,warning,verify,TL13E,Paquete de 1,https://www.mediamarkt.es/es/product/_bombilla-inteligente-tp-link-tl13e-e27-rgb-wi-fi-compatibilidad-alexagoogle-1-unidad-blanco-1612297.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-URL no resuelta,warning,verify,TL13E,Paquete de 2,https://www.elcorteingles.es/electronica/A57518612-1210002609234-pr-pack-de-2-bombillas-led-inteligentes-multicolor-tapo-tl13e/,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:32+00:00
-URL no resuelta,warning,verify,TL13E,Paquete de 2,https://www.mediamarkt.es/es/product/_bombilla-inteligente-tp-link-tl13e-e27-rgb-wi-fi-compatibilidad-alexagoogle-2-unidad-blanco-1612298.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-URL no resuelta,warning,verify,TL13E,Paquete de 2,https://www.pccomponentes.com/bombilla-inteligente-tp-link-multicolor-wi-fi-e27-806-lm-regulable,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-URL no resuelta,warning,verify,TL61-5,,https://www.elcorteingles.es/electronica/A57518609-tira-de-luz-led-inteligente-tapo-tl61-5-de-5-metros/?stype=text_box&color=Sin+especificar,El Corte Inglés: No verificable (bloqueo tienda),2026-11-27T15:15:30+00:00
-URL no resuelta,warning,verify,TL61-5,,https://www.mediamarkt.es/es/product/_tira-led-tp-link-tl61-5-control-por-voz-led-wifi-5m-multicolor-1612295.html,MediaMarkt: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
-URL no resuelta,warning,verify,TL61-5,,https://www.pccomponentes.com/tira-led-inteligente-tp-link-tl61-5-wi-fi-multicolor-regulable-5m-135w-alexa-google,PcComponentes: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo S110E,,https://www.amazon.es/dp/B0FYHQZ56F/?maas=maas_adg_F00E19740C68A7952A798D794A352BB8_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo S112,,https://www.amazon.es/Tapo-S112-Interruptor-Inteligente-Compatible/dp/B0FDB9HS1F,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00
 URL no resuelta,warning,verify,Tapo S200B,,https://www.amazon.es/TP-Link-Tapo-S200B-Personalizadas-Dispositivos/dp/B0BDXQBKQQ?maas=maas_adg_021CDC224B83CFDA9DF0BC3BDBD23E32_afap_abs&ref_=aa_maas&tag=maas,Amazon: No verificable (bloqueo tienda),2026-11-27T15:17:22+00:00

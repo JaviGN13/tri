@@ -68,8 +68,8 @@ Cada categoría y subcategoría del menú y lo que se extrajo de ella.
 - Redes > Repetidores y Amplificador Wi-Fi: https://www.mercusys.com/es/product/range-extender/
 - Redes > Routers: https://www.tp-link.com/es/home-networking/wifi-router/
 - Redes > Routers: https://www.mercusys.com/es/product/wifi-router/
-- Redes > Routers 5G/4G: https://www.tp-link.com/es/home-networking/all-gateways/
 - Redes > Routers 5G/4G: https://www.mercusys.com/es/product/5g-4g-router/
+- Redes > Routers 5G/4G: https://www.tp-link.com/es/home-networking/all-gateways/
 - Redes > Routers > Router Wi-Fi 4 (filtro): https://www.mercusys.com/es/product/wifi-router/?filterby=AND%7C8
 - Redes > Routers > Router Wi-Fi 5 (filtro): https://www.mercusys.com/es/product/wifi-router/?filterby=AND%7C7
 - Redes > Routers > Router Wi-Fi 6 (filtro): https://www.mercusys.com/es/product/wifi-router/?filterby=AND%7C6
@@ -84,8 +84,8 @@ Cada categoría y subcategoría del menú y lo que se extrajo de ella.
 - Redes > Wi-Fi Mesh Halo > Wi-Fi 5 Mesh (filtro): https://www.mercusys.com/es/product/mesh/?filterby=AND%7C7
 - Redes > Wi-Fi Mesh Halo > Wi-Fi 6 Mesh (filtro): https://www.mercusys.com/es/product/mesh/?filterby=AND%7C6
 - Redes > Wi-Fi Mesh Halo > Wi-Fi 7 Mesh (filtro): https://www.mercusys.com/es/product/mesh/?filterby=28
-- Redes > Wi-Fi Portátil: https://www.tp-link.com/es/home-networking/mifi/
 - Redes > Wi-Fi Portátil: https://www.mercusys.com/es/product/mobile-wifi/
+- Redes > Wi-Fi Portátil: https://www.tp-link.com/es/home-networking/mifi/
 - Redes > Wi-Fi Portátil > MiFi: https://www.mercusys.com/es/product/mobile-wifi/
 - Redes > Wi-Fi Portátil > MiFis: https://www.tp-link.com/es/home-networking/mifi/
 - Smart Home > Cámara de Vigilancia: https://www.tp-link.com/es/home-networking/cloud-camera/
