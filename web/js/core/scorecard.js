@@ -14,14 +14,15 @@ const dot = () => h("span", { class: "bdot", "aria-hidden": "true" });
 /** Icon of each block, in a round badge tinted with the block colour. */
 const BLOCK_ICON = { presence: "links", price: "promos", trust: "star", content: "shelf", overall: "scorecard" };
 export const badge = (name, size = 16) => h("span", { class: "badge", "aria-hidden": "true" }, icon(name, size));
-import { METHOD_VERSION, PILLARS, INDICATORS, indicatorsOf, indicatorApplies } from "../data/scoring.js";
+import { METHOD_VERSION, MIN_RETAILER_BLOCKS, PILLARS, INDICATORS, indicatorsOf, indicatorApplies } from "../data/scoring.js";
 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const pct0 = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 0 });
 const isVal = (v) => v !== null && v !== undefined && !Number.isNaN(v);
 
 export const OVERALL = { id: "overall", label: "Índice TRI", color: "overall",
-  how: "Media ponderada (25 % cada bloque) de los bloques que ya tienen datos. Indica en cuántos se basa." };
+  how: "Media ponderada (25 % cada bloque) de los bloques que ya tienen datos. Indica en cuántos se basa. " +
+    "Una tienda necesita al menos 3 bloques para tener Índice TRI." };
 
 /** Five stars filled to `rating` (0-5), as retailer pages show them. */
 export function stars(rating) {
@@ -44,7 +45,7 @@ export function scoreCell(value, how = "", cls = "") {
 export function goodness(id, v) {
   if (!isVal(v)) return null;
   const u = INDICATORS[id].unit;
-  if (u === "pct") return v * 100;
+  if (u === "pct") return INDICATORS[id].lowerIsBetter ? 100 - v * 100 : v * 100;
   if (u === "index") return v <= 100 ? 100 : Math.max(0, 100 - (v - 100) * 5);
   if (u === "avg") return Math.min(100, (v / 6) * 100);
   if (u === "stars") return Math.max(0, Math.min(100, ((v - 3) / 2) * 100));
@@ -76,6 +77,7 @@ function indicatorCell(id, m, retailer = "") {
   if (retailer && !indicatorApplies(id, retailer)) return h("td", { class: `ind u-${def.unit}`, title: def.how }, h("span", { class: "ind-val none" }, "no aplica"));
   const td = h("td", { class: `ind u-${def.unit}`, title: def.how }, indicatorValue(id, m));
   if (id === "buybox" && m?.buyboxBase) td.append(h("span", { class: "score-basis" }, `${m.buyboxBase} ficha${m.buyboxBase > 1 ? "s" : ""}`));
+  if (id === "erosion" && m?.erosionBase) td.append(h("span", { class: "score-basis" }, `${m.erosionBase} ficha${m.erosionBase > 1 ? "s" : ""}`));
   if (id === "keywords" && m?.keywordsBase) td.append(h("span", { class: "score-basis" }, `${m.keywordsBase} keyword${m.keywordsBase > 1 ? "s" : ""}`));
   if (id === "priceIndex" && m?.priceIndexBase) {
     td.append(h("span", { class: "score-basis" }, `${m.priceIndexBase} ficha${m.priceIndexBase > 1 ? "s" : ""}` +
@@ -161,8 +163,10 @@ export function scoreCells(row, params, hints = {}) {
   return [
     PILLARS.map((p) => {
       const v = row[p.id];
-      const how = !isVal(v) && hints[p.id] ? hints[p.id] : p.how;
+      const few = fewPages(row, p.id);
+      const how = few ? FEW_PAGES : !isVal(v) && hints[p.id] ? hints[p.id] : p.how;
       const cell = scoreCell(v, how, `c-${p.color} first`);
+      if (few) cell.append(h("span", { class: "score-basis" }, few));
       if (!d && p.id === "trust" && row.reviews?.count > 0 && row.reviews.rating !== null && isVal(v)) {
         cell.append(h("span", { class: "score-stars" }, stars(row.reviews.rating),
           h("span", { class: "stars-text" }, `${dec1.format(row.reviews.rating)} (${num(row.reviews.count)})`)));
@@ -173,8 +177,21 @@ export function scoreCells(row, params, hints = {}) {
   ];
 }
 
+const FEW_PAGES = "Muestra insuficiente: hacen falta 10 fichas con nota y el 30 % de las fichas de la tienda leídas.";
+const FEW_BLOCKS = `El Índice TRI de una tienda necesita al menos ${MIN_RETAILER_BLOCKS} bloques con datos.`;
+
+/** "4 de 9 fichas" when a block has some pages scored at a retailer but too few to score the retailer; else "". */
+function fewPages(row, block) {
+  const s = row.sample?.[block];
+  return s && !s.enough && s.scored > 0 ? `${s.scored} de ${s.linked} fichas` : "";
+}
+
 export function overallCell(row) {
-  if (!isVal(row.overall)) return scoreCell(null, "Sin bloques con datos", "c-overall overall");
+  if (!isVal(row.overall)) {
+    const none = scoreCell(null, row.basis ? FEW_BLOCKS : "Sin bloques con datos", "c-overall overall");
+    if (row.basis) none.append(h("span", { class: "score-basis" }, `${row.basis}/${PILLARS.length} bloques`));
+    return none;
+  }
   const td = scoreCell(row.overall, `Media ponderada de los bloques con datos (${row.basis} de ${PILLARS.length}).`, "c-overall overall");
   if (row.basis < PILLARS.length) td.append(h("span", { class: "score-basis" }, `${row.basis}/${PILLARS.length} bloques`));
   return td;
@@ -191,6 +208,7 @@ const STATUS_TEXT = { good: "Bien", mid: "Mejorable", bad: "Crítico" };
 export const status = (v) => isVal(v) && h("span", { class: `status b-${band(v)}` }, STATUS_TEXT[band(v)]);
 
 const contributions = (row) => {
+  if (!isVal(row.overall)) return [];
   const live = PILLARS.filter((p) => isVal(row[p.id]));
   return live.map((p) => ({ p, pts: row[p.id] / live.length }));   // equal weights: the points add up to the index
 };
@@ -233,13 +251,15 @@ function donutKey(row) {
 export function retailerBars(rows, current = "") {
   const sorted = [...rows].filter((r) => isVal(r.overall)).sort((a, b) => b.overall - a.overall);
   if (!sorted.length) return null;
+  const without = rows.filter((r) => !isVal(r.overall)).map((r) => r.retailer);
   return h("div", { class: "bars" },
     sorted.map((r) => h("div", { class: `bar-row ${current && r.retailer === current ? "on" : ""} ${current && r.retailer !== current ? "dim" : ""}` },
       h("a", { class: "bar-label", title: r.retailer, href: `#/retailer?name=${encodeURIComponent(r.retailer)}` }, r.retailer),
       h("div", { class: "bar-track" }, contributions(r).map(({ p, pts }) =>
         h("span", { class: `c-${p.color}`, style: `width:${pts}%`, title: `${p.label}: ${Math.round(pts)} puntos` }))),
       h("span", { class: "bar-val" }, Math.round(r.overall)))),
-    h("div", { class: "bar-axis", "aria-hidden": "true" }, h("span"), h("div", {}, [0, 25, 50, 75, 100].map((t) => h("span", {}, t))), h("span")));
+    h("div", { class: "bar-axis", "aria-hidden": "true" }, h("span"), h("div", {}, [0, 25, 50, 75, 100].map((t) => h("span", {}, t))), h("span")),
+    without.length > 0 && h("p", { class: "muted small", title: FEW_BLOCKS }, "Sin Índice TRI por falta de datos:", ` ${without.join(", ")}`));
 }
 
 /** Distance to 70 (where «Bien» starts): ▲ in green above it, ▼ in the status colour below it. */
@@ -262,6 +282,7 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
       p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial")),
     h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100")),
     target(s[p.id]),
+    fewPages(s, p.id) && h("span", { class: "muted small", title: FEW_PAGES }, h("span", {}, "Muestra insuficiente"), " · ", h("span", {}, fewPages(s, p.id))),
     h("div", { class: "meter block" }, h("span", { style: `width:${isVal(s[p.id]) ? Math.round(s[p.id]) : 0}%` })),
     h("dl", { class: "sb-inds" }, indicatorsOf(p.id, retailer).map((k) => h("div", { title: INDICATORS[k].how },
       h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
@@ -280,6 +301,7 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
           h("div", { class: "sb-index-status" }, status(s.overall), target(s.overall)),
           donutKey(s),
           h("p", { class: "sb-basis" }, `${s.basis ?? 0} de ${PILLARS.length} bloques con datos`),
+          !isVal(s.overall) && s.basis > 0 && h("p", { class: "sb-basis" }, FEW_BLOCKS),
           h("p", { class: "sb-basis", title: METHOD_VERSION.notes }, `Metodología v${METHOD_VERSION.id} (${METHOD_VERSION.date})`))),
         extra.length > 0 && h("dl", { class: "sb-stats" }, extra.map(([label, value, cls]) =>
           h("div", { class: cls || "" }, h("dt", {}, label), h("dd", {}, value))))),

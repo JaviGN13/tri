@@ -15,6 +15,13 @@ export function setScoringKeywords(keywords) {
   KEYWORDS_A = (keywords || []).filter((k) => k.priority === "A" && k.categories?.length);
 }
 
+// The whole catalogue, set once loaded: whether a retailer has enough pages read is judged on all its pages, so a
+// filter never changes which retailers have a score. Empty = judged on the products given.
+let ALL_PRODUCTS = null;
+export function setScoringCatalogue(products) {
+  ALL_PRODUCTS = products?.length ? products : null;
+}
+
 /** Share of priority-A keywords present in at least one title read in scope, over the keywords that have titles
  *  of their categories to check. null without keywords or titles. */
 function keywordCoverage(pages) {
@@ -40,10 +47,10 @@ export const PILLARS = [
   },
   {
     id: "price", label: "Precio", short: "Precio", status: "partial", color: "price",
-    how: "Provisional. Precio actual frente a un precio de referencia de la misma variante: el PVPR que muestra la " +
-      "Tienda Oficial Tapo o, si no hay, el precio normal de esa tienda; si tampoco, el precio más bajo visto en otra " +
-      "tienda. Igual o por debajo de la referencia = 100; cada 1 % por encima resta 4 puntos (25 % o más = 0). " +
-      "Sin precio de referencia o sin precio leído: sin datos.",
+    how: "Provisional. Precio actual frente al PVPR de la misma variante: el de la Tienda Oficial Tapo o, si no hay, el que " +
+      "muestran las tiendas; si nadie lo muestra, el precio de la tienda oficial. Igual o por debajo = 100; cada 1 % por " +
+      "encima resta 4 puntos (25 % o más = 0). No cuentan los precios de vendedores externos (Buy Box de un tercero), los " +
+      "de fichas agotadas ni los leídos hace más de 7 días. Sin PVPR ni precio oficial: sin datos.",
   },
   {
     id: "trust", label: "Reputación", short: "Reputación", status: "partial", color: "trust",
@@ -68,11 +75,19 @@ export const WEIGHTS = { presence: 0.25, price: 0.25, trust: 0.25, content: 0.25
 export const PRESENCE_POINTS = { officialProduct: 100, unofficialProduct: 100, generic: 30, none: 0 };
 
 /** Methodology version of the scores and the Índice TRI. Change it whenever points, weights or rules change. */
-export const METHOD_VERSION = { id: "1.2.1", date: "2026-12-22",
-  notes: "Correcciones sin cambio de fórmula: el modelo del título se comprueba por su código completo (también TC70 = C200), " +
-    "«otra tienda» ya no puede ser la misma, los TC usan el PVPR de su equivalente y cada ficha cuenta una vez en opiniones. " +
-    "Calidad de ficha: A+ y Brand Story puntúan donde la tienda los muestra (Amazon; A+ también en la Tienda Tapo); " +
-    "en Amazon el A+ cuenta como descripción y 5+ viñetas como especificaciones." };
+export const METHOD_VERSION = { id: "1.3", date: "2026-12-22",
+  notes: "Precio solo frente al PVPR o el precio oficial, sin terceros, agotados ni lecturas de más de 7 días. " +
+    "Un bloque puntúa en una tienda con 10 fichas o más y el 30 % de sus fichas leídas; el Índice TRI de una tienda necesita " +
+    "3 bloques. Nuevo indicador Erosión de precio. Las fichas de Amazon con solo datos de Vendor no puntúan en Calidad de ficha." };
+
+/** A block scores at a retailer only with this many pages scored and this share of its linked pages read. */
+export const SAMPLE_RULES = { minPages: 10, minShare: 0.3 };
+/** A retailer has an Índice TRI only with this many blocks. */
+export const MIN_RETAILER_BLOCKS = 3;
+/** Prices read longer ago than this do not count. */
+export const PRICE_MAX_AGE_DAYS = 7;
+/** Below the PVPR by more than this = eroded price. */
+export const EROSION_PCT = 15;
 
 export const PRICE_RULES = { pointsPerPctAbove: 4 };
 export const TRUST_RULES = { ratingWeight: 0.6, volumeWeight: 0.4, ratingFloor: 3, fullVolume: 100 };
@@ -134,8 +149,8 @@ function sameItemListings(variant) {
   return originals.length === 1 ? [variant, ...twins].flatMap((v) => v.listings) : variant.listings;
 }
 
-/** Reference price of a variant: PVPR (the official store's, else the median of the PVPRs shown), else official
- *  store regular price, else lowest elsewhere. */
+/** Reference price of a variant: PVPR (the official store's, else the median of the PVPRs shown), else the official
+ *  store's price. null without either: a price elsewhere is not a target. */
 export function referencePrice(variant, excludeListing = null) {
   const obs = sameItemListings(variant).map((l) => [l, l.obs]).filter(([, o]) => o && isNum(o.price));
   const officialPvpr = obs.filter(([l]) => l.is_official_store).map(([, o]) => o.recommended_price).filter(isNum);
@@ -146,24 +161,46 @@ export function referencePrice(variant, excludeListing = null) {
   if (official.length && !(excludeListing && excludeListing.is_official_store)) {
     return { value: Math.max(...official), basis: "precio de la tienda oficial" };
   }
-  const others = obs.filter(([l]) => !excludeListing || l.retailer !== excludeListing.retailer).map(([, o]) => o.price);
-  if (others.length) return { value: Math.min(...others), basis: "precio más bajo en otra tienda" };
   return null;
 }
 
-/** Price / reference of one listing: { ratio, ref, outlier }, or null without price or reference. */
-export function priceRatio(listing) {
+/** Why a price does not count in the score and the indicators: null when it counts. */
+export function priceExclusion(listing, now = Date.now()) {
   const o = listing.obs;
-  if (!o || !isNum(o.price) || !listing.variant) return null;
-  const ref = referencePrice(listing.variant, listing);
+  if (listing.amazon?.buybox === "third_party") return "third_party";
+  if (o.availability === "out_of_stock" || o.availability === "not_listed") return "out_of_stock";
+  const at = Date.parse(String(o.data_observed_at || "").replace(" ", "T"));
+  return now - at > PRICE_MAX_AGE_DAYS * 86400000 ? "stale" : null;
+}
+
+const ratioTo = (listing, ref) => {
   if (!ref || !(ref.value > 0)) return null;
-  const ratio = o.price / ref.value;
+  const ratio = listing.obs.price / ref.value;
   return { ratio, ref, outlier: ratio > PRICE_OUTLIER_FACTOR || ratio < 1 / PRICE_OUTLIER_FACTOR };
+};
+
+/** Price / reference of one listing: { ratio, ref, outlier, excluded }, or null without price or reference. */
+export function priceRatio(listing) {
+  if (!isNum(listing.obs?.price) || !listing.variant) return null;
+  const r = ratioTo(listing, referencePrice(listing.variant, listing));
+  return r && { ...r, excluded: priceExclusion(listing) };
+}
+
+/** A price so far from the others that the link is probably another item: { ratio, ref } or null. Without PVPR or
+ *  official price it is compared with the lowest price at another retailer, only for this check. */
+export function priceOutlier(listing) {
+  if (!isNum(listing.obs?.price) || !listing.variant) return null;
+  let r = priceRatio(listing);
+  if (!r) {
+    const others = sameItemListings(listing.variant).filter((l) => l.retailer !== listing.retailer && isNum(l.obs?.price)).map((l) => l.obs.price);
+    r = others.length ? ratioTo(listing, { value: Math.min(...others), basis: "precio más bajo en otra tienda" }) : null;
+  }
+  return r?.outlier ? r : null;
 }
 
 export function priceScore(listing) {
   const r = priceRatio(listing);
-  if (!r || r.outlier) return null;
+  if (!r || r.outlier || r.excluded) return null;
   const pctAbove = (r.ratio - 1) * 100;
   return pctAbove <= 0 ? 100 : clamp(100 - pctAbove * PRICE_RULES.pointsPerPctAbove, 0, 100);
 }
@@ -233,12 +270,12 @@ export const listingNamesModel = (l) => titleHasModel(l.obs?.title, l.product?.m
 export function contentScore(listing) {
   const o = listing.obs;
   if (!o || (o.title == null && o.image_count == null && o.description_chars == null)) return null;
+  // Vendor catalogue data is not the page: without a page read there is nothing to judge.
+  if (o.content_from === "amazon_vendor" && o.description_chars == null && o.has_aplus == null) return null;
   const P = CONTENT_POINTS;
   let s = 0;
   if (listingNamesModel(listing) && !isForeign(o.title)) s += P.title;   // title in another language: no points
   if (isNum(o.image_count)) s += P.images * clamp(o.image_count / P.fullImages);
-  // Vendor catalog data (no page read yet) has no description, specs or video: score only what it can show.
-  if (o.content_from === "amazon_vendor" && o.description_chars == null && o.has_aplus == null) return (100 * s) / (P.title + P.images);
   if (o.has_aplus || isNum(o.description_chars)) s += hasFullDescription(o) ? P.description : o.description_chars >= P.descriptionMin ? P.description / 2 : 0;
   if (o.has_specs || (listing.retailer === "Amazon" && (o.bullet_count ?? 0) >= 5)) s += P.specs;
   // Brand content counts only where the retailer can show it, so other retailers are not penalised.
@@ -269,13 +306,42 @@ export function overall(scores) {
   return { value: live.reduce((s, p) => s + scores[p.id] * WEIGHTS[p.id], 0) / w, basis: live.length };
 }
 
-function card(values) {
+/** Scores plus the Índice TRI. At one retailer (`minBlocks`) the index needs enough blocks to be comparable. */
+function card(values, minBlocks = 1) {
   const scores = { presence: null, price: null, trust: null, content: null, ...values };
   const o = overall(scores);
-  return { ...scores, overall: o.value, basis: o.basis };
+  return { ...scores, overall: o.basis >= minBlocks ? o.value : null, basis: o.basis };
 }
 
 const DATA_PILLARS = ["price", "trust", "content"];
+
+/** Whether the block was read on a page. A price that counts but has no PVPR to compare with was read all the same. */
+const BLOCK_READ = {
+  price: (l) => isNum(l.obs?.price) && !priceExclusion(l),
+  trust: (l) => trustScore(l) !== null,
+  content: (l) => contentScore(l) !== null,
+};
+
+/**
+ * Sample behind each data block at a retailer, over the whole catalogue: pages linked, read and scored, and whether
+ * they are enough to speak for the retailer (SAMPLE_RULES).
+ */
+export function retailerSample(products, retailer) {
+  const pages = pagesOf((ALL_PRODUCTS || products).filter((p) => retailerApplies(retailer, p)).flatMap((p) => listingsAt(p, retailer))
+    .filter((l) => l.link_type === "product"));
+  return Object.fromEntries(DATA_PILLARS.map((k) => {
+    const scored = pages.filter((l) => LISTING_SCORERS[k](l) !== null).length;
+    const read = pages.filter(BLOCK_READ[k]).length;
+    return [k, { linked: pages.length, read, scored,
+      enough: scored >= SAMPLE_RULES.minPages && read >= SAMPLE_RULES.minShare * pages.length }];
+  }));
+}
+
+/** Card of an aggregate at one retailer: blocks without enough sample stay without a score. */
+function retailerCard(values, sample) {
+  const kept = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, sample[k] && !sample[k].enough ? null : v]));
+  return { ...card(kept, MIN_RETAILER_BLOCKS), sample };
+}
 
 function cellsFor(product, retailer) {
   return {
@@ -294,7 +360,7 @@ export function productScore(product, retailers, retailer = "") {
   const rs = (retailer ? [retailer] : retailers).filter((r) => retailerApplies(r, product));
   if (!rs.length) return { ...card({}), reviews: null, m: indicators([], []) };
   const cells = rs.map((r) => cellsFor(product, r));
-  return { ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))]))),
+  return { ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))])), retailer ? MIN_RETAILER_BLOCKS : 1),
     reviews: reviewStats(rs.flatMap((r) => listingsAt(product, r))), m: productIndicators(product, retailers, retailer) };
 }
 
@@ -312,9 +378,14 @@ export function retailerScores(products, retailers) {
       withData: Object.fromEntries(DATA_PILLARS.map((k) => [k, cells.filter((c) => c[k] !== null).length])),
       reviews: reviewStats(ps.flatMap((p) => listingsAt(p, r))),
       m: retailerIndicators(products, r),
-      ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))]))),
+      ...retailerCard(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(cells.map((c) => c[k]))])), retailerSample(products, r)),
     };
   });
+}
+
+function aggregate(per, sample) {
+  const values = Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))]));
+  return sample ? retailerCard(values, sample) : card(values);
 }
 
 /** One row per category, over the given products and retailers. */
@@ -325,10 +396,11 @@ export function categoryScores(products, retailers, retailer = "") {
     if (!groups.has(key)) groups.set(key, { section: p.section, category: p.category || "Sin categoría", products: [] });
     groups.get(key).products.push(p);
   }
+  const sample = retailer && retailerSample(products, retailer);
   return [...groups.values()].map((g) => {
     const per = g.products.map((p) => productScore(p, retailers, retailer));
     return { ...g, count: g.products.length,
-      ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))]))),
+      ...aggregate(per, sample),
       reviews: reviewStats(g.products.flatMap((p) => scopeListings(p, retailers, retailer))),
       m: groupIndicators(g.products, retailers, retailer) };
   });
@@ -336,7 +408,7 @@ export function categoryScores(products, retailers, retailer = "") {
 
 export function summaryScores(products, retailers, retailer = "") {
   const per = products.map((p) => productScore(p, retailers, retailer));
-  return { ...card(Object.fromEntries(["presence", ...DATA_PILLARS].map((k) => [k, mean(per.map((s) => s[k]))]))),
+  return { ...aggregate(per, retailer && retailerSample(products, retailer)),
     reviews: reviewStats(products.flatMap((p) => scopeListings(p, retailers, retailer))),
     m: groupIndicators(products, retailers, retailer) };
 }
@@ -358,10 +430,14 @@ export const INDICATORS = {
   search: { block: "presence", label: "Buscador", unit: "pct", pending: true,
     how: "Pendiente: posición del producto en el buscador de cada tienda. Aún no se mide; no hay fuente." },
   priceIndex: { block: "price", label: "Índice precio", unit: "index",
-    how: "Precio actual / precio de referencia × 100 (PVPR, o precio de la tienda oficial, o el más bajo de otra tienda). " +
-      "100 = en referencia; menos de 100 = más barato; más de 100 = más caro. Las fichas con un precio más de 3 veces " +
+    how: "Precio actual / precio de referencia × 100 (PVPR o, si nadie lo muestra, precio de la tienda oficial). " +
+      "100 = en referencia; menos de 100 = más barato; más de 100 = más caro. No cuentan vendedores externos, fichas agotadas " +
+      "ni lecturas de más de 7 días. Las fichas con un precio más de 3 veces " +
       "por encima o por debajo de la referencia no cuentan (casi siempre son otra variante, un pack o un vendedor externo): " +
       "el Radar las marca para revisar." },
+  erosion: { block: "price", label: "Erosión", unit: "pct", lowerIsBetter: true,
+    how: "Fichas con el precio más de un 15 % por debajo del PVPR, sobre las que tienen PVPR para comparar. Cuanto más alto, " +
+      "más se está rompiendo el precio recomendado. No resta puntos: la nota de precio solo baja por encima del PVPR." },
   buybox: { block: "price", label: "Buy Box", unit: "pct",
     how: "Fichas de Amazon.es leídas en las que la oferta destacada (Buy Box) la tiene Amazon o la tienda oficial " +
       "de la marca, y no un tercero. Solo Amazon muestra Buy Box. Fuente: API de precios de Amazon (cada hora) o lectura de la ficha." },
@@ -444,7 +520,9 @@ export function indicators(presence, listings) {
   const pages = pagesOf(listings);
   const content = pages.filter((l) => HAS_CONTENT(l.obs));
   const ratios = pages.map(priceRatio).filter(Boolean);
-  const priced = ratios.filter((r) => !r.outlier).map((r) => r.ratio * 100);
+  const valid = ratios.filter((r) => !r.outlier && !r.excluded);
+  const priced = valid.map((r) => r.ratio * 100);
+  const withPvpr = valid.filter((r) => r.ref.basis.startsWith("PVPR"));
   const amazon = pages.filter((l) => l.amazon?.dataAt);
   const stocked = pages.filter((l) => l.obs?.availability && l.obs.availability !== "unknown");
   const reviews = reviewStats(listings);
@@ -456,7 +534,9 @@ export function indicators(presence, listings) {
     search: null,
     priceIndex: mean(priced),
     priceIndexBase: priced.length,
-    priceOutliers: ratios.length - priced.length,
+    priceOutliers: pages.filter(priceOutlier).length,
+    erosion: share(withPvpr, (r) => r.ratio < 1 - EROSION_PCT / 100),
+    erosionBase: withPvpr.length,
     buybox: share(amazon, (l) => BUYBOX_HELD.has(l.amazon.buybox)),
     buyboxBase: amazon.length,
     rating: reviews?.count ? reviews.rating : null,

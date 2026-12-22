@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildCatalogue } from "../js/data/model.js";
-import { productScore, retailerScores, reviewStats, priceScore, trustScore, contentScore, referencePrice, titleHasModel, priceRatio, indicators, isAvailable, presenceFor, PRESENCE_POINTS } from "../js/data/scoring.js";
+import { productScore, retailerScores, summaryScores, setScoringCatalogue, priceOutlier, reviewStats, priceScore, trustScore, contentScore, referencePrice, titleHasModel, priceRatio, indicators, isAvailable, presenceFor, PRESENCE_POINTS } from "../js/data/scoring.js";
 import { coverageByRetailer, hasData, reasonOf, statusOf } from "../js/data/coverage.js";
 
 const variant = (o) => ({ brand: "Tapo", section: "Smart Home", category: "Cámaras", pack_size: 1, wtb_status: "has_links",
@@ -30,7 +30,7 @@ const OBS = [
 ];
 
 test("price: PVPR is the reference; at or below = 100, 4 points per 1 % above", () => {
-  const cat = catalogue(OBS);
+  const cat = catalogue(OBS.map((o) => ({ ...o, availability: o.availability && "in_stock" })));
   const tapo = at(cat, "Tienda Oficial Tapo"), alcampo = at(cat, "Alcampo");
   assert.deepEqual(referencePrice(tapo.variant), { value: 46.99, basis: "PVPR de la tienda oficial" });
   assert.equal(priceScore(tapo), 100);
@@ -115,8 +115,9 @@ test("indicators: assortment, price index, stock, content, reviews per scope; se
   const m = productIndicators(p, cat.retailers);
   assert.equal(m.assortment, 1, "every retailer has a product page");
   assert.equal(m.search, null);
-  // Tapo at PVPR reference: 32.99/46.99; Alcampo 51.7/46.99
-  assert.ok(Math.abs(m.priceIndex - ((32.99 / 46.99 + 51.7 / 46.99) / 2) * 100) < 1e-9);
+  // Tapo at PVPR reference: 32.99/46.99; Alcampo is out of stock: its price does not count
+  assert.ok(Math.abs(m.priceIndex - (32.99 / 46.99) * 100) < 1e-9);
+  assert.equal(m.erosion, 1);
   assert.equal(m.stock, 0.5);
   assert.equal(m.video, 0);
   assert.equal(m.complete, 0.5, "Tapo page complete, Alcampo too few images");
@@ -145,7 +146,7 @@ test("Amazon page reads attach to Amazon listings: Buy Box and, when the page re
   assert.equal(az.amazon.buybox, "third_party");
   assert.equal(az.obs.price, 40);
   assert.equal(az.obs.method, "amazon_pages");
-  assert.notEqual(priceScore(az), null);
+  assert.equal(priceScore(az), null, "a third-party seller's price is not ours");
   const m = productIndicators(cat.products[0], cat.retailers);
   assert.equal(m.buybox, 0);
   assert.equal(m.buyboxBase, 1);
@@ -258,4 +259,63 @@ test("reviews: one page linked with two URLs counts once; an unread rating is un
   assert.equal(reviewStats([{ retailer: "X", retailer_product_id: "7", obs: { ...o, page_url: "a" } },
     { retailer: "X", retailer_product_id: "7", obs: { ...o, page_url: "a?x=1" } }]).count, 10);
   assert.equal(trustScore({ obs: { review_count: 10, rating: null } }), null);
+});
+
+test("price v1.3: no PVPR or official price = no score; third-party, sold-out and old prices do not count", () => {
+  const recent = new Date(Date.now() - 86400000).toISOString(), old = new Date(Date.now() - 8 * 86400000).toISOString();
+  const o = (listing_id, more) => ({ listing_id, last_status: "ok", price: 40, availability: "in_stock", data_observed_at: recent, ...more });
+  const none = catalogue([o(2), o(3)]);
+  assert.equal(priceRatio(at(none, "Alcampo")), null, "the price at another retailer is not a target");
+  const cat = catalogue([o(1, { recommended_price: 50 }), o(2, { data_observed_at: old }), o(3, { availability: "out_of_stock" }), o(4)]);
+  at(cat, "FNAC").amazon = { buybox: "third_party" };
+  assert.deepEqual(["Tienda Oficial Tapo", "Alcampo", "MediaMarkt", "FNAC"].map((r) => priceRatio(at(cat, r)).excluded),
+    [null, "stale", "out_of_stock", "third_party"]);
+  assert.equal(priceScore(at(cat, "Tienda Oficial Tapo")), 100);
+  for (const r of ["Alcampo", "MediaMarkt", "FNAC"]) assert.equal(priceScore(at(cat, r)), null);
+  assert.equal(indicators([], cat.listings).priceIndexBase, 1);
+});
+
+test("price: without PVPR a wild price is still flagged for review", () => {
+  const cat = catalogue([{ listing_id: 2, last_status: "ok", price: 947 }, { listing_id: 3, last_status: "ok", price: 60 },
+    { listing_id: 4, last_status: "ok", price: 62 }]);
+  assert.equal(priceRatio(at(cat, "Alcampo")), null);
+  assert.ok(priceOutlier(at(cat, "Alcampo")));
+  assert.equal(indicators([], cat.listings).priceOutliers, 1);
+});
+
+test("erosion: share of pages more than 15 % under the PVPR", () => {
+  const p = (listing_id, price, more) => ({ listing_id, last_status: "ok", price, ...more });
+  const cat = catalogue([p(1, 100, { recommended_price: 100 }), p(2, 84), p(3, 86), p(4, 85)]);
+  const m = indicators([], cat.listings);
+  assert.equal(m.erosion, 0.25);
+  assert.equal(m.erosionBase, 4);
+});
+
+/** `n` products linked at one retailer; the first `read` have a full page read. */
+function retailerWith(n, read) {
+  const ids = Array.from({ length: n }, (_, i) => i + 1);
+  return buildCatalogue({
+    variants: ids.map((i) => variant({ variant_id: i, product_id: i, canonical_product_id: i, model: `Tapo C${100 + i}`, web_model: `Tapo C${100 + i}` })),
+    listings: ids.map((i) => listing(i, "MediaMarkt", { variant_id: i })),
+    observations: ids.slice(0, read).map((i) => ({ listing_id: i, last_status: "ok", price: 40, recommended_price: 40, availability: "in_stock",
+      rating: 5, review_count: 200, title: `Tapo C${100 + i}`, image_count: 6, description_chars: 600, has_specs: true })),
+  });
+}
+
+test("sample: a retailer is scored with 10+ pages and 30 % of its pages read; its index needs 3 blocks", () => {
+  const row = (n, read) => { const c = retailerWith(n, read); return retailerScores(c.products, ["MediaMarkt"])[0]; };
+  assert.equal(row(20, 10).overall, 100);
+  const few = row(20, 9);
+  assert.equal(few.price, null); assert.equal(few.overall, null); assert.equal(few.presence, 100);
+  assert.deepEqual(few.sample.price, { linked: 20, read: 9, scored: 9, enough: false });
+  assert.equal(row(40, 11).price, null, "11 of 40 pages is under 30 %");
+});
+
+test("sample: judged on the whole catalogue, so a filter keeps the retailer's scores", () => {
+  const cat = retailerWith(20, 10);
+  setScoringCatalogue(cat.products);
+  try {
+    assert.equal(retailerScores(cat.products.slice(0, 2), ["MediaMarkt"])[0].overall, 100);
+    assert.equal(summaryScores(cat.products.slice(0, 2), ["MediaMarkt"], "MediaMarkt").overall, 100);
+  } finally { setScoringCatalogue(null); }
 });
