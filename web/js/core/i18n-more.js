@@ -58,7 +58,9 @@ export const MORE = [
   ["Producto en stock, bien valorado y con pocas opiniones: margen para campañas de reseñas o visibilidad.", "Product in stock, well rated and with few reviews: room for review or visibility campaigns.", "有库存、评分好但评论少的产品：适合开展评论或曝光活动。"],
   ["Cambio fuerte de ventas (Amazon)", "Strong change in sales (Amazon)", "销售大幅变化（Amazon）"], ["Cambio mínimo %", "Minimum change %", "最小变化 %"], ["Ingresos mínimos (€)", "Minimum revenue (€)", "最低收入（€）"],
   ["Ingresos de Amazon Vendor en los últimos 28 días frente a los 28 anteriores.", "Amazon Vendor revenue in the last 28 days against the previous 28.", "Amazon Vendor 最近 28 天收入与之前 28 天对比。"],
-  ["Precios muy distintos entre tiendas", "Very different prices between retailers", "各零售商价格差异大"], ["Glance views mínimas (28 días)", "Minimum glance views (28 days)", "最少浏览次数（28 天）"], ["Diferencia mínima %", "Minimum difference %", "最小差异 %"],
+  ["Precios muy distintos entre tiendas", "Very different prices between retailers", "各零售商价格差异大"], ["peores primero", "worst first", "最差优先"], ["mejores primero", "best first", "最佳优先"], ["Pulsa un bloque para ordenar la tabla por su nota.", "Press a block to sort the table by its score.", "点击板块即可按其评分排序表格。"],
+  ["← Todas las señales", "← All signals", "← 所有信号"], ["Sin hallazgos ahora:", "Nothing found now:", "目前无发现："],
+  ["Glance views mínimas (28 días)", "Minimum glance views (28 days)", "最少浏览次数（28 天）"], ["Diferencia mínima %", "Minimum difference %", "最小差异 %"],
   ["La misma variante con precios leídos en dos o más tiendas y una diferencia entre el más caro y el más barato por encima del umbral.",
     "The same variant with prices read at two or more retailers and a gap between the dearest and the cheapest above the threshold.", "同一变体在两家及以上零售商读取到价格，且最高价与最低价之差超过阈值。"],
   ["La ficha muestra agotado", "The page shows out of stock", "页面显示缺货"], ["Stock 1P de Amazon = 0 unidades", "Amazon 1P stock = 0 units", "亚马逊自营库存 = 0 件"],
@@ -149,6 +151,9 @@ export const MORE_PATTERNS = [
   [re("Paquete de (\\d+)"), "Pack of $1", "$1 件装"],
   [re(`${N} de ${N} títulos`), "$1 of $2 titles", "$2 个标题中的 $1 个"], [re(`de ${N} en el filtro`), "of $1 in the filter", "筛选范围内共 $1"], [re(`de ${N}`), "of $1", "共 $1"],
   [re(`Se muestran ${N}(?: de ${N})?\\. El CSV incluye tod[oa]s\\.`), (t, _, a, b) => `Showing ${a}${b ? ` of ${b}` : ""}. The CSV includes all of them.`, (t, _, a, b) => `显示 ${a} 条${b ? `，共 ${b} 条` : ""}。CSV 包含全部。`],
+  // Radar groups and the one-line summary
+  [re(`${N} productos?`), (t, _, n) => `${n} product${s(n)}`, "$1 款产品"], [re(`Más en (.+): ${N}`), "Most at $1: $2", "最多：$1（$2）"],
+  [re(`Variantes sin enlaces: ${N}`), "Variants without links: $1", "无链接变体：$1"],
   // Radar evidence
   [re(`${N} variante\\(s\\), 0 enlaces de compra`), (t, _, n) => `${n} variant${s(n)}, 0 purchase links`, "$1 个变体，0 个购买链接"],
   [re("(.+ €) frente a (.+ €) \\((PVPR.*|precio .*)\\): (?:índice )?(.+)"), (t, m, a, b, c, d) => `${a} against ${b} (${t(c)}): ${m.includes("índice") ? "index " : ""}${d}`, (t, m, a, b, c, d) => `${a}，参考 ${b}（${t(c)}）：${m.includes("índice") ? "指数 " : ""}${d}`],

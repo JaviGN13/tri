@@ -43,6 +43,7 @@ web/
   js/core/                  DOM seguro (sin innerHTML; `keepFocus` conserva foco y cursor al repintar), router por hash, formato es-ES, CSV
   js/data/scoring.js        puntuaciones de los bloques Presencia, Precio, Reputación, Ficha y conversión, el
                             Índice TRI y los indicadores de cada bloque (pesos y reglas en un solo sitio)
+  js/modules/radar.js       Radar: una tarjeta por señal con su recuento; `?rule=` abre la lista de esa señal
   js/core/scorecard.js      tablas con cabecera agrupada por bloque y mapa de calor, marcador, barra del Índice TRI
   js/core/i18n.js           idioma de la interfaz (ES / EN / 中文); el chino en i18n-zh.js
   js/core/i18n-more.js      más textos y patrones, una fila por frase con sus dos traducciones: añadir aquí los nuevos

@@ -293,6 +293,27 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
     blocks);
 }
 
+/**
+ * One-line summary for the views whose table comes first: the Índice TRI and each block as a small button that sorts
+ * the table by it (worst first; again, best first). `alert` = optional { text, href } at the end of the line.
+ */
+export function scoreStrip(s, { sort = "", set, alert = null }) {
+  const item = (p) => {
+    const v = s[p.id], on = sort === p.id || sort === `-${p.id}`;
+    return h("button", { type: "button", class: `strip-item c-${p.color} ${on ? "on" : ""}`, title: p.how, "aria-pressed": String(on),
+      dataset: { focusKey: `strip-${p.id}` }, onclick: () => set({ sort: sort === p.id ? `-${p.id}` : p.id }) },
+      badge(BLOCK_ICON[p.id], 14),
+      h("span", { class: "strip-label" }, p.label),
+      h("strong", {}, isVal(v) ? Math.round(v) : "—"),
+      h("span", { class: `strip-bar ${isVal(v) ? `b-${band(v)}` : ""}`, "aria-hidden": "true" }, h("span", { style: `width:${isVal(v) ? Math.round(v) : 0}%` })),
+      on && h("span", { class: "strip-order" }, sort.startsWith("-") ? "mejores primero" : "peores primero"));
+  };
+  return h("section", { class: "strip", "aria-label": "Resumen del scorecard" },
+    h("div", { class: "strip-items" }, [OVERALL, ...PILLARS].map(item)),
+    h("p", { class: "strip-note" }, h("span", {}, "Pulsa un bloque para ordenar la tabla por su nota."),
+      alert && h("a", { href: alert.href }, alert.text)));
+}
+
 /** Legend explaining each block, its indicators and whether it has data. */
 export function scoreLegend() {
   const STATUS = { live: ["Con datos", "status ok"], partial: ["Datos parciales", "status warn"], pending: ["Pendiente", "status neutral"] };

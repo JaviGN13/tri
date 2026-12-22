@@ -34,13 +34,13 @@ export default {
           ...scoreCsvColumns(),
         ], rows) }, "Exportar CSV")),
       productFilters(cat, params, (patch) => set({ ...keep, ...patch })),
-      scoreLegend(),
       rows.length ? h("div", { class: "table-wrap" }, h("table", { class: "table hover scorecard" },
         scoreHead([sortHeader("Categoría", "category", params, set, "lead"), sortHeader("Productos", "count", params, set, "num")], params, set),
         h("tbody", {}, rows.map((r) => h("tr", rowAction(() => { location.hash = link(r); }),
           h("td", { class: "lead" }, h("a", { href: link(r), class: "strong-link" }, r.category), h("div", { class: "muted small" }, r.section)),
           h("td", { class: "num" }, num(r.count)),
           scoreCells(r, params)))))) : emptyState("Ninguna categoría coincide con los filtros."),
+      scoreLegend(),
     ];
   },
 };

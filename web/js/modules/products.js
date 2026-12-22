@@ -62,12 +62,12 @@ export default {
         viewToggle(params, (x) => set({ ...keep, ...x })),
         h("button", { class: "btn", onclick: () => downloadCsv("TRI_productos.csv", csvColumns(), rows) }, "Exportar CSV")),
       productFilters(cat, params, (patch) => set({ ...keep, ...patch })),
-      scoreLegend(),
       table,
       pages > 1 && h("nav", { class: "pager" },
         h("button", { class: "btn small", disabled: page <= 1, onclick: () => set({ ...keep, page: page - 1 }) }, "‹ Anterior"),
         h("span", { class: "muted" }, `Página ${page} de ${pages}`),
         h("button", { class: "btn small", disabled: page >= pages, onclick: () => set({ ...keep, page: page + 1 }) }, "Siguiente ›")),
+      scoreLegend(),
     ];
   },
 };

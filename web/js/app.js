@@ -3,7 +3,7 @@
 import { h, clear, keepFocus } from "./core/dom.js";
 import { dateTime, num } from "./core/format.js";
 import { parseHash, buildHash, setParams } from "./core/router.js";
-import { scoreboard } from "./core/scorecard.js";
+import { scoreboard, scoreStrip } from "./core/scorecard.js";
 import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
 import { moduleById, DEFAULT_MODULE, NAV } from "./modules/registry.js";
@@ -89,13 +89,20 @@ function shell(auth, cat, remount) {
   return main;
 }
 
-/** Scoreboard on top of the scorecard views: follows the current filters and retailer. */
-function summary(cat, params) {
+/**
+ * Summary on top of the scorecard views: follows the current filters and retailer. Tiendas shows the whole scoreboard;
+ * Productos and Categorías (`short`) only a line, so their table is the first thing on the page.
+ */
+function summary(cat, params, set, short) {
   const products = filterProducts(cat.products, { ...params, retailer: "" });
   const retailers = params.retailer ? [params.retailer] : cat.retailers;
   const s = summaryScores(products, cat.retailers, params.retailer);
   const variants = products.flatMap((p) => p.variants);
   const without = variants.filter((v) => !v.listings.length).length;
+  if (short) {
+    return scoreStrip(s, { sort: params.sort, set: (p) => set({ view: params.view, ...p }),
+      alert: without > 0 && { text: `Variantes sin enlaces: ${num(without)}`, href: buildHash("wtb", { links: "none" }) } });
+  }
   const links = variants.flatMap((v) => v.listings).filter((l) => !params.retailer || l.retailer === params.retailer).length;
   const scope = [params.retailer || "Todas las tiendas", params.brand, params.category || params.section].filter(Boolean).join(" · ");
   const bars = retailerScores(products, cat.retailers);   // each retailer name opens its page
@@ -132,7 +139,7 @@ function render(main, cat) {
     setParams({ page: "", ...patch });
     keepFocus(main, () => render(main, cat));
   };
-  const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params)] : [];
+  const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params, set, mod.id !== "retailers")] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
   document.title = translate(document.title);   // the tab title is outside the translated tree
