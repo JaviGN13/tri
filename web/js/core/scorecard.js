@@ -250,19 +250,35 @@ function target(v) {
     d >= 0 ? `▲ ${d} sobre 70` : `▼ ${-d} bajo 70`);
 }
 
-/** Small "Ver detalle →" cue in the corner of a clickable block; it slides in on hover. */
-const goCue = () => h("span", { class: "go-cue", "aria-hidden": "true" }, "Ver detalle", h("span", { class: "go-arrow" }, "→"));
+/**
+ * "Ver detalle →" in the corner of a clickable block. It is the block's real button (keyboard focus, screen readers);
+ * the rest of the card answers to the mouse. It slides in on hover and on keyboard focus.
+ */
+const goCue = (pick, key, label) => h("button", { class: "go-cue", type: "button", title: `Ver detalle: ${label}`,
+  onclick: (e) => { e.stopPropagation(); pick(key); } }, "Ver detalle", h("span", { class: "go-arrow", "aria-hidden": "true" }, "→"));
 
 /**
- * Props that make a scoreboard block open its detail: `pick(key)` with key = block id, "overall" or "m_<indicator>".
- * Works with the mouse and with the keyboard (Enter / Space). An indicator inside a block opens its own detail.
+ * Props that make a scoreboard element open its detail: `pick(key)` with key = block id, "overall" or "m_<indicator>".
+ * `button` = the element itself is the button (indicator rows: their text, label and value, is the accessible name);
+ * otherwise only the mouse uses it and goCue() is the button, so no button ever sits inside another.
  */
-function clickable(pick, key, label) {
+function clickable(pick, key, { button = false } = {}) {
   if (!pick) return {};
   const go = (e) => { e.stopPropagation(); pick(key); };
-  return { "data-pick": key, role: "button", tabindex: 0, "aria-label": `Ver detalle: ${label}`,
-    onclick: (e) => { if (!e.target.closest("a")) go(e); },
+  const props = { "data-pick": key, onclick: (e) => { if (!e.target.closest("a, button")) go(e); } };
+  if (!button) return props;
+  return { ...props, role: "button", tabindex: 0,
     onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(e); } } };
+}
+
+/**
+ * First sort when a block or indicator is picked: worst first. Scores and most indicators are worse when lower;
+ * the Índice precio is worse when higher (100 = at the reference price, above = more expensive).
+ * A second pick of the same thing reverses it.
+ */
+export function pickSort(key, current = "") {
+  const first = key.startsWith("m_") && INDICATORS[key.slice(2)]?.unit === "index" ? `-${key}` : key;
+  return current === first ? (first.startsWith("-") ? first.slice(1) : `-${first}`) : first;
 }
 
 /** Block (colour) of a scoreboard key: "presence", "overall" or "m_<indicator>". */
@@ -277,10 +293,19 @@ export function revealDetail(where, key, root = document) {
   const box = typeof where === "string" ? root.querySelector(where) : where;
   if (!box) return;
   const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  box.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
-  const cells = box.querySelectorAll(`.c-${colorOf(key)}:is(th, td)`);
+  box.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });   // .table-wrap has scroll-margin-top
+  const cells = [...box.querySelectorAll(`.c-${colorOf(key)}:is(th, td)`)];
   cells.forEach((c) => { c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); });
   setTimeout(() => cells.forEach((c) => c.classList.remove("flash")), 2000);
+  // On narrow screens the column can sit off to the right: scroll the table sideways to it.
+  const sorted = box.querySelector("th.sorted") || cells.find((c) => c.tagName === "TH");
+  const scroller = sorted?.closest(".table-wrap, .table-scroll");
+  if (sorted && scroller && scroller.scrollWidth > scroller.clientWidth) {
+    const lead = box.querySelector("th.lead")?.offsetWidth || 0;
+    scroller.scrollTo({ left: Math.max(0, sorted.offsetLeft - lead - 16), behavior: smooth ? "smooth" : "auto" });
+  }
+  // Keyboard users land on the column they asked for (its header), not on the top of the page.
+  if (sorted) { sorted.tabIndex = -1; sorted.focus({ preventScroll: true }); }
 }
 
 /**
@@ -290,15 +315,15 @@ export function revealDetail(where, key, root = document) {
  */
 export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, bars = null, current = "", retailer = current, pick = null } = {}) {
   const big = (v) => isVal(v) ? h("span", { class: "sb-num" }, Math.round(v)) : h("span", { class: "sb-num none" }, "—");
-  const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how, ...clickable(pick, p.id, p.label) },
+  const blocks = h("div", { class: "sb-blocks" }, PILLARS.map((p) => h("div", { class: `sb-col c-${p.color}`, title: p.how, ...clickable(pick, p.id) },
     h("div", { class: "sb-head" }, badge(BLOCK_ICON[p.id]), p.label,
       p.status !== "live" && h("span", { class: "sb-partial", title: "Solo hay datos en algunas tiendas" }, "parcial"),
-      pick && goCue()),
+      pick && goCue(pick, p.id, p.label)),
     h("div", { class: "sb-figure" }, big(s[p.id]), isVal(s[p.id]) && h("span", { class: "sb-of" }, "/100")),
     target(s[p.id]),
     h("div", { class: "meter block" }, h("span", { style: `width:${isVal(s[p.id]) ? Math.round(s[p.id]) : 0}%` })),
     h("dl", { class: "sb-inds" }, indicatorsOf(p.id, retailer).map((k) => h("div", { title: INDICATORS[k].how,
-      ...clickable(INDICATORS[k].pending ? null : pick, `m_${k}`, INDICATORS[k].label) },
+      ...clickable(INDICATORS[k].pending ? null : pick, `m_${k}`, { button: true }) },
       h("dt", {}, INDICATORS[k].label), h("dd", {}, indicatorValue(k, s.m))))))));
   if (!main) return h("section", { class: "scoreboard no-main", "aria-label": "Resumen del scorecard" }, blocks);
   const chart = bars && retailerBars(bars, current);
@@ -309,8 +334,8 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
         h("div", { class: "kpi-card-body" }, h("span", { class: "kpi-card-label" }, k.label),
           h("strong", { class: "kpi-card-value" }, k.value), k.hint && h("span", { class: "kpi-card-hint" }, k.hint))))),
     h("div", { class: "sb-top" },
-      h("div", { class: "sb-card sb-index c-overall", title: OVERALL.how, ...clickable(pick, "overall", OVERALL.label) },
-        h("div", { class: "card-head" }, h("h2", {}, badge("scorecard"), OVERALL.label), h("span", { class: "card-sub" }, scope, pick && goCue())),
+      h("div", { class: "sb-card sb-index c-overall", title: OVERALL.how, ...clickable(pick, "overall") },
+        h("div", { class: "card-head" }, h("h2", {}, badge("scorecard"), OVERALL.label), h("span", { class: "card-sub" }, scope, pick && goCue(pick, "overall", OVERALL.label))),
         h("div", { class: "sb-index-body" }, donut(s), h("div", { class: "sb-index-side" },
           h("div", { class: "sb-index-status" }, status(s.overall), target(s.overall)),
           donutKey(s),

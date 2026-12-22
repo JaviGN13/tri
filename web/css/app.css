@@ -588,8 +588,17 @@ a.bar-label:hover { color: var(--text); text-decoration: underline; }
 .sb-inds > [data-pick]:hover { background: color-mix(in srgb, var(--c, var(--brand)) 14%, transparent); }
 .sb-inds > [data-pick]:hover dt { color: var(--text); }
 /* The column behind a clicked block flashes once in the block colour. */
-@keyframes tri-flash { 0%, 100% { box-shadow: inset 0 0 0 999px transparent; } 25% { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--c) 24%, transparent); } }
-.table td.flash, .table th.flash { animation: tri-flash 1.6s ease-in-out; }
+.table td.flash, .table th.flash { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--c) 20%, transparent); }   /* reduced motion: a still tint */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tri-flash { 0%, 100% { box-shadow: inset 0 0 0 999px transparent; } 25% { box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--c) 24%, transparent); } }
+  .table td.flash, .table th.flash { box-shadow: none; animation: tri-flash 1.6s ease-in-out; }
+}
+/* The sticky top bar must not cover the table header after the jump. */
+.table-wrap, .panel { scroll-margin-top: 72px; }
+/* The cue is a real button: reset it, and show it whenever it has keyboard focus. */
+button.go-cue { border: 0; background: none; padding: 2px 4px; border-radius: 4px; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--c-ink, var(--brand)); cursor: pointer; }
+button.go-cue:focus-visible { opacity: 1; }
+@media (pointer: coarse) { .sb-inds > [data-pick] { min-height: 36px; align-items: center; } .go-cue { opacity: 1; } }
 
 /* Page header with the network motion graphic on its right. */
 .page-title.hero { position: relative; isolation: isolate; padding: 6px 0 8px; min-height: 76px; }

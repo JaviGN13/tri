@@ -7,11 +7,11 @@ import { num, pct, dateTime, fold } from "../core/format.js";
 import { buildHash } from "../core/router.js";
 import { downloadCsv } from "../core/csv.js";
 import { filterProducts } from "../data/model.js";
-import { retailerScores, categoryScores, productScore, retailerApplies } from "../data/scoring.js";
+import { retailerScores, categoryScores, productScore, retailerApplies, INDICATORS } from "../data/scoring.js";
 import { coverageByRetailer, OBS_STATUS } from "../data/coverage.js";
 import { radarFindings, sortFindings, mergeConfig, defaultConfig, TYPES } from "../data/radar.js";
 import { chip, emptyState, productTitle, thumb, productHref, productFilters } from "../core/ui.js";
-import { scoreboard, scoreCell, overallCell, donut, status, badge, sortHeader, sortRows, scoreAccessors, revealDetail } from "../core/scorecard.js";
+import { scoreboard, scoreCell, overallCell, donut, status, badge, sortHeader, sortRows, scoreAccessors, revealDetail, pickSort } from "../core/scorecard.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const PAGE_SIZE = 25;
@@ -209,8 +209,13 @@ export default {
         factSheet(name, r, rows, cov),
         h("div", { class: "product-main" },
           section("resumen", "Resumen", `Nota de cada bloque en ${name}, con sus indicadores.`, scoreboard(r, { main: false, retailer: name,
-            // a block opens its detail: the products of this retailer, worst first on that block or indicator
-            pick: (k) => { set({ sort: (params.sort || "overall") === k ? `-${k}` : k }); revealDetail("#sec-productos", k); } })),
+            // a block opens its detail: the products of this retailer, worst first on that block. The products table
+            // has one column per block (no indicator columns), so an indicator sorts by its block.
+            pick: (k) => {
+              const key = k.startsWith("m_") ? INDICATORS[k.slice(2)]?.block || "overall" : k;
+              set({ sort: pickSort(key, params.sort) });
+              revealDetail("#sec-productos", key);
+            } })),
           section("categorias", "Por categoría", "Nota de cada bloque por familia de producto, peor primero. Pulsa una para ver sus productos.",
             categoriesTable(products, cat, name, params)),
           section("productos", "Productos", "Enlace, último precio y stock leídos, y la nota de cada bloque en esta tienda. Pulsa uno para ver su ficha.",

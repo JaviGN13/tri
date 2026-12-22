@@ -100,13 +100,18 @@ function drawDonut(svg) {
 /** Swaps the light and dark themes with a short cross-fade where the browser supports it. */
 export function crossFade(change) {
   if (reduced() || !document.startViewTransition) return change();
-  document.startViewTransition(change);
+  quiet(document.startViewTransition(change));
+}
+
+/** A transition cut short by a newer one (fast clicks) rejects its promises: that is expected, not an error. */
+function quiet(t) {
+  for (const k of ["ready", "finished", "updateCallbackDone"]) t?.[k]?.catch?.(() => {});
 }
 
 /** Opens another page with a short slide of the old one out (View Transitions), where the browser supports it. */
 export function pageChange(change) {
   if (reduced() || !document.startViewTransition) return change();
-  document.startViewTransition(change);
+  quiet(document.startViewTransition(change));
 }
 
 /**

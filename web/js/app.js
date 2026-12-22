@@ -3,7 +3,7 @@
 import { h, clear } from "./core/dom.js";
 import { dateTime, num } from "./core/format.js";
 import { parseHash, buildHash, setParams } from "./core/router.js";
-import { scoreboard, revealDetail } from "./core/scorecard.js";
+import { scoreboard, revealDetail, pickSort } from "./core/scorecard.js";
 import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
 import { moduleById, DEFAULT_MODULE, NAV } from "./modules/registry.js";
@@ -85,7 +85,7 @@ function shell(auth, cat, remount) {
 }
 
 /** Scoreboard on top of the scorecard views: follows the current filters and retailer. */
-function summary(cat, params, set) {
+function summary(cat, params, set, route) {
   const products = filterProducts(cat.products, { ...params, retailer: "" });
   const retailers = params.retailer ? [params.retailer] : cat.retailers;
   const s = summaryScores(products, cat.retailers, params.retailer);
@@ -96,15 +96,17 @@ function summary(cat, params, set) {
   const bars = retailerScores(products, cat.retailers);   // each retailer name opens its page
   const keep = Object.fromEntries(SHARED.map((k) => [k, params[k]]));
   // A block (or one of its indicators, or the Índice TRI) sorts the table below by it, worst first, and scrolls to it.
+  // An indicator column only exists in the "Detalle" view, so picking one switches back to it.
   const pick = (k) => {
-    set({ sort: params.sort === k ? `-${k}` : k });
+    set({ sort: pickSort(k, params.sort), ...(k.startsWith("m_") ? { view: "" } : {}) });
     revealDetail(".content .table-wrap", k);
   };
+  const to = (r, p) => (r === route ? "" : buildHash(r, p));   // a card never links to the page it is on
   return scoreboard(s, { scope, bars, current: params.retailer, pick, kpis: [
-    { label: "Productos", value: num(products.length), hint: `${num(variants.length)} variantes`, icon: "box", href: buildHash("products", keep) },
+    { label: "Productos", value: num(products.length), hint: `${num(variants.length)} variantes`, icon: "box", href: to("products", keep) },
     { label: "Tiendas", value: num(retailers.length), hint: params.retailer ? "filtrada" : "en seguimiento", icon: "store",
-      href: params.retailer ? buildHash("retailer", { name: params.retailer }) : buildHash("retailers", { ...keep, retailer: "" }) },
-    { label: "Enlaces de compra", value: num(links), hint: "de la web oficial y otros", icon: "links", href: buildHash("wtb", keep) },
+      href: params.retailer ? buildHash("retailer", { ...keep, retailer: "", name: params.retailer }) : to("retailers", { ...keep, retailer: "" }) },
+    { label: "Enlaces de compra", value: num(links), hint: "de la web oficial y otros", icon: "links", href: to("wtb", keep) },
     { label: "Variantes sin enlaces", value: num(without), hint: without ? "revisar en Enlaces de compra" : "todas tienen enlace", icon: "alerts", alert: without > 0, href: without ? buildHash("wtb", { links: "none" }) : "" },
   ] });
 }
@@ -132,7 +134,7 @@ function render(main, cat, focus) {
     setParams({ page: "", ...patch });
     render(main, cat, opts.keepFocus);
   };
-  const head = mod.group === "scorecard" ? [h("header", { class: "page-title hero" }, heroNetwork(), h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params, set)] : [];
+  const head = mod.group === "scorecard" ? [h("header", { class: "page-title hero" }, heroNetwork(), h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params, set, mod.id)] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
   const before = snapshot(main);   // figures before the redraw, so a filter change animates them to the new values
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));

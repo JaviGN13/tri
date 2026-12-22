@@ -77,7 +77,7 @@ export function networkCanvas({ className = "net", density = 0.9, link = 120, ma
 
   const loop = (now) => {
     raf = 0;
-    if (!canvas.isConnected || !visible || document.hidden) return;
+    if (!canvas.isConnected || !visible || document.hidden || reduced()) return;
     const dt = last ? Math.min(.05, (now - last) / 1000) : 0;
     last = now;
     draw(dt);
@@ -86,6 +86,10 @@ export function networkCanvas({ className = "net", density = 0.9, link = 120, ma
   const start = () => { if (!raf && !reduced()) { last = 0; raf = requestAnimationFrame(loop); } };
 
   new ResizeObserver(() => { resize(); start(); }).observe(canvas);
+  // A theme switch changes the line colour: redraw at once (with reduced motion there is no next frame to do it).
+  new MutationObserver(() => draw(0)).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  // Turning reduced motion on while the page is open stops the loop (it checks every frame); turning it off restarts it.
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").addEventListener?.("change", start);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; start(); }).observe(canvas);
   document.addEventListener("visibilitychange", start);
   canvas.restart = start;   // after the canvas moves to a new header
