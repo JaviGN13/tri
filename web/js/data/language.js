@@ -44,7 +44,8 @@ export function detectLanguage(text) {
   const scores = Object.fromEntries(Object.keys(SETS).map((k) => [k, 0]));
   if (!text) return { lang: null, scores };
   for (const [k, re] of Object.entries(CHARS)) if (re.test(text)) scores[k] += 1;
-  const tokens = fold(text).split(/[^a-z]+/).filter((t) => t.length > 0);
+  // Codes with digits (6E, C200, 2.4G) are not words: splitting them would leave a loose "e" that reads as Italian.
+  const tokens = fold(text).split(/[^a-z0-9]+/).filter((t) => t && !/\d/.test(t));
   for (const t of tokens) for (const [k, set] of Object.entries(SETS)) if (set.has(t)) scores[k] += 1;
   const ranked = Object.entries(scores).sort((a, b) => b[1] - a[1]);
   const [top, best] = ranked[0];

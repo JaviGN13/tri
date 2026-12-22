@@ -89,3 +89,11 @@ test("sort: risks, then opportunities, then insights", () => {
   const types = sortFindings(radarFindings(c, c.products)).map((f) => f.type);
   assert.deepEqual(types, [...types].sort((a, b) => ["risk", "opportunity", "insight"].indexOf(a) - ["risk", "opportunity", "insight"].indexOf(b)));
 });
+
+test("the most serious case comes first: lowest rating, furthest price", () => {
+  const f = (rule, value, model) => ({ type: "risk", rule, value, product: { model } });
+  const order = (l) => sortFindings(l).map((x) => x.product.model);
+  assert.deepEqual(order([f("low_rating", 3.9, "a"), f("low_rating", 2.1, "b")]), ["b", "a"]);
+  assert.deepEqual(order([f("price_outlier", 310, "a"), f("price_outlier", 10, "b")]), ["b", "a"]);
+  assert.deepEqual(order([f("price_above", 12, "a"), f("price_above", 40, "b")]), ["b", "a"]);
+});

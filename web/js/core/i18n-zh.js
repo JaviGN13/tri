@@ -128,7 +128,7 @@ export const EXACT_ZH = {
   "Unidad": "单件", "PVPR": "建议零售价", "precio de la tienda oficial": "官方商店价格",
   "precio más bajo en otra tienda": "其他零售商最低价",
   "Sin enlaces de compra: no hay fichas de tienda que leer.": "无购买链接：没有可读取的零售商产品页。",
-  "En stock": "有库存", "Agotado": "缺货", "Reserva": "预售", "Desconocido": "未知", "Stock desconocido": "库存未知",
+  "En stock": "有库存", "Agotado": "缺货", "Ya no está en la tienda": "店铺已下架", "API de precios de Amazon": "亚马逊价格 API", "Reserva": "预售", "Desconocido": "未知", "Stock desconocido": "库存未知",
   // Buy Box and statuses
   "Tienda oficial TP-Link": "TP-Link 官方商店", "Tercero": "第三方", "Sin Buy Box": "无 Buy Box", "Sin leer": "未读",
   "Pocas unidades": "仅剩少量", "Otro": "其他", "Captcha (pendiente)": "验证码（待处理）", "Ficha no existe": "页面不存在",

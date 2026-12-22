@@ -68,8 +68,10 @@ export const WEIGHTS = { presence: 0.25, price: 0.25, trust: 0.25, content: 0.25
 export const PRESENCE_POINTS = { officialProduct: 100, unofficialProduct: 100, generic: 30, none: 0 };
 
 /** Methodology version of the scores and the Índice TRI. Change it whenever points, weights or rules change. */
-export const METHOD_VERSION = { id: "1.2", date: "2026-12-18",
-  notes: "Calidad de ficha: A+ y Brand Story puntúan donde la tienda los muestra (Amazon; A+ también en la Tienda Tapo); " +
+export const METHOD_VERSION = { id: "1.2.1", date: "2026-12-22",
+  notes: "Correcciones sin cambio de fórmula: el modelo del título se comprueba por su código completo (también TC70 = C200), " +
+    "«otra tienda» ya no puede ser la misma, los TC usan el PVPR de su equivalente y cada ficha cuenta una vez en opiniones. " +
+    "Calidad de ficha: A+ y Brand Story puntúan donde la tienda los muestra (Amazon; A+ también en la Tienda Tapo); " +
     "en Amazon el A+ cuenta como descripción y 5+ viñetas como especificaciones." };
 
 export const PRICE_RULES = { pointsPerPctAbove: 4 };
@@ -123,10 +125,19 @@ const median = (xs) => {
   return v.length % 2 ? v[(v.length - 1) / 2] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2;
 };
 
+/** Listings that sell the same item as a variant: its own and those of its retail remodel (TC70 = C200, see
+ *  config/model_equivalences.csv) with the same pack size. Only when that match is unambiguous. */
+function sameItemListings(variant) {
+  const all = variant.listings[0]?.product?.variants || [];
+  const twins = all.filter((v) => v !== variant && v.packSize === variant.packSize && Boolean(v.retailModel) !== Boolean(variant.retailModel));
+  const originals = all.filter((v) => !v.retailModel && v.packSize === variant.packSize);
+  return originals.length === 1 ? [variant, ...twins].flatMap((v) => v.listings) : variant.listings;
+}
+
 /** Reference price of a variant: PVPR (the official store's, else the median of the PVPRs shown), else official
  *  store regular price, else lowest elsewhere. */
 export function referencePrice(variant, excludeListing = null) {
-  const obs = variant.listings.map((l) => [l, l.obs]).filter(([, o]) => o && isNum(o.price));
+  const obs = sameItemListings(variant).map((l) => [l, l.obs]).filter(([, o]) => o && isNum(o.price));
   const officialPvpr = obs.filter(([l]) => l.is_official_store).map(([, o]) => o.recommended_price).filter(isNum);
   if (officialPvpr.length) return { value: Math.max(...officialPvpr), basis: "PVPR de la tienda oficial" };
   const pvpr = obs.map(([, o]) => o.recommended_price).filter(isNum);
@@ -135,7 +146,7 @@ export function referencePrice(variant, excludeListing = null) {
   if (official.length && !(excludeListing && excludeListing.is_official_store)) {
     return { value: Math.max(...official), basis: "precio de la tienda oficial" };
   }
-  const others = obs.filter(([l]) => l !== excludeListing).map(([, o]) => o.price);
+  const others = obs.filter(([l]) => !excludeListing || l.retailer !== excludeListing.retailer).map(([, o]) => o.price);
   if (others.length) return { value: Math.min(...others), basis: "precio más bajo en otra tienda" };
   return null;
 }
@@ -163,9 +174,17 @@ export function trustScore(listing) {
   const o = listing.obs;
   if (!o || !isNum(o.review_count)) return null;
   if (o.review_count === 0) return 0;
-  const r = isNum(o.rating) ? clamp((o.rating - TRUST_RULES.ratingFloor) / (5 - TRUST_RULES.ratingFloor)) : 0;
+  if (!isNum(o.rating)) return null;   // reviews seen but the average was not read: unknown, not bad
+  const r = clamp((o.rating - TRUST_RULES.ratingFloor) / (5 - TRUST_RULES.ratingFloor));
   const vol = clamp(Math.log10(1 + o.review_count) / Math.log10(1 + TRUST_RULES.fullVolume));
   return 100 * (TRUST_RULES.ratingWeight * r + TRUST_RULES.volumeWeight * vol);
+}
+
+/** Identity of a retailer page: its product id at that retailer (ASIN, SKU…), or its URL when the id is unknown.
+ *  The same page can be linked with different URLs or from several variants. */
+export function pageKey(l) {
+  const id = l.asin ? String(l.asin).toUpperCase() : l.retailer_product_id;
+  return `${l.retailer}|${id || l.obs?.page_url || l.final_url || l.clean_url || l.listing_id}`;
 }
 
 /**
@@ -177,7 +196,7 @@ export function reviewStats(listings) {
   const pages = new Map();
   for (const l of listings) {
     const o = l.obs;
-    if (o && isNum(o.review_count)) pages.set(o.page_url || l.clean_url || l.listing_id, o);
+    if (o && isNum(o.review_count)) pages.set(pageKey(l), o);
   }
   if (!pages.size) return null;
   let count = 0, rated = 0, sum = 0;
@@ -190,19 +209,33 @@ export function reviewStats(listings) {
 
 // ---------------------------------------------------------------- Content
 
-/** Last token of the model (C230, BE65, AX55…) appears in the retailer's title. */
-export function titleHasModel(title, model) {
+/**
+ * The retailer's title names the model: its code (C230, BE65, WPA4220…) as a whole word, plus the words that tell it
+ * apart (Pro, Plus, Outdoor…). Brand and family words before the code ("Tapo", "Archer", "TL-") and "Kit" are optional.
+ * `aliases`: other names of the same product (retail remodels: TC70 = C200).
+ */
+export function titleHasModel(title, model, aliases = []) {
   if (!title || !model) return false;
-  const key = fold(model).split(" ").filter(Boolean).pop()?.replace(/[^a-z0-9]/g, "");
-  return Boolean(key) && fold(title).replace(/[^a-z0-9]/g, "").includes(key);
+  const t = fold(title);
+  return [model, ...aliases].some((m) => {
+    const all = fold(m).split(/[^a-z0-9]+/).filter(Boolean);
+    const code = all.findIndex((w) => /\d/.test(w));
+    const parts = (code < 0 ? all : all.slice(code)).filter((w) => w !== "kit");
+    return parts.length > 0 && parts.every((w) => (/\d/.test(w)
+      ? new RegExp(`(?<![a-z0-9])(?:tl)?${[...w].join("[\\s-]?")}(?:kit)?(?![a-z0-9])`)
+      : new RegExp(`(?<![a-z])${w}(?![a-z])`)).test(t));
+  });
 }
+
+/** titleHasModel for a listing, with the model names of its product. */
+export const listingNamesModel = (l) => titleHasModel(l.obs?.title, l.product?.model, l.product?.aliases);
 
 export function contentScore(listing) {
   const o = listing.obs;
   if (!o || (o.title == null && o.image_count == null && o.description_chars == null)) return null;
   const P = CONTENT_POINTS;
   let s = 0;
-  if (titleHasModel(o.title, listing.product?.model) && !isForeign(o.title)) s += P.title;   // title in another language: no points
+  if (listingNamesModel(listing) && !isForeign(o.title)) s += P.title;   // title in another language: no points
   if (isNum(o.image_count)) s += P.images * clamp(o.image_count / P.fullImages);
   // Vendor catalog data (no page read yet) has no description, specs or video: score only what it can show.
   if (o.content_from === "amazon_vendor" && o.description_chars == null && o.has_aplus == null) return (100 * s) / (P.title + P.images);
@@ -388,7 +421,7 @@ const share = (items, test) => (items.length ? items.filter(test).length / items
 /** One entry per retailer page (a page linked from several variants counts once). */
 function pagesOf(listings) {
   const pages = new Map();
-  for (const l of listings) pages.set(l.obs?.page_url || l.clean_url || l.listing_id, l);
+  for (const l of listings) pages.set(pageKey(l), l);
   return [...pages.values()];
 }
 
@@ -399,7 +432,7 @@ const hasFullDescription = (o) => Boolean(o.has_aplus) || (o.description_chars ?
 export function isCompletePage(l) {
   const o = l.obs;
   if (!o) return false;
-  return titleHasModel(o.title, l.product?.model) && !isForeign(o.title) && (o.image_count ?? 0) >= CONTENT_POINTS.fullImages &&
+  return listingNamesModel(l) && !isForeign(o.title) && (o.image_count ?? 0) >= CONTENT_POINTS.fullImages &&
     hasFullDescription(o) && Boolean(o.has_specs || (o.bullet_count ?? 0) >= 5);
 }
 
