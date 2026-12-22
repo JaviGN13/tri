@@ -48,7 +48,9 @@ web/
   js/core/i18n.js           idioma de la interfaz (ES / EN / 中文); el chino en i18n-zh.js
   js/core/i18n-more.js      más textos y patrones, una fila por frase con sus dos traducciones: añadir aquí los nuevos
   js/core/motion.js         animaciones: entrada de cada página, números que cuentan, donut que se dibuja (CSS «Motion»);
+                            cifras y barras que se mueven al filtrar, menú con pastilla que se desliza, foco bajo el ratón;
                             nada se mueve si el sistema pide movimiento reducido
+  js/core/network.js        gráfico animado de red (cabecera de las vistas y fondo del login)
   js/theme-boot.js          aplica el modo claro / oscuro guardado antes de pintar
   js/modules/registry.js    pestañas del scorecard y barra de iconos (RAIL)
   js/core/icons.js          iconos de la barra (SVG propios)

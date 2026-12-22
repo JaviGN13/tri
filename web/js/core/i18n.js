@@ -110,7 +110,7 @@ const EXACT = {
   "Buscar modelo, nombre, TC, ASIN…": "Search model, name, TC, ASIN…", "Buscar": "Search",
   "Marca": "Brand", "Sección": "Section", "Categoría": "Category", "Tienda": "Retailer", "Enlaces": "Links",
   "Quitar filtros": "Clear filters", "Exportar CSV": "Export CSV", "Detalle": "Detail", "Solo notas": "Scores only",
-  "Columnas": "Columns", "‹ Anterior": "‹ Previous", "Siguiente ›": "Next ›", "Ordenar": "Sort",
+  "Columnas": "Columns", "‹ Anterior": "‹ Previous", "Siguiente ›": "Next ›", "Ver detalle": "View details", "Ordenar": "Sort",
   "Con enlaces oficiales": "With official links", "Solo enlaces no oficiales": "Only unofficial links", "Sin enlaces": "No links",
   // Scorecard
   "Presencia": "Presence", "Precio": "Price", "Reputación": "Reputation", "Calidad de ficha": "Page quality", "WTB oficial": "Official WTB", "Keywords": "Keywords", "Stock limitado": "Limited stock", "Solo en tienda física": "In store only", "Datos caducados": "Stale data", "Precio fuera de rango: revisar asociación": "Price out of range: check the match", "Ficha": "Page",
@@ -295,6 +295,8 @@ const PATTERNS = [
   [/^(.+) · TRI$/, (m, t) => `${EXACT[t] || t} · TRI`],
 ];
 PATTERNS_ZH.push([/^(.+) · TRI$/, (m, t) => `${EXACT_ZH[t] || t} · TRI`]);
+PATTERNS.push([/^Ver detalle: (.+)$/, (m, t) => `View details: ${EXACT[t] || t}`]);
+PATTERNS_ZH.push([/^Ver detalle: (.+)$/, (m, t) => `查看详情：${EXACT_ZH[t] || t}`]);
 
 for (const [es, en, zh] of MORE) {
   EXACT[es] ??= en;
