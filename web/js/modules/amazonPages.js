@@ -234,7 +234,7 @@ export default {
           h("thead", {}, h("tr", {}, ["Producto", "ASIN", "Precio", "Buy Box", "Ofertas", "Stock", "Valoración", "Contenido", "BSR", "Leída"]
             .map((x, i) => h("th", { class: [2, 4, 8].includes(i) ? "num" : "" }, x)))),
           h("tbody", {}, show.map((r) => h("tr", rowAction(() => openDetail(r)),
-            h("td", {}, r.model ? h("strong", {}, r.model) : h("span", { class: "muted small" }, r.title ? r.title.slice(0, 70) : "Sin mapear"),
+            h("td", { class: "item" }, r.model ? h("strong", {}, r.model) : h("span", { class: "muted small" }, r.title ? r.title.slice(0, 70) : "Sin mapear"),
               (r.brand || r.amazon_brand) && h("span", { class: "muted small" }, ` · ${r.brand || r.amazon_brand}`),
               r.mapping_method === "unmapped" && h("div", {}, chip("Sin mapear", "status warn"))),
             h("td", { class: "nowrap mono" }, extLink(`https://www.amazon.es/dp/${encodeURIComponent(r.asin)}`, r.asin)),

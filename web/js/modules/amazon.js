@@ -106,7 +106,7 @@ export default {
           h("tbody", {}, show.map((r) => {
             const m = MAPPING_ES[r.mapping] || MAPPING_ES.unmapped;
             return h("tr", {},
-              h("td", {}, r.model ? h("strong", {}, r.model) : h("span", { class: "muted small" }, r.title || "Sin datos de catálogo"),
+              h("td", { class: "item" }, r.model ? h("strong", {}, r.model) : h("span", { class: "muted small" }, r.title || "Sin datos de catálogo"),
                 r.brand && h("span", { class: "muted small" }, ` · ${r.brand}`)),
               h("td", { class: "nowrap" }, extLink(`https://www.amazon.es/dp/${encodeURIComponent(r.asin)}`, r.asin)),
               h("td", { class: "num" }, money(r.revenue)), h("td", { class: "num" }, deltaChip(delta(r.revenue, r.prevRevenue))),
