@@ -21,7 +21,7 @@ enlazada a un producto del catálogo no tiene marca: solo llega si no filtras po
 
 ## Cómo funciona
 
-`python -m tri.cli notify` (cada hora a las :45, workflow `notifications.yml`, después del monitor de precios):
+`python -m tri.cli notify` (en la nube 4 veces al día, y cada hora desde el PC entre las 9:00 y las 21:00; workflow `notifications.yml`, después del monitor de precios):
 
 1. **Detectar**: cada detector lee solo las filas nuevas desde su cursor (`notification_cursors`) y las compara con la
    lectura anterior. La primera vez los cursores empiezan al final de cada tabla (no se avisa de todo el histórico);

@@ -134,7 +134,7 @@ function offers(p) {
           o.method === "amazon_pages" && h("div", { class: "muted" }, "lector Amazon.es (PC)"),
           o.method === "pc_browser" && h("div", { class: "muted" }, "lectura desde el PC"),
           o.method === "amazon_vendor" && h("div", { class: "muted" }, "Amazon Vendor (catálogo y stock 1P)"),
-          o.method === "spapi_pricing" && h("div", { class: "muted" }, "API de precios de Amazon (cada hora)")));
+          o.method === "spapi_pricing" && h("div", { class: "muted" }, "API de precios de Amazon (cada 6 horas)")));
     }))));
 }
 
