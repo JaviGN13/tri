@@ -183,7 +183,7 @@ def sync_catalog(db, client: SpApiClient, cfg: SpApiConfig, asins: set[str], run
         else:
             it.status, it.status_detail = "not_found", "Catalog Items API no devolvió el ASIN en este marketplace"
             parsed = None
-        if it.mapping_method != "manual" or asin in mapper.manual:
+        if it.mapping_method != "manual" or asin in mapper.manual or asin in mapper.chosen:
             res = mapper.map(asin, parsed if parsed else ({"title": it.title, "model_number": it.model_number,
                                                             "part_number": it.part_number, "eans": it.eans,
                                                             "package_quantity": it.package_quantity} if it.title else None))

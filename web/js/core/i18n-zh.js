@@ -33,6 +33,28 @@ export const INDICATOR_ZH = {
 };
 
 export const EXACT_ZH = {
+  "Ventas": "销售",
+  "ASIN sin producto": "未关联产品的 ASIN",
+  "Fuera de catálogo": "不在目录中",
+  "ASIN de tus cuentas Vendor que TRI no ha podido unir a un producto. La sugerencia sale del modelo o del título de Amazon y solo se aplica si la confirmas.": "TRI 未能关联到产品的 Vendor 账户 ASIN。建议来自亚马逊的型号或标题，仅在您确认后生效。",
+  "guardado como fuera de catálogo.": "已保存为不在目录中。",
+  "Cambiar": "更改",
+  "en las cuentas Vendor": "Vendor 账户中",
+  "Ventas sin producto": "未关联产品的销售额",
+  "Con sugerencia": "有建议",
+  "para confirmar": "待确认",
+  "Solo con sugerencia": "仅显示有建议的",
+  "En Amazon": "亚马逊信息",
+  "Ventas 28 días": "28 天销售额",
+  "Sugerencia": "建议",
+  "Otro producto": "其他产品",
+  "por el modelo": "来自型号",
+  "por el título": "来自标题",
+  "Puede ser otra versión": "可能是其他版本",
+  "Confirmar": "确认",
+  "Ningún modelo parecido": "无相似型号",
+  "Modelo…": "型号…",
+  "Todos los ASIN tienen producto.": "所有 ASIN 均已关联产品。",
   "sin fuente": "无来源",
   "Buscador de Amazon": "亚马逊搜索",
   "En qué búsquedas uno de nuestros productos está entre los 3 con más clics. Cuentan más las más buscadas; las keywords que Amazon no incluye en su informe no cuentan.": "我们的产品位列点击量前三的搜索。搜索量越高权重越大；亚马逊报告未包含的关键词不计入。",
@@ -353,6 +375,9 @@ export const EXACT_ZH = {
 
 // Texts with numbers or names inside. `$n` = captured group. Same order as the English patterns.
 export const PATTERNS_ZH = [
+  [/^guardado como (.+)\.$/, "已保存为 $1。"],
+  [/^(.+) de las ventas de 28 días$/, "占 28 天销售额的 $1"],
+  [/^Producto de (B0\w+)$/, "$1 的产品"],
 
 
 

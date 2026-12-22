@@ -4,7 +4,7 @@
 // A week has many small moves. Each offer gives at most one line per subject (price, stock, promotion, Buy Box,
 // link): the value at the start against the value at the end. What went back to where it started is only counted.
 
-import { asinSummary } from "./amazon.js";
+import { amazonByProduct } from "./amazon.js";
 import { radarFindings, defaultConfig } from "./radar.js";
 
 export const WEEK_DAYS = 7;
@@ -61,17 +61,8 @@ function net(subject, evs) {
   return { kind: last.topic, before: "", after: "", size: 0 };
 }
 
-/** Amazon glance views of the last 28 days per product: how much each product is looked at (0 = no data). */
-export function viewsByProduct(cat) {
-  const out = new Map();
-  if (!cat.amazon || cat.amazon.newest === null || cat.amazon.newest === undefined) return out;
-  const byAsin = new Map(asinSummary(cat.amazon, { days: 28 }).rows.map((r) => [String(r.asin).toUpperCase(), r.glanceViews || 0]));
-  for (const p of cat.products) {
-    const asins = new Set(p.variants.flatMap((v) => v.listings).map((l) => l.asin).filter(Boolean).map((a) => String(a).toUpperCase()));
-    out.set(p.id, [...asins].reduce((s, a) => s + (byAsin.get(a) || 0), 0));
-  }
-  return out;
-}
+/** Amazon glance views of the last 28 days per product: how much each product is looked at. */
+export const viewsByProduct = (cat) => amazonByProduct(cat, "glanceViews");
 
 /**
  * Changes of the last `days` days. `products` = products in scope; `all` = no product filter is on, so events of

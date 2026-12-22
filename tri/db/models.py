@@ -681,6 +681,17 @@ class AmazonSearchTerm(Base):
     fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class AmazonAsinLink(Base):
+    """What a person decided about an ASIN that TRI could not link by itself: its product, or none in our catalogue
+    (product_id NULL). Written from the web by signed-in users; the Amazon sync applies it before any other method."""
+    __tablename__ = "amazon_asin_links"
+    asin: Mapped[str] = mapped_column(String(16), primary_key=True)
+    product_id: Mapped[Optional[int]] = mapped_column(ForeignKey("products.id"))
+    # Server defaults: these rows are inserted from the web (PostgREST), not only by Python.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
+
 class TargetAssortment(Base):
     """Which key products each retailer should list (target assortment). Shared by the whole team and written from the
     web by signed-in users; TRI only proposes a draft. A product taken off the list keeps its row, inactive."""

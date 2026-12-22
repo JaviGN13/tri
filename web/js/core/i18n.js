@@ -60,6 +60,28 @@ const INDICATOR_EN = {
 };
 
 const EXACT = {
+  "Ventas": "Sales",
+  "ASIN sin producto": "ASINs without product",
+  "Fuera de catálogo": "Not in catalogue",
+  "ASIN de tus cuentas Vendor que TRI no ha podido unir a un producto. La sugerencia sale del modelo o del título de Amazon y solo se aplica si la confirmas.": "ASINs of your Vendor accounts that TRI could not link to a product. The suggestion comes from Amazon's model or title and only applies if you confirm it.",
+  "guardado como fuera de catálogo.": "saved as not in the catalogue.",
+  "Cambiar": "Change",
+  "en las cuentas Vendor": "in the Vendor accounts",
+  "Ventas sin producto": "Sales without product",
+  "Con sugerencia": "With suggestion",
+  "para confirmar": "to confirm",
+  "Solo con sugerencia": "Only with suggestion",
+  "En Amazon": "On Amazon",
+  "Ventas 28 días": "Sales 28 days",
+  "Sugerencia": "Suggestion",
+  "Otro producto": "Another product",
+  "por el modelo": "from the model",
+  "por el título": "from the title",
+  "Puede ser otra versión": "May be another version",
+  "Confirmar": "Confirm",
+  "Ningún modelo parecido": "No similar model",
+  "Modelo…": "Model…",
+  "Todos los ASIN tienen producto.": "Every ASIN has a product.",
   "sin fuente": "no source",
   "Buscador de Amazon": "Amazon search",
   "En qué búsquedas uno de nuestros productos está entre los 3 con más clics. Cuentan más las más buscadas; las keywords que Amazon no incluye en su informe no cuentan.": "Searches where one of our products is among the 3 most clicked. The most searched ones count more; keywords that Amazon leaves out of its report do not count.",
@@ -382,6 +404,9 @@ for (const [dict, labels] of [[EXACT, INDICATOR_EN], [EXACT_ZH, INDICATOR_ZH]]) 
 
 // Texts with numbers or names inside. `$n` = captured group.
 const PATTERNS = [
+  [/^guardado como (.+)\.$/, "saved as $1."],
+  [/^(.+) de las ventas de 28 días$/, "$1 of the 28-day sales"],
+  [/^Producto de (B0\w+)$/, "Product of $1"],
 
 
 

@@ -9,6 +9,7 @@ export const MAPPING_ES = {
   wtb_link: { label: "Enlace oficial", tone: "ok" },
   ean: { label: "EAN", tone: "ok" },
   model_number: { label: "Modelo", tone: "warn" },
+  no_product: { label: "Fuera de catálogo", tone: "neutral" },
   unmapped: { label: "Sin mapear", tone: "bad" },
 };
 
@@ -96,6 +97,21 @@ export function asinSummary(az, { account = "", days = 28 } = {}) {
   }
   rows.sort((a, b) => (b.revenue ?? -1) - (a.revenue ?? -1));
   return { rows, from: new Date(from * DAY), to: new Date(to * DAY) };
+}
+
+/** One figure of the last 28 days added up per product (id → value, only above 0). An ASIN belongs to the product it is
+ *  linked to, or else to the product whose Amazon listing it is. */
+export function amazonByProduct(cat, key) {
+  const out = new Map();
+  if (cat.amazon?.newest === null || cat.amazon?.newest === undefined) return out;
+  const product = new Map(cat.products.flatMap((p) => p.variants.flatMap((v) => v.listings)
+    .filter((l) => l.retailer === "Amazon" && l.asin).map((l) => [String(l.asin).toUpperCase(), p.id])));
+  for (const i of cat.amazon.items) if (i.product_id != null) product.set(String(i.asin).toUpperCase(), i.product_id);
+  for (const r of asinSummary(cat.amazon, { days: 28 }).rows) {
+    const id = product.get(String(r.asin).toUpperCase());
+    if (id != null && r[key] > 0) out.set(id, (out.get(id) || 0) + r[key]);
+  }
+  return out;
 }
 
 export function totals(rows) {

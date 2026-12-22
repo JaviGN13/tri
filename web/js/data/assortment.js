@@ -1,7 +1,7 @@
 // Target assortment: which key products each retailer should list, and whether it does. The list belongs to the team
 // (table `target_assortment`); while nobody has saved one, TRI proposes a draft from its own data. Pure functions.
 
-import { asinSummary } from "./amazon.js";
+import { amazonByProduct } from "./amazon.js";
 import { retailerApplies, isAvailable } from "./scoring.js";
 
 export const DRAFT_SIZE = 30;
@@ -23,17 +23,7 @@ export function normaliseTargets(rows) {
 }
 
 /** Amazon revenue of the last 28 days per product. */
-export function salesByProduct(cat) {
-  const out = new Map();
-  if (cat.amazon?.newest === null || cat.amazon?.newest === undefined) return out;
-  const rev = new Map(asinSummary(cat.amazon, { days: 28 }).rows.map((r) => [String(r.asin).toUpperCase(), r.revenue || 0]));
-  for (const p of cat.products) {
-    const asins = new Set(listingsOf(p).filter((l) => l.retailer === "Amazon" && l.asin).map((l) => String(l.asin).toUpperCase()));
-    const v = [...asins].reduce((s, a) => s + (rev.get(a) || 0), 0);
-    if (v > 0) out.set(p.id, v);
-  }
-  return out;
-}
+export const salesByProduct = (cat) => amazonByProduct(cat, "revenue");
 
 /** Retailers where a product makes sense: they already sell another product of ours of the same category. */
 export function likelyRetailers(cat, p) {

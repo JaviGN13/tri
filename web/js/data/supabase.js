@@ -84,6 +84,11 @@ export async function loadTargetsSupabase(client) {
   return optional(fetchAll(client, "target_assortment", ["product_id", "retailer"]));
 }
 
+/** Products chosen by the team for ASINs that TRI could not link (table `amazon_asin_links`). */
+export async function loadAsinLinksSupabase(client) {
+  return optional(fetchAll(client, "amazon_asin_links", "asin"));
+}
+
 /** Amazon search terms of the last week read (Brand Analytics). Empty until the report has been read. */
 export async function loadSearchTermsSupabase(client) {
   try {

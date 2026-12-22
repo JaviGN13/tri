@@ -414,6 +414,10 @@ td.chips .chip { margin: 0 4px 4px 0; }
 .assort .lead { position: sticky; left: 0; z-index: 1; background: var(--panel); }
 .assort-add { display: flex; gap: 8px; margin: 12px 0; }
 
+.assort-add input, .asin-pick { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; }
+.assort-add input { width: 280px; max-width: 100%; }
+.asin-pick { width: 130px; }
+
 /* Price history chart (js/core/lineChart.js). Series colours: --s-1…4, one per retailer. */
 .pack-tabs { margin-bottom: 12px; }
 .lchart { margin-bottom: 14px; }

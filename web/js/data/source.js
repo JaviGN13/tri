@@ -2,9 +2,10 @@
 
 import { buildCatalogue } from "./model.js";
 import { loadLocal } from "./local.js";
-import { loadSupabase, loadAmazonSupabase, loadAmazonDailySupabase, loadKeywordsSupabase, loadTargetsSupabase, loadSearchTermsSupabase } from "./supabase.js";
+import { loadSupabase, loadAmazonSupabase, loadAmazonDailySupabase, loadKeywordsSupabase, loadTargetsSupabase, loadSearchTermsSupabase, loadAsinLinksSupabase } from "./supabase.js";
 import { normaliseKeywords } from "./keywords.js";
 import { normaliseSearchTerms, ourAsins } from "./searchTerms.js";
+import { applyAsinLinks } from "./asinLinks.js";
 import { normaliseTargets } from "./assortment.js";
 import { setScoringKeywords, setScoringCatalogue, setScoringSearch } from "./scoring.js";
 import { normaliseAmazon, attachAmazonVendor, attachAmazonPricing } from "./amazon.js";
@@ -56,7 +57,7 @@ export async function loadCatalogue(auth) {
   const dailyRows = auth.mode === "supabase"
     ? loadAmazonDailySupabase(auth.client).catch((err) => { console.warn("Amazon Vendor:", err.message || err); return null; })
     : null;
-  const [raw, thumbs, amazon, keywords, targets, searchRows] = await Promise.all([
+  const [raw, thumbs, amazon, keywords, targets, searchRows, asinLinks] = await Promise.all([
     auth.mode === "supabase" ? loadSupabase(auth.client) : loadLocal(),
     loadThumbnails(),
     loadAmazon(auth),
@@ -64,6 +65,7 @@ export async function loadCatalogue(auth) {
     auth.mode === "supabase" ? loadKeywordsSupabase(auth.client) : Promise.resolve([]),
     auth.mode === "supabase" ? loadTargetsSupabase(auth.client) : Promise.resolve([]),
     auth.mode === "supabase" ? loadSearchTermsSupabase(auth.client) : Promise.resolve([]),
+    auth.mode === "supabase" ? loadAsinLinksSupabase(auth.client) : Promise.resolve([]),
   ]);
   const cat = applyThumbnails(buildCatalogue(raw), thumbs);
   cat.mode = auth.mode;
@@ -71,6 +73,7 @@ export async function loadCatalogue(auth) {
   cat.targets = normaliseTargets(targets);
   setScoringKeywords(cat.keywords);
   setScoringCatalogue(cat.products);
+  applyAsinLinks(amazon?.items, asinLinks, cat.products);   // until the next Amazon sync stores them
   cat.amazon = normaliseAmazon(amazon);
   cat.amazonPages = normalisePages(amazon);
   cat.searchTerms = normaliseSearchTerms(searchRows, ourAsins(cat));

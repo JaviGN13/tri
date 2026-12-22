@@ -54,3 +54,10 @@ de tienda y valores de la última lectura correcta, con el precio y el stock le�
 (en PostgreSQL con `security_invoker`, para que se apliquen las políticas RLS de `supabase/web_access.sql`).
 Solo exponen productos `active` y enlaces activos, con el modelo canónico ya resuelto para los modelos retail (TC).
 La web lee estas vistas en vivo (Supabase) o su copia `web/data/catalogue.json` (`python -m tri.cli export-web`).
+
+## Tablas que se escriben desde la web
+
+`target_assortment` (surtido objetivo) y `amazon_asin_links` (producto elegido para un ASIN) son comunes a todo el equipo:
+cualquier usuario con sesión puede leer, añadir y cambiar filas, y nadie puede borrarlas. Las reglas están en el último
+bloque de `supabase/web_access.sql`. `amazon_search_terms` guarda los 3 productos con más clics de cada búsqueda, solo para
+nuestras keywords, y la escribe la sincronización de Amazon.

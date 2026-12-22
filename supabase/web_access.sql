@@ -2,7 +2,7 @@
 --
 -- Model: only signed-in users (accounts invited by the admin; public sign-up disabled) can READ.
 -- Exception: the user's own notification rows (settings, subscriptions, inbox), which each user reads and writes
--- only for themselves (second block below), and the shared target assortment (third block). Nobody else writes through the web API: the jobs write with the database connection string, which is kept as
+-- only for themselves (second block below), and the tables shared by the team (third block). Nobody else writes through the web API: the jobs write with the database connection string, which is kept as
 -- the GitHub secret TRI_DATABASE_URL and bypasses RLS as the table owner.
 --
 -- Applied automatically by `python -m tri.cli init-db` on Supabase (and by the "Supabase: preparar" workflow);
@@ -25,7 +25,7 @@ begin
       execute format('alter table public.%I enable row level security', t);
     end if;
     execute format('revoke all on public.%I from anon', t);
-    if t <> 'target_assortment' then   -- written from the web, see the last block
+    if t not in ('target_assortment', 'amazon_asin_links') then   -- written from the web, see the last block
       execute format('revoke insert, update, delete, truncate on public.%I from authenticated', t);
     end if;
     execute format('grant select on public.%I to authenticated', t);
@@ -101,19 +101,21 @@ begin
   end loop;
 end $$;
 
--- Target assortment: one list shared by the team. Every signed-in user reads it (rule above) and can add or change
--- rows; nobody can delete them (a product taken off the list stays, inactive).
+-- Team tables: one copy shared by everybody (target assortment; product chosen for an ASIN). Every signed-in user reads
+-- them (rule above) and can add or change rows; nobody can delete them.
 do $$
+declare t text;
 begin
-  if to_regclass('public.target_assortment') is null then return; end if;
-  revoke delete, truncate on public.target_assortment from authenticated;
-  grant insert, update on public.target_assortment to authenticated;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'target_assortment'
-                 and policyname = 'tri_team_insert') then
-    create policy tri_team_insert on public.target_assortment for insert to authenticated with check (true);
-  end if;
-  if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'target_assortment'
-                 and policyname = 'tri_team_update') then
-    create policy tri_team_update on public.target_assortment for update to authenticated using (true) with check (true);
-  end if;
+  foreach t in array array['target_assortment', 'amazon_asin_links']
+  loop
+    continue when to_regclass(format('public.%I', t)) is null;
+    execute format('revoke delete, truncate on public.%I from authenticated', t);
+    execute format('grant insert, update on public.%I to authenticated', t);
+    if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = t and policyname = 'tri_team_insert') then
+      execute format('create policy tri_team_insert on public.%I for insert to authenticated with check (true)', t);
+    end if;
+    if not exists (select 1 from pg_policies where schemaname = 'public' and tablename = t and policyname = 'tri_team_update') then
+      execute format('create policy tri_team_update on public.%I for update to authenticated using (true) with check (true)', t);
+    end if;
+  end loop;
 end $$;
