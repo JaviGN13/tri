@@ -228,3 +228,24 @@ def test_check_with_seller_app(db_env, monkeypatch):
     report = (db_env / "amazon_spapi_access.md").read_text()
     seller_rows = [l for l in report.splitlines() if l.startswith("| seller |")]
     assert len(seller_rows) == 1 and "Product Pricing" in seller_rows[0] and "SECRET" not in report
+
+
+def test_a_product_chosen_in_the_web_wins_and_none_is_remembered(tmp_path):
+    from tri.db.models import AmazonAsinLink, Product, ProductVariant
+    from tri.db.session import get_session, init_db
+    from tri.modules.amazon_vendor.mapping import Mapper
+    init_db(f"sqlite:///{tmp_path / 'm.db'}")
+    db = get_session()
+    a = Product(source="t", product_key="/a/", model="Tapo C200", official_url="u", status="active")
+    b = Product(source="t", product_key="/b/", model="Tapo C210", official_url="u", status="active")
+    old = Product(source="t", product_key="/o/", model="Tapo C100", official_url="u", status="eol")
+    db.add_all([a, b, old])
+    db.flush()
+    db.add_all([ProductVariant(product=b, variant_key="default"), AmazonAsinLink(asin="B0X", product_id=b.id),
+                AmazonAsinLink(asin="B0NONE"), AmazonAsinLink(asin="B0OLD", product_id=old.id)])
+    db.commit()
+    m, item = Mapper(db), {"model_number": "Tapo C200"}
+    assert (m.map("b0x", item)["product_id"], m.map("B0X", item)["mapping_method"]) == (b.id, "manual")
+    assert m.map("B0X", item)["variant_id"] is not None
+    assert m.map("B0NONE", item)["mapping_method"] == "no_product" and m.map("B0NONE", item)["product_id"] is None
+    assert m.map("B0OLD", item)["product_id"] == a.id and m.map("B0Z", item)["mapping_method"] == "model_number"

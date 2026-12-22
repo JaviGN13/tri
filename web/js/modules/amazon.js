@@ -5,6 +5,7 @@ import { h, extLink, select } from "../core/dom.js";
 import { num, pct, dateTime, fold } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
 import { pageHeader, emptyState, chip, kpi, searchBox } from "../core/ui.js";
+import { unmappedView } from "./amazonUnmapped.js";
 import { asinSummary, totals, delta, MAPPING_ES, ACCESS_ES, REPORT_ES } from "../data/amazon.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
@@ -66,6 +67,9 @@ export default {
         ? "Aún no hay datos de Amazon. Se cargan con el workflow «Amazon Vendor (SP-API)» en GitHub Actions."
         : "Los datos de Amazon solo se muestran con Supabase (datos en vivo): son confidenciales y no se guardan en el repositorio.")];
     }
+    const tab = h("div", { class: "segmented", role: "tablist" }, [["", "Ventas"], ["unmapped", "ASIN sin producto"]].map(([id, label]) =>
+      h("button", { class: (params.tab || "") === id ? "on" : "", role: "tab", "aria-selected": String((params.tab || "") === id), onclick: () => set({ tab: id }) }, label)));
+    if (params.tab === "unmapped") return [header, tab, unmappedView(cat, params, set)];
     const days = Number(params.days) || 28;
     const { rows: all, from, to } = asinSummary(az, { account: params.account || "", days });
     const q = fold(params.q || "");
@@ -79,7 +83,7 @@ export default {
     const hasFilters = ["q", "brand", "map", "account"].some((k) => params[k]);
 
     return [
-      header,
+      header, tab,
       h("div", { class: "filters" },
         searchBox(params.q, "Buscar ASIN, modelo, título…", set),
         select("Periodo", PERIODS, String(days), (v) => set({ days: v === "28" ? "" : v })),

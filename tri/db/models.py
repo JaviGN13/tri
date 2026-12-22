@@ -5,11 +5,11 @@ set TRI_DATABASE_URL to switch. See docs/schema.md for the diagram and field not
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 
-from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
-                        UniqueConstraint, Index, func)
+from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
+                        UniqueConstraint, Index, func, true)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -660,6 +660,49 @@ class NotificationCursor(Base):
 # --- Keywords ---------------------------------------------------------------------------------------------
 # J's keyword repository (Excel), imported with `python -m tri.cli import-keywords <file.xlsx>`. Kept only in the
 # database (Supabase), never in the public repository. The web measures "keyword health" from it.
+
+class AmazonSearchTerm(Base):
+    """Top 3 clicked products of a search term on Amazon in one week (Brand Analytics), only for the terms of our
+    keyword repository. No row for a keyword = the term is not in Amazon's report that week."""
+    __tablename__ = "amazon_search_terms"
+    __table_args__ = (UniqueConstraint("marketplace_id", "week_start", "search_term", "asin", name="uq_amazon_search_term"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    marketplace_id: Mapped[str] = mapped_column(String(20))
+    week_start: Mapped[date] = mapped_column(Date)
+    week_end: Mapped[date] = mapped_column(Date)
+    keyword: Mapped[str] = mapped_column(String(200))            # as in `keywords`
+    search_term: Mapped[str] = mapped_column(Text)               # as Amazon writes it
+    search_rank: Mapped[Optional[int]] = mapped_column(Integer)  # 1 = the most searched term of the marketplace
+    asin: Mapped[str] = mapped_column(String(16))
+    item_name: Mapped[Optional[str]] = mapped_column(Text)
+    click_rank: Mapped[Optional[int]] = mapped_column(Integer)   # 1-3
+    click_share: Mapped[Optional[float]] = mapped_column(Float)
+    conversion_share: Mapped[Optional[float]] = mapped_column(Float)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AmazonAsinLink(Base):
+    """What a person decided about an ASIN that TRI could not link by itself: its product, or none in our catalogue
+    (product_id NULL). Written from the web by signed-in users; the Amazon sync applies it before any other method."""
+    __tablename__ = "amazon_asin_links"
+    asin: Mapped[str] = mapped_column(String(16), primary_key=True)
+    product_id: Mapped[Optional[int]] = mapped_column(ForeignKey("products.id"))
+    # Server defaults: these rows are inserted from the web (PostgREST), not only by Python.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
+
+class TargetAssortment(Base):
+    """Which key products each retailer should list (target assortment). Shared by the whole team and written from the
+    web by signed-in users; TRI only proposes a draft. A product taken off the list keeps its row, inactive."""
+    __tablename__ = "target_assortment"
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    retailer: Mapped[str] = mapped_column(ForeignKey("retailers.name"), primary_key=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # Server defaults: these rows are inserted from the web (PostgREST), not only by Python.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
 
 class Keyword(Base):
     """One search keyword to track, with the attributes of the keyword repository. Re-importing updates rows

@@ -17,6 +17,7 @@ import amazon from "./amazon.js";
 import amazonPages from "./amazonPages.js";
 import alerts from "./alerts.js";
 import radar from "./radar.js";
+import assortment from "./assortment.js";
 import keywords from "./keywords.js";
 import { plannedModules } from "./planned.js";
 
@@ -32,6 +33,7 @@ export const modules = [
   { ...amazon, group: "rail", icon: "amazon" },
   { ...amazonPages, group: "rail", icon: "shelf" },
   { ...radar, group: "radar" },
+  { ...assortment, group: "radar" },
   { ...alerts, group: "notify" },
   ...plannedModules,
 ];

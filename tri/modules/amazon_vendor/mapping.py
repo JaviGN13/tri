@@ -1,6 +1,7 @@
 """Link ASINs to the Product Master. Methods, most reliable first:
 
-1. manual        config/amazon_asin_map.csv (asin, model, pack_size, note), filled by the business.
+1. manual        table amazon_asin_links (chosen in the web), then config/amazon_asin_map.csv (asin, model, pack_size,
+                 note), filled by the business. An ASIN marked in the web as not in our catalogue is `no_product`.
 2. wtb_link      the ASIN appears in an official Where to Buy link of a variant.
 3. ean           an EAN of the catalog item equals a product EAN.
 4. model_number  the Amazon model / part number equals exactly one catalogue model (TC retail remodels
@@ -16,7 +17,7 @@ from collections import defaultdict
 from sqlalchemy import select
 
 from tri.config import ROOT
-from tri.db.models import (ModelEquivalence, Product, ProductVariant, Retailer, RetailerListing)
+from tri.db.models import (AmazonAsinLink, ModelEquivalence, Product, ProductVariant, Retailer, RetailerListing)
 from tri.modules.amazon_vendor.catalog import pack_from_text
 
 MANUAL_CSV = ROOT / "config" / "amazon_asin_map.csv"
@@ -69,6 +70,7 @@ class Mapper:
         for asin, vid in db.execute(q):
             self.by_asin[asin.upper()].add(vid)
         self.manual = self._load_manual()
+        self.chosen = {l.asin.upper(): l.product_id for l in db.scalars(select(AmazonAsinLink))}
 
     def _load_manual(self) -> dict[str, dict]:
         if not MANUAL_CSV.exists():
@@ -90,6 +92,13 @@ class Mapper:
         pack = item.get("package_quantity")
         if not pack or pack == 1:
             pack = pack_from_text(item.get("title"), item.get("model_number")) or pack
+        if asin in self.chosen:
+            pid = self.chosen[asin]
+            if pid is None:
+                return self._result(None, None, "no_product", "Marcado en la web: no está en el catálogo")
+            if pid in self.canon:     # a product that left the catalogue no longer decides
+                pid = self.canon[pid]
+                return self._result(pid, self._variant_for(pid, pack), "manual", "Elegido en la web")
         if asin in self.manual:
             r = self.manual[asin]
             ids = self.by_key.get(norm_model(r.get("model")), set())

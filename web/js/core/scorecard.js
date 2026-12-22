@@ -74,7 +74,7 @@ export function indicatorValue(id, m) {
 
 function indicatorCell(id, m, retailer = "") {
   const def = INDICATORS[id];
-  if (retailer && !indicatorApplies(id, retailer)) return h("td", { class: `ind u-${def.unit}`, title: def.how }, h("span", { class: "ind-val none" }, "no aplica"));
+  if (retailer && !indicatorApplies(id, retailer)) return h("td", { class: `ind u-${def.unit}`, title: def.how }, h("span", { class: "ind-val none" }, def.pending ? "sin fuente" : "no aplica"));
   const td = h("td", { class: `ind u-${def.unit}`, title: def.how }, indicatorValue(id, m));
   if (id === "buybox" && m?.buyboxBase) td.append(h("span", { class: "score-basis" }, `${m.buyboxBase} ficha${m.buyboxBase > 1 ? "s" : ""}`));
   if (id === "erosion" && m?.erosionBase) td.append(h("span", { class: "score-basis" }, `${m.erosionBase} ficha${m.erosionBase > 1 ? "s" : ""}`));

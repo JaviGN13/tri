@@ -7,12 +7,25 @@
 
 import { isForeign } from "./language.js";
 import { fold } from "../core/format.js";
-import { titleHasKeyword } from "./keywords.js";
+import { visibility } from "./searchTerms.js";
+import { titleHasKeyword, weightedCoverage } from "./keywords.js";
 
 // Priority-A keywords of the repository (Supabase only), set once the catalogue is loaded. Empty = no indicator.
 let KEYWORDS_A = [];
 export function setScoringKeywords(keywords) {
-  KEYWORDS_A = (keywords || []).filter((k) => k.priority === "A" && k.categories?.length);
+  KEYWORDS_A = (keywords || []).filter((k) => k.priority === "A" && !k.brand && k.categories?.length);
+}
+
+// Amazon search terms (data/searchTerms.js) of the last week read. Empty = no indicator.
+let SEARCH_TERMS = new Map();
+export function setScoringSearch(terms) { SEARCH_TERMS = terms || new Map(); }
+
+/** «Buscador» of a retailer: only Amazon has a source. Generic priority-A keywords of the categories in scope. */
+function searchVisibility(products, retailer) {
+  if (retailer !== "Amazon" || !SEARCH_TERMS.size) return { search: null, searchBase: 0 };
+  const cats = new Set(products.map((p) => p.category));
+  const v = visibility(KEYWORDS_A.filter((k) => k.categories.some((c) => cats.has(c))), SEARCH_TERMS);
+  return { search: v.value, searchBase: v.found };
 }
 
 // The whole catalogue, set once loaded: whether a retailer has enough pages read is judged on all its pages, so a
@@ -22,19 +35,17 @@ export function setScoringCatalogue(products) {
   ALL_PRODUCTS = products?.length ? products : null;
 }
 
-/** Share of priority-A keywords present in at least one title read in scope, over the keywords that have titles
- *  of their categories to check. null without keywords or titles. */
+/** Average share of the titles read that carry each generic priority-A keyword of their category, weighted by demand.
+ *  null without keywords or titles. */
 function keywordCoverage(pages) {
   if (!KEYWORDS_A.length) return { value: null, checked: 0 };
   const titled = pages.filter((l) => l.obs?.title && l.product?.category);
-  let checked = 0, present = 0;
+  const cells = [];
   for (const k of KEYWORDS_A) {
     const ts = titled.filter((l) => k.categories.includes(l.product.category));
-    if (!ts.length) continue;
-    checked++;
-    if (ts.some((l) => titleHasKeyword(l.obs.title, k.keyword))) present++;
+    if (ts.length) cells.push([k, { pages: ts.length, hits: ts.filter((l) => titleHasKeyword(l.obs.title, k.keyword)).length }]);
   }
-  return { value: checked ? present / checked : null, checked };
+  return { value: weightedCoverage(cells), checked: cells.length };
 }
 
 export const PILLARS = [
@@ -427,8 +438,9 @@ export const INDICATORS = {
   wtb: { block: "presence", label: "WTB oficial", unit: "pct",
     how: "Enlaces de compra de la web oficial (Dónde comprar) que llevan a la ficha del producto y no a una búsqueda o " +
       "categoría de la tienda. Mide la calidad del Dónde comprar, no la presencia en la tienda." },
-  search: { block: "presence", label: "Buscador", unit: "pct", pending: true,
-    how: "Pendiente: posición del producto en el buscador de cada tienda. Aún no se mide; no hay fuente." },
+  search: { block: "presence", label: "Buscador", unit: "pct", pending: true, retailers: ["Amazon"],
+    how: "Solo Amazon: keywords genéricas de prioridad A en las que uno de nuestros productos está entre los 3 con más clics, con más " +
+      "peso para las más buscadas. Fuente: Brand Analytics, última semana leída. No entra en la nota. Las demás tiendas no tienen fuente. Detalle en Salud de keywords." },
   priceIndex: { block: "price", label: "Índice precio", unit: "index",
     how: "Precio actual / precio de referencia × 100 (PVPR o, si nadie lo muestra, precio de la tienda oficial). " +
       "100 = en referencia; menos de 100 = más barato; más de 100 = más caro. No cuentan vendedores externos, fichas agotadas " +
@@ -455,8 +467,8 @@ export const INDICATORS = {
   brandStory: { block: "content", label: "Brand Story", unit: "pct", retailers: ["Amazon"],
     how: "Fichas de Amazon.es leídas que tienen Brand Story (el carrusel «De la marca»). Solo aplica a Amazon." },
   keywords: { block: "content", label: "Keywords", unit: "pct",
-    how: "Keywords de prioridad A del repositorio que aparecen en al menos un título leído de su categoría. " +
-      "Solo cuentan las keywords con títulos que revisar. Detalle en Salud de keywords." },
+    how: "Porcentaje medio de títulos leídos que llevan cada keyword genérica de prioridad A de su categoría, con más peso para las " +
+      "más buscadas. Las de marca no cuentan. No entra en la nota. Detalle en Salud de keywords." },
   complete: { block: "content", label: "Ficha completa", unit: "pct",
     how: "Fichas con todo lo básico: modelo en el título, 6+ imágenes, descripción de 500+ caracteres (en Amazon vale el contenido A+) y especificaciones (o 5+ viñetas en Amazon)." },
   stock: { block: "presence", label: "En stock", unit: "pct", how: "Fichas leídas que muestran el producto disponible para comprar " +
@@ -565,12 +577,12 @@ export function productIndicators(product, retailers, retailer = "") {
 /** Indicators of one retailer over the given products. */
 export function retailerIndicators(products, retailer) {
   const ps = products.filter((p) => retailerApplies(retailer, p));
-  return indicators(ps.map((p) => presenceFor(p, retailer)), ps.flatMap((p) => listingsAt(p, retailer)));
+  return { ...indicators(ps.map((p) => presenceFor(p, retailer)), ps.flatMap((p) => listingsAt(p, retailer))), ...searchVisibility(ps, retailer) };
 }
 
 /** Indicators over many products (category rows, summary). */
 export function groupIndicators(products, retailers, retailer = "") {
   const rs = retailer ? [retailer] : retailers;
   const presence = products.flatMap((p) => rs.filter((r) => retailerApplies(r, p)).map((r) => presenceFor(p, r)));
-  return indicators(presence, products.flatMap((p) => scopeListings(p, retailers, retailer)));
+  return { ...indicators(presence, products.flatMap((p) => scopeListings(p, retailers, retailer))), ...searchVisibility(products, retailer) };
 }

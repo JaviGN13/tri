@@ -124,6 +124,24 @@ class SpApiClient:
             return resp.json() if resp.content else {}
         raise SpApiError(operation, None, "retries_exhausted", None)
 
+    def download_to(self, url: str, path) -> None:
+        """Like `download`, straight to a file: for documents too large for memory."""
+        for attempt in range(4):
+            status = None
+            try:
+                with self.http.get(url, timeout=120, stream=True) as resp:
+                    status = resp.status_code
+                    if status == 200:
+                        with open(path, "wb") as f:
+                            for part in resp.iter_content(1 << 20):
+                                f.write(part)
+                        return
+            except requests.RequestException:
+                pass
+            if attempt < 3:
+                self.sleep(5 * (attempt + 1))
+        raise SpApiError("downloadReportDocument", status, None, "download failed")
+
     def download(self, url: str) -> bytes:
         """Report documents are presigned S3 URLs: no auth header, and the URL is never logged."""
         for attempt in range(4):

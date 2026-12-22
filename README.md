@@ -23,7 +23,10 @@ los principios del proyecto.
 | Salud de las fuentes: último dato de cada fuente, aviso cuando una se para y etiqueta «No monitorizable» en las tiendas que no se pueden leer | ✅ | `tri/core/source_health.py`, `web/js/data/sourceHealth.js` |
 | Revisión semanal en el Radar: cambios netos de 7 días por oferta, fichas que corregir y Excel | ✅ (a partir de los eventos de Alertas) | `web/js/data/weekly.js`, `web/js/core/xlsx.js` |
 | Histórico de precio por producto y tienda, con huecos donde no hubo lecturas y mínimo de 30 días solo si está completo | ✅ (datos desde 2026-12-15) | vista `web_price_history`, `web/js/data/priceHistory.js` |
-| Salud de keywords: keywords del repositorio (Excel) presentes en los títulos de nuestras fichas por tienda; regla del Radar para keywords A ausentes | ✅ (keywords solo en Supabase: `import-keywords`) | `tri/imports/keywords.py` · `web/js/data/keywords.js` · web: *Salud de keywords* |
+| Surtido objetivo por tienda: borrador de TRI, lista compartida editable en la web, Excel y aviso en el Radar | ✅ (tabla `target_assortment`) | `web/js/data/assortment.js` · web: *Surtido objetivo* |
+| Salud de keywords: % de títulos de nuestras fichas que llevan cada keyword del repositorio (Excel), por tienda, ponderado por demanda y con las de marca aparte; regla del Radar para keywords A ausentes | ✅ (keywords solo en Supabase: `import-keywords`) | `tri/imports/keywords.py` · `web/js/data/keywords.js` · web: *Salud de keywords* |
+| Buscador de Amazon: keywords en las que tenemos un producto entre los 3 con más clics (Brand Analytics, informe semanal dentro de `amazon-sync`) | pendiente de confirmar que Amazon da datos de España | `tri/modules/amazon_vendor/search_terms.py` · `web/js/data/searchTerms.js` · web: *Salud de keywords* |
+| ASIN sin producto: lista por ventas con sugerencias que se confirman en la web | ✅ (tabla `amazon_asin_links`) | `web/js/data/asinLinks.js` · web: *Amazon Vendor* |
 | Analytics | pendiente (huecos en la web) | — |
 
 Componentes reutilizables para los siguientes módulos: `tri/core/http.py` (cliente HTTP con ritmo humano,

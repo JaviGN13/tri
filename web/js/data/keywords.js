@@ -60,11 +60,30 @@ export function titleHasKeyword(title, keyword) {
   return kw.every((w) => forms(w).some((f) => have.has(f)));
 }
 
+/** Words of our own brands and ranges. Keywords with one of them are nearly always in our titles, so they are kept
+ *  apart: mixed with the generic ones they would hide what is missing. */
+const BRAND_WORDS = new Set(["tplink", "tapo", "mercusys", "kasa", "deco", "archer"]);
+export const isBrandKeyword = (keyword) => words(keyword).some((w) => BRAND_WORDS.has(w));
+
+/** Weight of a keyword: its demand score; 1 (the least) when the repository has none. */
+const weight = (k) => (k.score > 0 ? k.score : 1);
+
+/** Average share of titles that carry each keyword, weighted by demand. cells = [[keyword, { pages, hits }]…]. */
+export function weightedCoverage(cells) {
+  let sum = 0, total = 0;
+  for (const [k, c] of cells) {
+    if (!c?.pages) continue;
+    sum += weight(k) * (c.hits / c.pages);
+    total += weight(k);
+  }
+  return total ? sum / total : null;
+}
+
 export function normaliseKeywords(rows) {
   return (rows || []).filter((r) => r.active !== false && r.keyword).map((r) => ({
     keyword: r.keyword, category: r.category ?? null, subcategory: r.subcategory ?? null, intent: r.intent ?? null,
     type: r.keyword_type ?? null, priority: r.priority ?? null, score: r.demand_score != null ? Number(r.demand_score) : null,
-    use: r.recommended_use ?? null, importedAt: r.imported_at ?? null,
+    use: r.recommended_use ?? null, brand: isBrandKeyword(r.keyword), importedAt: r.imported_at ?? null,
     categories: SUBCATEGORY_MAP[r.subcategory] || [],
   })).filter((k) => !SKIP_TYPES.has(k.type));
 }
@@ -113,12 +132,16 @@ export function keywordHealth(keywords, products, retailers) {
   return rows;
 }
 
-/** Share of keywords (with titles to check) present in at least one title, per retailer and overall. */
+/**
+ * Summary: per retailer and overall, the demand-weighted share of titles that carry the generic keywords (`generic`)
+ * and our brand keywords (`brand`), and how many keywords are in no title at all (`missing`).
+ */
 export function healthSummary(rows, retailers) {
   const checked = rows.filter((r) => r.pages > 0);
-  const per = Object.fromEntries(retailers.map((ret) => {
-    const c = checked.filter((r) => r.cells[ret]);
-    return [ret, c.length ? { keywords: c.length, present: c.filter((r) => r.cells[ret].hits > 0).length } : null];
-  }));
-  return { keywords: rows.length, checked: checked.length, present: checked.filter((r) => r.hits > 0).length, per };
+  const of = (cellOf) => {
+    const cells = checked.map((r) => [r, cellOf(r)]).filter(([, c]) => c);
+    return { keywords: cells.length, missing: cells.filter(([, c]) => !c.hits).length,
+      generic: weightedCoverage(cells.filter(([k]) => !k.brand)), brand: weightedCoverage(cells.filter(([k]) => k.brand)) };
+  };
+  return { ...of((r) => r), keywords: rows.length, checked: checked.length, per: Object.fromEntries(retailers.map((ret) => [ret, of((r) => r.cells[ret])])) };
 }
