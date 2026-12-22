@@ -5,8 +5,8 @@
 export const PILLAR_HOW_ZH = {
   presence: "根据购买链接衡量每个产品在各零售商的覆盖情况：官网链接到的产品页 = 100；通过网页搜索找到或手动添加的产品页 = 75；" +
     "只有通用链接（零售商搜索或分类页）= 30；无链接 = 0。尚未衡量在各零售商站内搜索中的排名。",
-  price: "临时规则。将当前价格与同一变体的参考价比较：Tapo 官方商店显示的建议零售价，若无则取该零售商的常规价；" +
-    "再无则取其他零售商的最低价。等于或低于参考价 = 100；每高出 1 % 扣 4 分（高出 25 % 及以上 = 0）。无参考价或未读取到价格：无数据。",
+  price: "临时规则。将当前价格与同一变体的建议零售价比较：Tapo 官方商店显示的建议零售价，若无则取各零售商显示的；都没有则取官方商店价格。" +
+    "等于或低于 = 100；每高出 1 % 扣 4 分（高出 25 % 及以上 = 0）。第三方卖家（Buy Box 由第三方持有）、缺货页面以及 7 天前的读取不计入。无建议零售价或官方价格：无数据。",
   trust: "临时规则。60 % 为平均评分（3★ 及以下 = 0，5★ = 100），40 % 为评论数量（对数刻度，100 条及以上 = 100）。" +
     "无评论的页面 = 0。不显示评论的零售商：无数据。",
   content: "临时规则。标题含型号 15；图片 25（6 张及以上 = 25）；描述 20（500 字符以上 = 20，150 以上 = 10；在 Amazon 上 A+ 视为描述）；" +
@@ -18,7 +18,8 @@ export const INDICATOR_ZH = {
   assortment: ["品类覆盖", "拥有产品页（而不只是通用链接）的产品 × 零售商组合所占比例。"],
   wtb: ["官网购买链接", "官网（在哪里购买）中指向产品页、而非零售商搜索或分类页的购买链接。衡量“在哪里购买”的质量，而非在零售商的覆盖情况。"],
   search: ["站内搜索", "待定：产品在各零售商站内搜索中的排名。尚未衡量，暂无数据来源。"],
-  priceIndex: ["价格指数", "当前价格 / 参考价 × 100（建议零售价、官方商店价格或其他零售商最低价）。100 = 等于参考价；低于 100 = 更便宜；高于 100 = 更贵。"],
+  priceIndex: ["价格指数", "当前价格 / 参考价 × 100（建议零售价，若无则为官方商店价格）。100 = 等于参考价；低于 100 = 更便宜；高于 100 = 更贵。第三方卖家、缺货页面和 7 天前的读取不计入。"],
+  erosion: ["价格侵蚀", "价格低于建议零售价 15 % 以上的页面所占比例（仅统计有建议零售价可比的页面）。越高说明建议零售价被破坏得越严重。不扣分：价格评分仅在高于建议零售价时下降。"],
   buybox: ["Buy Box", "已读取的 Amazon.es 页面中，推荐报价（Buy Box）由亚马逊或品牌官方商店而非第三方持有的比例。只有亚马逊有 Buy Box。"],
   rating: ["评分", "页面的平均星级，按评论数量加权。"],
   reviews: ["评论", "已读取页面的评论总数（被多个变体链接的页面只计一次）。"],
@@ -171,8 +172,15 @@ export const EXACT_ZH = {
   "Pendiente": "待定", "Ver cobertura de datos por tienda": "查看各零售商数据覆盖",
   "Precio, Reputación y Ficha solo tienen datos en las tiendas cuyas fichas se pueden leer. ":
     "价格、口碑和产品页仅在可读取产品页的零售商处有数据。",
-  "Media ponderada (25 % cada bloque) de los bloques que ya tienen datos. Indica en cuántos se basa.":
-    "已有数据模块的加权平均（每个模块 25 %），并注明基于几个模块。",
+  "Media ponderada (25 % cada bloque) de los bloques que ya tienen datos. Indica en cuántos se basa. Una tienda necesita al menos 3 bloques para tener Índice TRI.":
+    "已有数据模块的加权平均（每个模块 25 %），并注明基于几个模块。零售商至少需要 3 个模块才有 TRI 指数。",
+  "Muestra insuficiente": "样本不足",
+  "Muestra insuficiente: hacen falta 10 fichas con nota y el 30 % de las fichas de la tienda leídas.": "样本不足：需要 10 个有评分的页面，并读取该零售商 30 % 的页面。",
+  "El Índice TRI de una tienda necesita al menos 3 bloques con datos.": "零售商的 TRI 指数至少需要 3 个有数据的模块。",
+  "Sin Índice TRI por falta de datos:": "因数据不足而无 TRI 指数：",
+  "no cuenta: vendedor externo": "不计入：第三方卖家", "no cuenta: agotado": "不计入：缺货",
+  "no cuenta: lectura de más de 7 días": "不计入：7 天前的读取",
+  "Este precio no cuenta en la nota ni en el índice de precio": "此价格不计入价格评分和价格指数",
   "Resumen del scorecard": "评分卡概览", "Bloques del scorecard": "评分卡模块",
   "Variantes sin enlaces": "无链接的变体", "Sin opiniones": "无评论",
   "Ninguna tienda coincide con los filtros.": "没有符合筛选条件的零售商。",
@@ -320,6 +328,7 @@ export const PATTERNS_ZH = [
   [/^(\d+)\/(\d+) bloques$/, "$1/$2 个模块"],
   [/^Media ponderada de los bloques con datos \((\d+) de (\d+)\)\.$/, "有数据模块的加权平均（$2 个中的 $1 个）。"],
   [/^Página (\d+) de (\d+)$/, "第 $1 页，共 $2 页"],
+  [/^(\d+) de (\d+) fichas$/, "$2 个产品页中的 $1 个"],
   [/^(\d+) fichas?$/, "$1 个产品页"],
   [/^(.+) ofertas$/, "$1 个报价"], [/^ · desde (.+)$/, " · 起价 $1"], [/^desde (.+)$/, "起价 $1"],
   [/^(\d+) img$/, "$1 张图"], [/^(\d+) viñetas$/, "$1 条要点"], [/^(.+) car\.$/, "$1 字符"], [/^(.+) imágenes$/, "$1 张图片"],

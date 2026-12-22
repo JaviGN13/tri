@@ -1,8 +1,8 @@
 # Informe de extracción y validación · TP-Link España
 
-- Ejecución del catálogo: #132, estado **completed**, inicio 2026-12-21 12:28 UTC, fin 2026-12-21 13:04 UTC
-- Verificación de enlaces: #136, 2026-12-21 13:09 UTC
-- Estadísticas de la ejecución: `{"products": 371, "variants": 422, "listings": 833, "new_listings": 0, "removed_listings": 0, "eol_flagged": 0, "no_longer_listed": 0, "equivalences_linked": 9, "canonical_missing": [], "unmapped_candidates": ["TC40GW", "TC43", "TC46", "TC60", "TC65", "TC82", "TC90G KIT", "TL13E", "TL61-5"], "listing_pages": 40, "http_requests": 498, "nav_links": 58}`
+- Ejecución del catálogo: #151, estado **completed**, inicio 2026-12-22 10:09 UTC, fin 2026-12-22 10:48 UTC
+- Verificación de enlaces: #153, 2026-12-22 10:58 UTC
+- Estadísticas de la ejecución: `{"products": 371, "variants": 422, "listings": 833, "new_listings": 0, "removed_listings": 0, "eol_flagged": 0, "no_longer_listed": 0, "equivalences_linked": 18, "canonical_missing": [], "unmapped_candidates": [], "listing_pages": 40, "http_requests": 498, "nav_links": 58}`
 
 ## Método
 
@@ -21,9 +21,9 @@
 
 Tipos de enlace: product: 977, search: 25
 
-Estado de verificación de enlaces: No verificable (bloqueo tienda): 880, Verificado: 121, Roto (404): 1
+Estado de verificación de enlaces: No verificable (bloqueo tienda): 880, Verificado: 120, Roto (404): 2
 
-Incidencias registradas: 0 errores, 8 avisos, 84 notas.
+Incidencias registradas: 0 errores, 10 avisos, 66 notas.
 
 ## Productos excluidos de las exportaciones
 
@@ -66,17 +66,27 @@ Equivalencias facilitadas por negocio (`config/model_equivalences.csv`). En el E
 
 | Modelo en la web | Equivale a | Enlaces del modelo retail |
 |---|---|---|
+| TC60 | Tapo C100 | 4 |
 | TC70 | Tapo C200 | 6 |
 | TC71 | Tapo C210 | 4 |
 | TC72 | Tapo C220 | 3 |
+| TC65 | Tapo C310 | 5 |
+| TC82 | Tapo C400 | 1 |
 | TC82 KIT | Tapo C400 KIT | 3 |
 | TC40 | Tapo C500 | 3 |
+| TC40GW | Tapo C501GW | 2 |
 | TC41 | Tapo C510W | 1 |
 | TC42 | Tapo C520WS | 3 |
+| TC43 | Tapo C530WS | 2 |
+| TC46 | Tapo C560WS | 1 |
 | TC90 KIT | Tapo C610 KIT | 4 |
+| TC90G KIT | Tapo C615G KIT | 1 |
 | TC92 KIT | Tapo C660 KIT | 2 |
+| TL13E | Tapo L530E | 2 |
+| TL13E | Tapo L530E | 3 |
+| TL61-5 | Tapo L900-5 | 3 |
 
-Posibles modelos retail sin equivalencia (pendientes de confirmar): TC40GW, TC43, TC46, TC60, TC65, TC82, TC90G KIT, TL13E, TL61-5
+Posibles modelos retail sin equivalencia (pendientes de confirmar): ninguno
 
 ## Enlaces encontrados por búsqueda web
 

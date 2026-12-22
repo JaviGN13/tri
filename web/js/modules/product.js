@@ -96,6 +96,8 @@ function buyboxCell(l) {
       a.other_offers_from != null ? ` · desde ${eur.format(a.other_offers_from)}` : ""));
 }
 
+const EXCLUDED = { third_party: "no cuenta: vendedor externo", out_of_stock: "no cuenta: agotado", stale: "no cuenta: lectura de más de 7 días" };
+
 function offers(p) {
   const ls = p.variants.flatMap((v) => v.listings);
   if (!ls.length) return emptyState("Sin enlaces de compra: no hay fichas de tienda que leer.");
@@ -125,7 +127,8 @@ function offers(p) {
         h("td", { class: "small" }, ref ? [eur.format(ref.value), h("div", { class: "muted" }, ref.basis)] : h("span", { class: "muted" }, "sin referencia")),
         h("td", { class: "num ind" }, idx == null ? "—"
           : h("span", { class: `ind-val tint b-${idx <= 100 ? "good" : idx <= 110 ? "mid" : "bad"}`, title: ps != null ? `Nota de precio ${Math.round(ps)}` : "" }, Math.round(idx)),
-          pr?.outlier && h("div", { class: "muted small" }, "fuera de rango: revisar asociación")),
+          pr?.outlier && h("div", { class: "muted small" }, "fuera de rango: revisar asociación"),
+          pr?.excluded && h("div", { class: "muted small", title: "Este precio no cuenta en la nota ni en el índice de precio" }, EXCLUDED[pr.excluded])),
         h("td", {}, av ? chip(av[0], `status ${av[1]}`) : "—"),
         h("td", {}, buyboxCell(l)),
         h("td", { class: "nowrap" }, o.review_count == null ? "—" : o.review_count === 0 ? h("span", { class: "muted small" }, "Sin opiniones")

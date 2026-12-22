@@ -4,7 +4,7 @@ import { buildCatalogue } from "./model.js";
 import { loadLocal } from "./local.js";
 import { loadSupabase, loadAmazonSupabase, loadAmazonDailySupabase, loadKeywordsSupabase } from "./supabase.js";
 import { normaliseKeywords } from "./keywords.js";
-import { setScoringKeywords } from "./scoring.js";
+import { setScoringKeywords, setScoringCatalogue } from "./scoring.js";
 import { normaliseAmazon, attachAmazonVendor, attachAmazonPricing } from "./amazon.js";
 import { normalisePages, attachAmazonPages } from "./amazonPages.js";
 
@@ -65,6 +65,7 @@ export async function loadCatalogue(auth) {
   cat.mode = auth.mode;
   cat.keywords = normaliseKeywords(keywords);
   setScoringKeywords(cat.keywords);
+  setScoringCatalogue(cat.products);
   cat.amazon = normaliseAmazon(amazon);
   cat.amazonPages = normalisePages(amazon);
   attachAmazonPages(cat.listings, cat.amazonPages);
