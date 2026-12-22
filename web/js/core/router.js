@@ -4,7 +4,9 @@ export function parseHash(hash = location.hash) {
   if (!hash.startsWith("#/")) return { route: "", params: {} };
   const [path, query = ""] = hash.slice(2).split("?");
   const params = Object.fromEntries(new URLSearchParams(query));
-  return { route: decodeURIComponent(path || ""), params };
+  let route = "";
+  try { route = decodeURIComponent(path || ""); } catch { /* malformed %: the default section opens */ }
+  return { route, params };
 }
 
 export function buildHash(route, params = {}) {
