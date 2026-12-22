@@ -203,18 +203,19 @@ test("presence: a product page found by search counts like an official one; WTB 
   assert.equal(presenceFor(p, "FNAC"), PRESENCE_POINTS.generic);
 });
 
-test("content: Keywords = priority-A keywords present in at least one title of their category", async () => {
+test("content: Keywords = average share of titles with each generic priority-A keyword", async () => {
   const { setScoringKeywords } = await import("../js/data/scoring.js");
   setScoringKeywords([
     { keyword: "cámara wifi", priority: "A", categories: ["Cámaras"] },
     { keyword: "cámara exterior", priority: "A", categories: ["Cámaras"] },
     { keyword: "router wifi 7", priority: "A", categories: ["Routers"] },
+    { keyword: "cámara tapo", priority: "A", brand: true, categories: ["Cámaras"] },
     { keyword: "cámara bebé", priority: "B", categories: ["Cámaras"] },
   ]);
   const cat = catalogue(OBS);
   const m = indicators([], cat.listings);
   assert.equal(m.keywordsBase, 2, "the router keyword has no titles to check; B keywords do not count");
-  assert.equal(m.keywords, 0.5);
+  assert.equal(m.keywords, 0.25, "«cámara wifi» in half of the titles, «cámara exterior» in none; the brand keyword does not count");
   setScoringKeywords([]);
   assert.equal(indicators([], cat.listings).keywords, null);
 });

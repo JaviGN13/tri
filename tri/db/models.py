@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from sqlalchemy import (JSON, Boolean, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
-                        UniqueConstraint, Index, func)
+                        UniqueConstraint, Index, func, true)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -660,6 +660,18 @@ class NotificationCursor(Base):
 # --- Keywords ---------------------------------------------------------------------------------------------
 # J's keyword repository (Excel), imported with `python -m tri.cli import-keywords <file.xlsx>`. Kept only in the
 # database (Supabase), never in the public repository. The web measures "keyword health" from it.
+
+class TargetAssortment(Base):
+    """Which key products each retailer should list (target assortment). Shared by the whole team and written from the
+    web by signed-in users; TRI only proposes a draft. A product taken off the list keeps its row, inactive."""
+    __tablename__ = "target_assortment"
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    retailer: Mapped[str] = mapped_column(ForeignKey("retailers.name"), primary_key=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    # Server defaults: these rows are inserted from the web (PostgREST), not only by Python.
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
 
 class Keyword(Base):
     """One search keyword to track, with the attributes of the keyword repository. Re-importing updates rows

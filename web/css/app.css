@@ -408,6 +408,12 @@ td.chips .chip { margin: 0 4px 4px 0; }
 .auth-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); text-align: left; }
 .auth-form .btn.primary { justify-content: center; padding: 9px; }
 .auth-form .btn.link { justify-self: center; }
+/* Target assortment */
+.assort td.cell, .assort th.cell { text-align: center; }
+.assort input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--brand); cursor: pointer; }
+.assort .lead { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+.assort-add { display: flex; gap: 8px; margin: 12px 0; }
+
 /* Price history chart (js/core/lineChart.js). Series colours: --s-1…4, one per retailer. */
 .pack-tabs { margin-bottom: 12px; }
 .lchart { margin-bottom: 14px; }

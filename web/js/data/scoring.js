@@ -7,12 +7,12 @@
 
 import { isForeign } from "./language.js";
 import { fold } from "../core/format.js";
-import { titleHasKeyword } from "./keywords.js";
+import { titleHasKeyword, weightedCoverage } from "./keywords.js";
 
 // Priority-A keywords of the repository (Supabase only), set once the catalogue is loaded. Empty = no indicator.
 let KEYWORDS_A = [];
 export function setScoringKeywords(keywords) {
-  KEYWORDS_A = (keywords || []).filter((k) => k.priority === "A" && k.categories?.length);
+  KEYWORDS_A = (keywords || []).filter((k) => k.priority === "A" && !k.brand && k.categories?.length);
 }
 
 // The whole catalogue, set once loaded: whether a retailer has enough pages read is judged on all its pages, so a
@@ -22,19 +22,17 @@ export function setScoringCatalogue(products) {
   ALL_PRODUCTS = products?.length ? products : null;
 }
 
-/** Share of priority-A keywords present in at least one title read in scope, over the keywords that have titles
- *  of their categories to check. null without keywords or titles. */
+/** Average share of the titles read that carry each generic priority-A keyword of their category, weighted by demand.
+ *  null without keywords or titles. */
 function keywordCoverage(pages) {
   if (!KEYWORDS_A.length) return { value: null, checked: 0 };
   const titled = pages.filter((l) => l.obs?.title && l.product?.category);
-  let checked = 0, present = 0;
+  const cells = [];
   for (const k of KEYWORDS_A) {
     const ts = titled.filter((l) => k.categories.includes(l.product.category));
-    if (!ts.length) continue;
-    checked++;
-    if (ts.some((l) => titleHasKeyword(l.obs.title, k.keyword))) present++;
+    if (ts.length) cells.push([k, { pages: ts.length, hits: ts.filter((l) => titleHasKeyword(l.obs.title, k.keyword)).length }]);
   }
-  return { value: checked ? present / checked : null, checked };
+  return { value: weightedCoverage(cells), checked: cells.length };
 }
 
 export const PILLARS = [
@@ -455,8 +453,8 @@ export const INDICATORS = {
   brandStory: { block: "content", label: "Brand Story", unit: "pct", retailers: ["Amazon"],
     how: "Fichas de Amazon.es leídas que tienen Brand Story (el carrusel «De la marca»). Solo aplica a Amazon." },
   keywords: { block: "content", label: "Keywords", unit: "pct",
-    how: "Keywords de prioridad A del repositorio que aparecen en al menos un título leído de su categoría. " +
-      "Solo cuentan las keywords con títulos que revisar. Detalle en Salud de keywords." },
+    how: "Porcentaje medio de títulos leídos que llevan cada keyword genérica de prioridad A de su categoría, con más peso para las " +
+      "más buscadas. Las de marca no cuentan. No entra en la nota. Detalle en Salud de keywords." },
   complete: { block: "content", label: "Ficha completa", unit: "pct",
     how: "Fichas con todo lo básico: modelo en el título, 6+ imágenes, descripción de 500+ caracteres (en Amazon vale el contenido A+) y especificaciones (o 5+ viñetas en Amazon)." },
   stock: { block: "presence", label: "En stock", unit: "pct", how: "Fichas leídas que muestran el producto disponible para comprar " +

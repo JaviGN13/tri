@@ -5,6 +5,7 @@
 // Plain code, no AI: a finding exists only while the data meets the rule. There are no owners, tasks or
 // approvals. Thresholds are editable in the Radar page and kept in the browser (localStorage).
 
+import { cellState, LISTED } from "./assortment.js";
 import { asinSummary } from "./amazon.js";
 import { priceRatio, priceOutlier, priceExclusion, CONTENT_POINTS, isAvailable, retailerApplies, listingNamesModel, pageKey, PRICE_OUTLIER_FACTOR } from "./scoring.js";
 import { RETAILER_ORDER } from "./model.js";
@@ -39,6 +40,9 @@ export const RULES = [
     params: { images: { label: "Imágenes mínimas", value: CONTENT_POINTS.fullImages }, chars: { label: "Caracteres mínimos de descripción", value: CONTENT_POINTS.descriptionFull } } },
   { id: "content_language", type: "risk", label: "Contenido en otro idioma",
     how: "El título de la ficha está claramente en otro idioma (detector local por palabras; títulos dudosos no se marcan).",
+    params: {} },
+  { id: "target_missing", type: "risk", label: "Falta en el surtido objetivo",
+    how: "Producto de tu surtido objetivo sin ficha en una tienda donde debería estar. Solo cuenta la lista guardada, no el borrador.",
     params: {} },
   { id: "missing_retailer", type: "opportunity", label: "Sin enlace en una tienda principal",
     how: "El producto tiene ficha en varias tiendas principales y en esta no hay ningún enlace de compra. La tienda puede " +
@@ -194,6 +198,16 @@ export function radarFindings(cat, products, config = defaultConfig()) {
     }
   }
 
+  if (on("target_missing") && cat.targets?.size) {
+    for (const p of products) {
+      for (const r of cat.targets.get(p.id) || []) {
+        if (!cat.retailers.includes(r) || LISTED.has(cellState(p, r))) continue;
+        out.push(finding("target_missing", { product: p, retailer: r, evidence: `En el surtido objetivo de ${r}, sin ficha conocida en la tienda`,
+          source: { label: "Surtido objetivo + Dónde comprar", at: p.extractedAt || null } }));
+      }
+    }
+  }
+
   if (on("missing_retailer")) {
     const retailers = MAIN_RETAILERS.filter((r) => cat.retailers.includes(r));
     for (const p of products) {
@@ -202,7 +216,7 @@ export function radarFindings(cat, products, config = defaultConfig()) {
       if (present.length < c("missing_retailer", "min")) continue;
       const any = new Set(p.variants.flatMap((v) => v.listings).map((l) => l.retailer));
       for (const r of retailers) {
-        if (any.has(r) || !retailerApplies(r, p)) continue;
+        if (any.has(r) || !retailerApplies(r, p) || (on("target_missing") && cat.targets?.get(p.id)?.has(r))) continue;
         out.push(finding("missing_retailer", { product: p, retailer: r, value: present.length,
           evidence: `Con ficha en ${present.length} tiendas principales (${present.join(", ")}); en ${r} no hay enlace`,
           source: { label: "Dónde comprar (enlaces)", at: p.extractedAt || null } }));

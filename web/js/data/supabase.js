@@ -79,6 +79,11 @@ export async function loadKeywordsSupabase(client) {
   return optional(fetchAll(client, "keywords", "id"));
 }
 
+/** Target assortment saved by the team (table `target_assortment`). Empty until somebody saves one. */
+export async function loadTargetsSupabase(client) {
+  return optional(fetchAll(client, "target_assortment", ["product_id", "retailer"]));
+}
+
 /** Vendor figures per ASIN and day: by far the largest view (tens of thousands of rows), so the app shows the
  * rest first and adds these when they arrive. */
 export const loadAmazonDailySupabase = (client) => fetchAll(client, "web_amazon_daily", ["day", "account", "asin"], 5);

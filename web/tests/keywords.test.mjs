@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildCatalogue } from "../js/data/model.js";
-import { titleHasKeyword, normaliseKeywords, keywordHealth, healthSummary } from "../js/data/keywords.js";
+import { titleHasKeyword, normaliseKeywords, keywordHealth, healthSummary, weightedCoverage, isBrandKeyword } from "../js/data/keywords.js";
 
 test("title matching ignores accents, Wi-Fi/TP-Link spelling, stop words and simple plurals", () => {
   assert.ok(titleHasKeyword("TP-Link Archer AX55 Router Wi-Fi 6 AX3000", "router wifi 6"));
@@ -40,11 +40,18 @@ test("health per retailer only checks titles of the keyword's categories; compet
   assert.deepEqual(r6.cells, { Amazon: { pages: 1, hits: 1 }, Alcampo: { pages: 1, hits: 0 }, FNAC: null });
   assert.equal(rows.find((r) => r.keyword === "termostato wifi").mapped, false);
   const s = healthSummary(rows, ["Amazon", "Alcampo"]);
-  assert.deepEqual([s.checked, s.present, s.per.Alcampo.present], [1, 1, 0]);
+  assert.deepEqual([s.checked, s.missing, s.per.Alcampo.missing, s.generic, s.per.Amazon.generic, s.brand], [1, 0, 1, 0.5, 1, null]);
 });
 
 test("plurals of words ending in -e match both ways", () => {
   assert.ok(titleHasKeyword("Enchufes Inteligentes Tapo P110", "enchufe inteligente"));
   assert.ok(titleHasKeyword("Enchufe Inteligente Tapo P110", "enchufes inteligentes"));
   assert.ok(titleHasKeyword("Repetidores WiFi", "repetidor wifi"));
+});
+
+test("coverage weighs demand, and brand keywords are recognised", () => {
+  const cell = (hits, pages) => ({ hits, pages });
+  assert.equal(weightedCoverage([[{ score: 90 }, cell(1, 10)], [{ score: 10 }, cell(10, 10)], [{ score: 50 }, null]]), 0.19);
+  assert.equal(weightedCoverage([]), null);
+  assert.deepEqual(["router tp-link", "Deco X50", "router wifi 6"].map(isBrandKeyword), [true, true, false]);
 });
