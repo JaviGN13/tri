@@ -120,7 +120,7 @@ function prefsView(auth, cat, box) {
         h("summary", {}, "Filtros", (x.brands.length || x.retailers.length || x.min_change_pct) ? chip("activos", "tag") : null),
         h("div", { class: "filter-grid" },
           h("div", {}, h("div", { class: "muted small" }, "Marcas"), multi(BRANDS, x.brands, (v) => { x.brands = v; }, "Todas")),
-          t.id !== "job_failed" && h("div", {}, h("div", { class: "muted small" }, "Tiendas"), multi(cat.retailers, x.retailers, (v) => { x.retailers = v; }, "Todas")),
+          !["job_failed", "source_stopped"].includes(t.id) && h("div", {}, h("div", { class: "muted small" }, "Tiendas"), multi(cat.retailers, x.retailers, (v) => { x.retailers = v; }, "Todas")),
           t.threshold && h("label", { class: "muted small" }, "Cambio mínimo (%)",
             h("input", { type: "number", min: 0, max: 100, step: 0.5, value: x.min_change_pct ?? "", placeholder: "cualquiera",
               oninput: (e) => { x.min_change_pct = e.target.value === "" ? null : Number(e.target.value); } }))));

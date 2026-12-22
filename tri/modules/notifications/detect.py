@@ -11,11 +11,12 @@ import logging
 import re
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from tri.core.language import LANGS, detect_language
 from tri.core.retailers import is_excluded
+from tri.core.source_health import MADRID, SOURCE_BY_ID, is_stopped
 from tri.db.models import (AmazonContentLanguage, AmazonPageObservation, Brand, ExtractionError, ListingObservation, NotificationCursor, NotificationEvent, PriceObservation, Product,
                            ProductVariant, Retailer, RetailerListing, ScrapingRun, UrlHistory, utcnow)
 from tri.modules.notifications.schedule import as_utc
@@ -333,6 +334,20 @@ class Detector:
                        else "Revisa el registro de la ejecución.",
                        source_table="scraping_runs", source_id=run.id)
 
+    # -- sources that stopped bringing data (web_source_health) --------------------------------------------------
+    def stopped_sources(self, now: datetime) -> None:
+        """One notice per stop: the key is the last reading, so it can only repeat after the source came back."""
+        for sid, last in self.db.execute(text("SELECT source_id, last_data_at FROM web_source_health")).all():
+            src = SOURCE_BY_ID.get(sid)
+            last = as_utc(datetime.fromisoformat(last) if isinstance(last, str) else last) if last else None
+            if src is None or not is_stopped(src, last, now):
+                continue
+            where = "en el PC" if src.runs_on == "pc" else "en la nube"
+            self._emit(topic="source_stopped", severity="critical", dedup_key=f"stopped:{sid}:{last:%Y-%m-%dT%H:%M}",
+                       occurred_at=now, retailer=src.retailer, title=f"Fuente parada: {src.label}",
+                       body=f"Sin datos nuevos desde el {last.astimezone(MADRID):%d/%m a las %H:%M} (se lee {where}). {src.hint}",
+                       source_table="web_source_health")
+
 
 def detect_events(db: Session, backfill_hours: float | None = None, now: datetime | None = None) -> dict:
     """Run every detector once. Returns the number of new events per topic."""
@@ -343,5 +358,6 @@ def detect_events(db: Session, backfill_hours: float | None = None, now: datetim
     d.buybox(backfill_hours)
     d.languages(backfill_hours)
     d.failed_runs(now)
+    d.stopped_sources(now)
     db.commit()
     return d.created

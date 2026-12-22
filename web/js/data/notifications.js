@@ -13,6 +13,7 @@ export const TOPICS = [
   { id: "link_broken", group: "Enlaces de compra", label: "Enlace roto", hint: "La página de la tienda responde que no existe (404)." },
   { id: "content_language", group: "Contenido", label: "Contenido en otro idioma", hint: "El título de una ficha de tienda, o el A+, la Brand Story o las imágenes de Amazon, están en otro idioma (no en castellano)." },
   { id: "buybox_change", group: "Amazon", label: "Cambio de Buy Box en Amazon", hint: "Cambia quién tiene la oferta destacada de una ficha de Amazon.es." },
+  { id: "source_stopped", group: "Sistema", label: "Fuente de datos parada", hint: "Una tienda o una fuente lleva demasiado tiempo sin traer datos nuevos, por ejemplo porque el PC está apagado." },
   { id: "job_failed", group: "Sistema", label: "Fallo de una extracción", hint: "Una ejecución de TRI termina con error." },
 ];
 

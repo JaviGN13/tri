@@ -24,6 +24,7 @@ TOPICS: tuple[Topic, ...] = (
     Topic("link_broken", "Enlaces de compra", "Enlace roto"),
     Topic("content_language", "Contenido", "Contenido en otro idioma"),
     Topic("buybox_change", "Amazon", "Cambio de Buy Box en Amazon"),
+    Topic("source_stopped", "Sistema", "Fuente de datos parada"),
     Topic("job_failed", "Sistema", "Fallo de una extracción"),
 )
 

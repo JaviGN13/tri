@@ -10,7 +10,8 @@ import { filterProducts } from "../data/model.js";
 import { retailerScores, categoryScores, productScore, retailerApplies } from "../data/scoring.js";
 import { coverageByRetailer, OBS_STATUS } from "../data/coverage.js";
 import { radarFindings, sortFindings, mergeConfig, defaultConfig, TYPES } from "../data/radar.js";
-import { chip, emptyState, productTitle, thumb, productHref, productFilters } from "../core/ui.js";
+import { monitorState, MONITOR } from "../data/sourceHealth.js";
+import { stoppedNotice, chip, emptyState, productTitle, thumb, productHref, productFilters } from "../core/ui.js";
 import { scoreboard, scoreCell, overallCell, donut, status, badge, sortHeader, sortRows, scoreAccessors } from "../core/scorecard.js";
 
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
@@ -49,7 +50,8 @@ function readConfig() {
 }
 
 /** Left column: name, Índice TRI and the facts of the retailer at a glance. */
-function factSheet(name, r, rows, cov) {
+function factSheet(name, r, rows, cov, cat) {
+  const mon = monitorState(cat.listings, name);
   const generic = rows.filter((x) => x.link === "generic").length;
   const none = rows.filter((x) => x.link === "none").length;
   const official = rows.flatMap((x) => x.ls).filter((l) => l.origin === "official").length;
@@ -69,6 +71,7 @@ function factSheet(name, r, rows, cov) {
         h("span", { class: "muted small" }, "Índice TRI"), status(r.overall),
         h("span", { class: "muted small" }, `${r.basis ?? 0} de 4 bloques con datos`))),
     h("div", { class: "facts-card" }, h("h2", {}, badge("store"), "Datos de la tienda"), h("dl", { class: "facts-list" },
+      mon && fact("Seguimiento de fichas", chip(MONITOR[mon.state].label, `status ${MONITOR[mon.state].tone}`, { title: mon.reason })),
       fact("Con ficha de producto", `${num(r.direct)} (${r.products ? pct(r.direct / r.products) : "—"})`),
       fact("Solo enlace genérico", num(generic), generic ? "alert" : ""),
       fact("Sin enlace", num(none), none ? "alert" : ""),
@@ -204,9 +207,10 @@ export default {
       : set(patch, o));
     return [
       h("div", { class: "page-top" }, backLink, h("div", { class: "actions" }, jumpNav())),
+      stoppedNotice(cat, name),
       productFilters(cat, { ...params, retailer: name }, filterSet),
       h("div", { class: "product-layout" },
-        factSheet(name, r, rows, cov),
+        factSheet(name, r, rows, cov, cat),
         h("div", { class: "product-main" },
           section("resumen", "Resumen", `Nota de cada bloque en ${name}, con sus indicadores.`, scoreboard(r, { main: false, retailer: name })),
           section("categorias", "Por categoría", "Nota de cada bloque por familia de producto, peor primero. Pulsa una para ver sus productos.",

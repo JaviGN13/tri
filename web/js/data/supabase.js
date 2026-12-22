@@ -23,13 +23,14 @@ async function fetchAll(client, view, orderBy, parallel = 1) {
 }
 
 export async function loadSupabase(client) {
-  const [variants, listings, runs, observations] = await Promise.all([
+  const [variants, listings, runs, observations, sources] = await Promise.all([
     fetchAll(client, "web_variants", "variant_id"),
     fetchAll(client, "web_listings", "listing_id"),
     fetchAll(client, "web_runs", "run_id"),
     fetchAll(client, "web_observations", "listing_id"),
+    optional(fetchAll(client, "web_source_health", "position")),
   ]);
-  return { variants, listings, runs, observations, generated_at: new Date().toISOString() };
+  return { variants, listings, runs, observations, sources, generated_at: new Date().toISOString() };
 }
 
 /** A view that does not exist yet (module not run on this database) gives no rows instead of an error. */

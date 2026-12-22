@@ -123,7 +123,7 @@ function render(main, cat, focus) {
     setParams({ page: "", ...patch });
     render(main, cat, opts.keepFocus);
   };
-  const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params)] : [];
+  const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), stoppedNotice(cat, params.retailer), summary(cat, params)] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
   enter(main, `${mod.id}|${params.id || params.name || ""}`);   // entrance only when another page opens

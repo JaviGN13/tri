@@ -11,6 +11,7 @@ from __future__ import annotations
 from sqlalchemy import text
 
 from tri.core.retailers import excluded_sql
+from tri.core.source_health import health_view_sql
 
 WEB_VIEWS: dict[str, str] = {
     "web_variants": """
@@ -241,7 +242,7 @@ def create_views(engine) -> None:
     pg = engine.dialect.name == "postgresql"
     with engine.begin() as conn:
         web = {k: v.replace("{EXCLUDED}", excluded_sql()) for k, v in WEB_VIEWS.items()}
-        for name, sql in {**web, **amazon_views(pg), **amazon_page_views(pg)}.items():
+        for name, sql in {**web, **amazon_views(pg), **amazon_page_views(pg), "web_source_health": health_view_sql()}.items():
             if pg:
                 conn.execute(text(f"CREATE OR REPLACE VIEW {name} WITH (security_invoker = on) AS {sql}"))
             else:

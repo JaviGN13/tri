@@ -56,6 +56,7 @@ def export_web(path: Path | None = None) -> dict:
             "listings": _rows(conn, "web_listings"),
             "observations": _rows(conn, "web_observations"),
             "runs": _rows(conn, "web_runs"),
+            "sources": _rows(conn, "web_source_health"),
         }
     out = Path(path or WEB_DATA)
     out.parent.mkdir(parents=True, exist_ok=True)

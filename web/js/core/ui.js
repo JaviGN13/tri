@@ -4,6 +4,7 @@ import { h, clear, extLink, select, debounce } from "./dom.js";
 import { num, dateTime, VERIFICATION_ES, LINK_TYPE_ES, ORIGIN_ES } from "./format.js";
 import { LINK_STATUS_ES } from "../data/model.js";
 import { OBS_STATUS, statusOf, reasonOf, hasData } from "../data/coverage.js";
+import { stoppedSources } from "../data/sourceHealth.js";
 import { buildHash } from "./router.js";
 
 export function kpi(label, value, hint, tone = "") {
@@ -147,6 +148,16 @@ export const retailerLink = (name, cls = "strong-link") => h("a", { href: retail
 /** Opens the product's own page (not a panel over the list). */
 export function openProduct(p) {
   location.hash = productHref(p);
+}
+
+/** Warning shown while a data source is stopped (nothing when all are up to date). */
+export function stoppedNotice(cat, retailer = "") {
+  const list = stoppedSources(cat.sources).filter((s) => !retailer || s.retailer === retailer);
+  if (!list.length) return null;
+  return h("div", { class: "notice warn", role: "status" },
+    h("strong", {}, "Hay datos que no se están actualizando"),
+    list.map((s) => h("div", {}, h("span", {}, s.label), " · ", h("span", { class: "muted" }, "último dato"), " ", dateTime(s.last))),
+    h("a", { href: buildHash("coverage") }, "Ver el estado de las fuentes"));
 }
 
 export function emptyState(text) {
