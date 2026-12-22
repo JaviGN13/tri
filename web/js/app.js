@@ -13,6 +13,7 @@ import { icon } from "./core/icons.js";
 import { getLang, setLang, watch, LANGS, LANG_LABEL } from "./core/i18n.js";
 import { setUnreadBadge } from "./modules/alerts.js";
 import { unreadCount } from "./data/notifications.js";
+import { enter, crossFade } from "./core/motion.js";
 
 const root = document.getElementById("app");
 
@@ -67,7 +68,7 @@ function prefs(remount) {
         onclick: () => { if (l !== getLang()) { setLang(l); remount(); } } }, LANG_LABEL[l]))),
     h("button", { class: "btn icon-btn", "aria-label": theme() === "light" ? "Modo oscuro" : "Modo claro",
       title: theme() === "light" ? "Modo oscuro" : "Modo claro",
-      onclick: () => { setTheme(theme() === "light" ? "dark" : "light"); remount(); } }, icon(theme() === "light" ? "moon" : "sun", 18)));
+      onclick: () => crossFade(() => { setTheme(theme() === "light" ? "dark" : "light"); remount(); }) }, icon(theme() === "light" ? "moon" : "sun", 18)));
 }
 
 function shell(auth, cat, remount) {
@@ -125,6 +126,7 @@ function render(main, cat, focus) {
   const head = mod.group === "scorecard" ? [h("header", { class: "page-title" }, h("h1", {}, mod.title), h("p", {}, mod.question)), summary(cat, params)] : [];
   const back = mod.group === "page" && previousHash && !previousHash.startsWith(`#/${mod.id}?`) ? previousHash : "";
   clear(main).append(...[head, mod.render({ cat, params, set, back })].flat(Infinity).filter(Boolean));
+  enter(main, `${mod.id}|${params.id || params.name || ""}`);   // entrance only when another page opens
   if (focus) {
     const el = main.querySelector(`[data-focus-key="${focus}"]`);
     if (el) { el.focus(); el.setSelectionRange?.(el.value.length, el.value.length); }

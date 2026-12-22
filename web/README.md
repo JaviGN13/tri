@@ -45,6 +45,8 @@ web/
                             Índice TRI y los indicadores de cada bloque (pesos y reglas en un solo sitio)
   js/core/scorecard.js      tablas con cabecera agrupada por bloque y mapa de calor, marcador, barra del Índice TRI
   js/core/i18n.js           idioma de la interfaz (ES / EN)
+  js/core/motion.js         animaciones: entrada de cada página, números que cuentan, donut que se dibuja (CSS «Motion»);
+                            nada se mueve si el sistema pide movimiento reducido
   js/theme-boot.js          aplica el modo claro / oscuro guardado antes de pintar
   js/modules/registry.js    pestañas del scorecard y barra de iconos (RAIL)
   js/core/icons.js          iconos de la barra (SVG propios)

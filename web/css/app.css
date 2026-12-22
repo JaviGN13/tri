@@ -493,3 +493,79 @@ a.kpi-card { color: inherit; text-decoration: none; }
 a.kpi-card:hover { filter: brightness(0.97); }
 a.bar-label { text-decoration: none; }
 a.bar-label:hover { color: var(--text); text-decoration: underline; }
+
+/* ---------- Motion (2026-12-21, J: animations for a more modern feel) ----------
+   Short, quiet movement that explains the page: blocks rise in a cascade when a page opens, bars and meters fill
+   from the left, numbers count up and the Índice TRI donut draws itself (js/core/motion.js); cards, buttons and
+   menu items respond to the pointer. Only transform, opacity and clip-path move (cheap for the GPU), nothing
+   loops, and all of it stays inside "no-preference": with reduced motion the page simply appears. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --ease-out: cubic-bezier(.2, .7, .2, 1); --ease-spring: cubic-bezier(.34, 1.4, .64, 1); }
+
+  @keyframes tri-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes tri-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes tri-grow { from { transform: scaleX(0); } to { transform: none; } }
+  @keyframes tri-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @keyframes tri-settle { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+  @keyframes tri-pop { from { opacity: 0; transform: scale(.94) translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Page entrance: the blocks of the page, one after another. */
+  .enter > * { animation: tri-rise .5s var(--ease-out) both; }
+  .enter > :nth-child(2) { animation-delay: 50ms; } .enter > :nth-child(3) { animation-delay: 100ms; }
+  .enter > :nth-child(4) { animation-delay: 150ms; } .enter > :nth-child(5) { animation-delay: 200ms; }
+  .enter > :nth-child(n+6) { animation-delay: 250ms; }
+  /* Scoreboard cards and the product page column cascade inside their block. */
+  .enter :is(.sb-kpis, .sb-blocks, .sb-top, .facts, .pillar-grid) > * { animation: tri-rise .5s var(--ease-out) both; }
+  .enter :is(.sb-kpis, .sb-blocks, .sb-top, .facts, .pillar-grid) > :nth-child(2) { animation-delay: 60ms; }
+  .enter :is(.sb-kpis, .sb-blocks, .sb-top, .facts, .pillar-grid) > :nth-child(3) { animation-delay: 120ms; }
+  .enter :is(.sb-kpis, .sb-blocks, .sb-top, .facts, .pillar-grid) > :nth-child(n+4) { animation-delay: 180ms; }
+  .enter .product-main > .panel { animation: tri-rise .5s var(--ease-out) both; }
+  .enter .product-main > .panel:nth-child(2) { animation-delay: 80ms; }
+  .enter .product-main > .panel:nth-child(n+3) { animation-delay: 160ms; }
+  /* Bars and meters fill from the left. */
+  .enter :is(.meter, .histo-bar) > * { transform-origin: left center; animation: tri-grow .9s var(--ease-out) .3s both; }
+  .enter .bar-track { animation: tri-wipe .9s var(--ease-out) .25s both; }
+  .enter .bar-row:nth-child(2) .bar-track { animation-delay: .3s; } .enter .bar-row:nth-child(3) .bar-track { animation-delay: .35s; }
+  .enter .bar-row:nth-child(4) .bar-track { animation-delay: .4s; } .enter .bar-row:nth-child(5) .bar-track { animation-delay: .45s; }
+  .enter .bar-row:nth-child(6) .bar-track { animation-delay: .5s; } .enter .bar-row:nth-child(7) .bar-track { animation-delay: .55s; }
+  .enter .bar-row:nth-child(n+8) .bar-track { animation-delay: .6s; }
+  .enter .stars-fill { animation: tri-wipe .8s var(--ease-out) .35s both; }
+  /* Table rows appear top to bottom (the first dozen; the rest together). */
+  .enter tbody tr { animation: tri-fade .45s ease-out .2s both; }
+  .enter tbody tr:nth-child(2) { animation-delay: .23s; } .enter tbody tr:nth-child(3) { animation-delay: .26s; }
+  .enter tbody tr:nth-child(4) { animation-delay: .29s; } .enter tbody tr:nth-child(5) { animation-delay: .32s; }
+  .enter tbody tr:nth-child(6) { animation-delay: .35s; } .enter tbody tr:nth-child(7) { animation-delay: .38s; }
+  .enter tbody tr:nth-child(8) { animation-delay: .41s; } .enter tbody tr:nth-child(9) { animation-delay: .44s; }
+  .enter tbody tr:nth-child(10) { animation-delay: .47s; } .enter tbody tr:nth-child(n+11) { animation-delay: .5s; }
+  .enter .facts-img img { animation: tri-settle .7s var(--ease-out) .1s both; }
+
+  /* Response to the pointer. */
+  .btn, .segmented button, .jump button, .pick, .side-link, .back, .table tbody tr, .clickable, .chip { transition: background-color .18s, color .18s, border-color .18s, box-shadow .18s, transform .18s var(--ease-out); }
+  .btn:active:not(:disabled), .segmented button:active, .jump button:active { transform: scale(.96); }
+  .btn.primary:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--brand) 28%, transparent); }
+  .side-link .ico { transition: transform .25s var(--ease-spring); }
+  .side-link:hover .ico { transform: scale(1.15); }
+  .side-link.current .ico { transform: scale(1.08); }
+  a.kpi-card, .sb-col, .sb-card, .kpi, .pillar, .facts-card { transition: transform .25s var(--ease-out), box-shadow .25s var(--ease-out), filter .25s; }
+  a.kpi-card:hover { transform: translateY(-3px); box-shadow: var(--card-shadow), 0 14px 30px rgba(0, 0, 0, .18); filter: none; }
+  .kpi-card .badge, .sb-head .badge { transition: transform .3s var(--ease-spring); }
+  :is(.kpi-card, .sb-col):hover .badge { transform: scale(1.1) rotate(-6deg); }
+  .bar-track > span { transition: filter .2s; }
+  .bar-row:hover .bar-track > span { filter: brightness(1.15) saturate(1.1); }
+  .bar-row .bar-label { transition: color .18s; }
+  .donut-arc { transition: stroke-width .25s var(--ease-out); }
+  .donut-arc:hover { stroke-width: 14; }
+  .thumb, .facts-img img { transition: transform .35s var(--ease-out); }
+  tr:hover .thumb, .facts-img:hover img { transform: scale(1.06); }
+  .back { display: inline-block; transition: color .18s, transform .2s var(--ease-out); }
+  .back:hover { transform: translateX(-3px); }
+
+  /* Loading, login, mobile menu, notification badge, theme switch. */
+  .loading { animation: tri-fade .4s ease-out .15s both; }
+  .auth-card { animation: tri-pop .55s var(--ease-out) both; }
+  .side { transition: transform .28s var(--ease-out); }
+  body.nav-open .scrim { animation: tri-fade .25s ease-out both; }
+  .nbadge { animation: tri-pop .4s var(--ease-spring) both; }
+  .switch span::after { transition: transform .25s var(--ease-spring); }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .35s; animation-timing-function: ease-out; }
+}
