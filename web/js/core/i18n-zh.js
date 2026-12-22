@@ -164,6 +164,7 @@ export const EXACT_ZH = {
   "Las contraseñas no coinciden.": "两次输入的密码不一致。", "Usa al menos 8 caracteres.": "至少使用 8 个字符。",
   "Escribe tu email y vuelve a pulsar.": "请输入邮箱后再次点击。",
   "Si el email tiene cuenta, recibirás un enlace para crear una contraseña nueva.": "如果该邮箱已注册，你将收到设置新密码的链接。",
+  "El enlace no es válido o ha caducado. Pide uno nuevo.": "链接无效或已过期，请重新申请。",
   "Tu email aún no está confirmado. Revisa la invitación que recibiste.": "你的邮箱尚未确认。请查看收到的邀请邮件。",
   // Common
   "Sí": "是", "No": "否", "sí": "是", "Sin datos": "无数据", "sin datos": "无数据", "Valoración": "评分", "Imágenes": "图片",

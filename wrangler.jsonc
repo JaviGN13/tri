@@ -1,0 +1,6 @@
+// Cloudflare: publishes the static site built by tools/build_web.sh. No server code.
+{
+  "name": "tri",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./_site" }
+}

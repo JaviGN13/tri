@@ -183,6 +183,7 @@ const EXACT = {
   "Las contraseñas no coinciden.": "The passwords do not match.", "Usa al menos 8 caracteres.": "Use at least 8 characters.",
   "Escribe tu email y vuelve a pulsar.": "Type your email and press again.",
   "Si el email tiene cuenta, recibirás un enlace para crear una contraseña nueva.": "If the email has an account, you will receive a link to create a new password.",
+  "El enlace no es válido o ha caducado. Pide uno nuevo.": "The link is not valid or has expired. Ask for a new one.",
   "Tu email aún no está confirmado. Revisa la invitación que recibiste.": "Your email is not confirmed yet. Check the invitation you received.",
   // Common
   "Sí": "Yes", "No": "No", "sí": "yes", "Sin datos": "No data", "sin datos": "no data", "Valoración": "Rating", "Imágenes": "Images",

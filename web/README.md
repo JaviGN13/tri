@@ -153,6 +153,10 @@ Todo se hace desde el navegador; no hace falta instalar nada.
    que las tablas nuevas nunca quedan abiertas a la clave anónima.
 5. **GitHub → Settings → Pages**: origen **GitHub Actions**. Luego *Actions → "Plataforma web TRI (publicar)" →
    Run workflow*. La web queda en `https://<usuario>.github.io/<repo>/`, **sin** la copia local de datos.
+   Con el repositorio privado y el plan gratuito, GitHub Pages deja de servir la web y la publica Cloudflare:
+   *Workers & Pages → Create → Import a repository*, Worker `tri`, build `bash tools/build_web.sh`, deploy
+   `npx wrangler deploy`, rama de producción `main` y sin builds de otras ramas. La dirección nueva
+   (`https://tri.<cuenta>.workers.dev`) se añade en Supabase → Authentication → URL Configuration.
 6. **Supabase → Authentication → URL Configuration**: *Site URL* = esa dirección.
 7. **Supabase → Authentication → Users → Invite user** para cada compañero: recibe un email, entra y crea su
    contraseña.

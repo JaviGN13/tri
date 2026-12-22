@@ -67,12 +67,12 @@ Cada lectura comprueba si el contenido está en español o en otro idioma, para 
 
 1. Instalar Python 3.11+ y Git, y clonar el repositorio.
 2. En PowerShell, dentro de la carpeta del repositorio:
-   `powershell -ExecutionPolicy Bypass -File tools\amazon_pages_windows.ps1`
+   `powershell -ExecutionPolicy Bypass -File tools\price_monitor_windows.ps1`
    - crea `.venv`, instala dependencias (`requirements-browser.txt` = Playwright) y usa Microsoft Edge;
    - pide la cadena de Supabase (Session pooler) si no está en `.env`;
-   - lee 2 fichas de prueba con la ventana visible;
-   - programa la tarea «TRI Amazon.es» a las 09:40 y 16:10 (±25 min), 80 fichas cada vez.
-     Con ~400 ASIN, cada ficha se relee cada 2-3 días. Registro en `data\amazon_pages.log`.
+   - lee unas fichas de prueba con la ventana visible;
+   - programa la tarea «TRI Amazon.es» cada hora desde las 09:00, 35 fichas cada vez (junto a las demás tiendas y los
+     avisos). Registro en `data\amazon_pages.log`.
 
 Manual: `python -m tri.cli amazon-pages --limit 20 --channel msedge [--headed] [--asins B0..,B0..] [--no-offers]`.
 Código de salida 3 = se detuvo por captcha (se continúa en la siguiente ejecución).

@@ -117,8 +117,10 @@ class PoliteClient:
             return None
         if time.time() - p.stat().st_mtime > settings.cache_ttl_hours * 3600:
             return None
-        d = json.loads(p.read_text(encoding="utf-8"))
-        return FetchResult(**d, from_cache=True)
+        try:
+            return FetchResult(**json.loads(p.read_text(encoding="utf-8")), from_cache=True)
+        except (ValueError, TypeError):   # half-written by an interrupted run: download it again
+            return None
 
     def _cache_put(self, res: FetchResult) -> None:
         if not self.cache or not res.ok:

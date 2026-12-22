@@ -34,6 +34,7 @@ class MercusysPipeline(CataloguePipeline):
         self.nav = parse_navigation(res.text, SECTION_MAP, "Redes")
         if not self.nav:
             self.error("nav", "No product categories found in the Productos menu", HOME)
+            self.incomplete += 1
         log.info("Mercusys navigation: %d links", len(self.nav))
 
     def _crawl_listing(self, url: str) -> list:
@@ -47,6 +48,7 @@ class MercusysPipeline(CataloguePipeline):
             res = self.http.get(purl)
             if not res.ok:
                 self.error("listing", f"Listing page failed: {res.error or res.status}", purl)
+                self.incomplete += 1
                 self._checkpoint("listing", purl, "failed")
                 continue
             prods, pages = parse_listing(res.text, purl)
@@ -54,6 +56,7 @@ class MercusysPipeline(CataloguePipeline):
             self._checkpoint("listing", purl, "done")
             if not prods:
                 self.error("listing", "Listing page has no products", purl, severity="warning")
+                self.incomplete += 1
             items.extend(prods)
             todo.extend(p for p in pages if p not in seen)
         return items

@@ -1,15 +1,15 @@
-name: Avisos (cada hora)
+name: Avisos (cada 6 horas)
 
 # Notifications (tri/modules/notifications, docs/notifications.md): detects new changes in the history tables
 # (prices, stock, promotions, Where to Buy links, Amazon Buy Box, failed runs), fills each user's inbox in the
 # platform according to their preferences and sends the emails that are due (instant ones and daily/weekly digests).
-# Runs after the hourly price monitor (:17). Works only on the shared database (TRI_DATABASE_URL); nothing is committed.
+# Runs after each price reading (:17); between 9:00 and 21:00 the PC also runs it every hour. Works only on the shared database (TRI_DATABASE_URL); nothing is committed.
 # Email needs the secrets TRI_SMTP_HOST, TRI_SMTP_PORT, TRI_SMTP_USER, TRI_SMTP_PASSWORD and TRI_MAIL_FROM; without
 # them the platform inbox still works and emails wait (they expire after 3 days).
 
 on:
   schedule:
-    - cron: "45 * * * *"
+    - cron: "45 5,11,17,23 * * *"
   workflow_dispatch:
     inputs:
       backfill_hours:
