@@ -186,7 +186,7 @@ def _has_spec_heading(soup) -> bool:
 
 # ---------------------------------------------------------------- Tienda Oficial Tapo (Shopify)
 
-def parse_tapo_store(html: str, product_js: Optional[str] = None) -> PageData:
+def parse_tapo_store(html: str, product_js: Optional[str] = None, variant_id: Optional[str] = None) -> PageData:
     """es.store.tapo.com product page (+ the Shopify ``<handle>.js`` product JSON, when available).
 
     - Price: sale price, struck-through regular price and the "PVPR" (recommended retail price) label.
@@ -227,7 +227,8 @@ def parse_tapo_store(html: str, product_js: Optional[str] = None) -> PageData:
         except ValueError:
             js = None
     if js:
-        v = (js.get("variants") or [{}])[0]
+        variants = js.get("variants") or [{}]
+        v = next((x for x in variants if variant_id and str(x.get("id")) == variant_id), variants[0])
         if data.price is None and v.get("price") is not None:
             data.price = v["price"] / 100
         if data.regular_price is None and v.get("compare_at_price"):

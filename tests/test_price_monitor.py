@@ -214,3 +214,23 @@ def test_content_is_stored_per_listing_and_reaches_the_web_view(tmp_path):
         assert (r["title"], r["image_count"], r["description_chars"], r["review_count"], r["rating"]) == (
             "Deco X55 (3)", 3, 2000, 160, 4.8)
         assert float(r["price"]) == 198.62 and r["method"] == SOURCE and r["last_status"] == "ok"
+
+
+def test_two_sources_of_the_same_offer_keep_separate_histories(tmp_path):
+    """Amazon's API shows no PVPR or promotion and its page does: alternating them is not a change."""
+    init_db(f"sqlite:///{tmp_path / 's.db'}")
+    db = get_session()
+    shop, run = Retailer(name="Amazon", domain="amazon.es"), ScrapingRun(module="price_monitor")
+    db.add_all([shop, run])
+    db.commit()
+    t0 = datetime(2026, 12, 14, 10, tzinfo=timezone.utc)
+    for h in range(4):
+        page = h % 2 == 1
+        s = record_offers(db, run, shop, [_offer("B1", 30, 40 if page else None)], "pc_browser" if page else "spapi_item_offers",
+                          complete=not page, now=t0 + timedelta(hours=h))
+        assert s["changed"] == 0
+    # the API's complete reading does not mark as gone an offer only the page reader follows
+    record_offers(db, run, shop, [_offer("B2", 10)], "pc_browser", complete=False, now=t0 + timedelta(hours=5))
+    s = record_offers(db, run, shop, [_offer("B1", 30)], "spapi_item_offers", complete=True, now=t0 + timedelta(hours=6))
+    assert s["not_listed"] == 0
+    assert len(db.scalars(select(PriceObservation)).all()) == 3
