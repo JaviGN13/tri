@@ -13,7 +13,7 @@ import { OBS_STATUS, statusOf, reasonOf } from "../data/coverage.js";
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const AVAIL = { in_stock: ["En stock", "ok"], limited: ["Stock limitado", "ok"], in_store_only: ["Solo en tienda física", "warn"],
-  out_of_stock: ["Agotado", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
+  out_of_stock: ["Agotado", "bad"], not_listed: ["Ya no está en la tienda", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
 
 const SECTION_LOOK = { resumen: ["scorecard", 1], tiendas: ["store", 2], fichas: ["promos", 3], enlaces: ["links", 4] };
 

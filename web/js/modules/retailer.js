@@ -17,7 +17,7 @@ const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" 
 const PAGE_SIZE = 25;
 const RADAR_ROWS = 8;
 const AVAIL = { in_stock: ["En stock", "ok"], limited: ["Stock limitado", "ok"], in_store_only: ["Solo en tienda física", "warn"],
-  out_of_stock: ["Agotado", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
+  out_of_stock: ["Agotado", "bad"], not_listed: ["Ya no está en la tienda", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
 const LINK = { product: ["Ficha", "retailer"], generic: ["Genérico", "warn"], none: ["Sin enlace", "status bad"] };
 
 const SECTION_LOOK = { resumen: ["scorecard", 1], categorias: ["grid", 2], productos: ["box", 3], radar: ["radar", 4], datos: ["coverage", 5] };

@@ -16,3 +16,7 @@ test("short or mixed titles stay undecided and are never flagged", () => {
   assert.equal(isForeign("Tapo P110 Enchufe inteligente Smart Plug WiFi"), false);
   assert.equal(isForeign(""), false);
 });
+
+test("codes with digits are not words", () => {
+  assert.equal(detectLanguage("Router Wi-Fi 6E 2.4G 5E").scores.it, 0);
+});

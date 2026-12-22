@@ -229,3 +229,33 @@ test("video: MediaMarkt readings only say 'yes', so they stay out of the % and a
     "seen or not seen, MediaMarkt's video does not move the score");
   assert.equal(contentScore(at(without, "MediaMarkt")), 100, "complete page, unknown video: not penalised");
 });
+
+test("model in title: whole code, distinguishing words, TL- and Kit optional, retail remodel names", () => {
+  assert.ok(titleHasModel("Amplificador WiFi - TP-Link WA850RE, 300 Mbps", "TL-WA850RE"));
+  assert.ok(titleHasModel("TP-Link TL-PA7027PKIT, Plug and Play", "TL-PA7027P KIT"));
+  assert.ok(!titleHasModel("TP-Link AV600 Kit Nano Powerline, 500Mbps", "TL-PA4010 KIT"), "'kit' alone is not the model");
+  assert.ok(!titleHasModel("Switch TP-Link TL-SG108, 8 puertos", "TL-SG108S"));
+  assert.ok(!titleHasModel("Tapo C2000 cámara", "Tapo C200"));
+  assert.ok(!titleHasModel("Deco XE75 con protección", "Deco XE75 Pro"));
+  assert.ok(titleHasModel("Deco XE75 Pro (3-pack)", "Deco XE75 Pro"));
+  assert.ok(!titleHasModel("Cámara TP-Link Tapo TC70", "Tapo C200"));
+  assert.ok(titleHasModel("Cámara TP-Link Tapo TC70", "Tapo C200", ["TC70"]));
+});
+
+test("price: 'another store' is never the same store, and a retail remodel shares its original's reference", () => {
+  const variants = [variant({ variant_id: 1, model: "Tapo C200", web_model: "Tapo C200" }),
+    variant({ variant_id: 2, product_id: 2, model: "Tapo C200", web_model: "TC70", retail_equivalent_of: "Tapo C200" })];
+  const same = buildCatalogue({ variants: variants.slice(0, 1), listings: [listing(1, "MediaMarkt"), listing(2, "MediaMarkt")],
+    observations: [{ listing_id: 1, price: 30 }, { listing_id: 2, price: 30 }] });
+  assert.equal(priceScore(same.listings[0]), null);
+  const cat = buildCatalogue({ variants, listings: [listing(1, "Tienda Oficial Tapo"), listing(2, "MediaMarkt", { variant_id: 2 })],
+    observations: [{ listing_id: 1, price: 27, recommended_price: 40 }, { listing_id: 2, price: 30 }] });
+  assert.equal(priceRatio(at(cat, "MediaMarkt")).ratio, 0.75);
+});
+
+test("reviews: one page linked with two URLs counts once; an unread rating is unknown", () => {
+  const o = { review_count: 10, rating: 4 };
+  assert.equal(reviewStats([{ retailer: "X", retailer_product_id: "7", obs: { ...o, page_url: "a" } },
+    { retailer: "X", retailer_product_id: "7", obs: { ...o, page_url: "a?x=1" } }]).count, 10);
+  assert.equal(trustScore({ obs: { review_count: 10, rating: null } }), null);
+});

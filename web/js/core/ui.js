@@ -92,7 +92,7 @@ function listingTable(listings) {
 
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
-const AVAIL_ES = { in_stock: "En stock", limited: "Stock limitado", in_store_only: "Solo en tienda física", out_of_stock: "Agotado", preorder: "Reserva", unknown: "Stock desconocido" };
+const AVAIL_ES = { in_stock: "En stock", limited: "Stock limitado", in_store_only: "Solo en tienda física", out_of_stock: "Agotado", not_listed: "Ya no está en la tienda", preorder: "Reserva", unknown: "Stock desconocido" };
 
 /** What the retailer page showed last time (price, stock, reviews), or why there is no data. */
 export function pageSummary(l) {

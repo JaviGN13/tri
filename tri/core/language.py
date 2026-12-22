@@ -49,7 +49,8 @@ def detect_language(text: str | None) -> str | None:
     for k, rx in CHARS.items():
         if re.search(rx, text, re.I):
             scores[k] += 1
-    for t in (t for t in re.split(r"[^a-z]+", _fold(text)) if t):
+    # Codes with digits (6E, C200, 2.4G) are not words: splitting them would leave a loose "e" that reads as Italian.
+    for t in (t for t in re.split(r"[^a-z0-9]+", _fold(text)) if t and not re.search(r"\d", t)):
         for k, words in SETS.items():
             if t in words:
                 scores[k] += 1

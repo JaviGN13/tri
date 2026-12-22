@@ -150,7 +150,7 @@ const EXACT = {
   "lector Amazon.es (PC)": "Amazon.es reader (PC)", "lectura desde el PC": "read from the PC", "Cargando las ventas de Amazon…": "Loading Amazon sales…", "Unidad": "Single unit", "PVPR": "RRP", "precio de la tienda oficial": "official store price",
   "precio más bajo en otra tienda": "lowest price at another retailer",
   "Sin enlaces de compra: no hay fichas de tienda que leer.": "No purchase links: no retailer pages to read.",
-  "En stock": "In stock", "Agotado": "Out of stock", "Reserva": "Pre-order", "Desconocido": "Unknown", "Stock desconocido": "Stock unknown",
+  "En stock": "In stock", "Agotado": "Out of stock", "Ya no está en la tienda": "No longer in the store", "API de precios de Amazon": "Amazon Pricing API", "Reserva": "Pre-order", "Desconocido": "Unknown", "Stock desconocido": "Stock unknown",
   // Buy Box and statuses
   "Tienda oficial TP-Link": "TP-Link official store", "Tercero": "Third party", "Sin Buy Box": "No Buy Box", "Sin leer": "Not read",
   "Pocas unidades": "Few left", "Otro": "Other", "Captcha (pendiente)": "Captcha (pending)", "Ficha no existe": "Page does not exist",

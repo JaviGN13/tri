@@ -42,3 +42,9 @@ test("health per retailer only checks titles of the keyword's categories; compet
   const s = healthSummary(rows, ["Amazon", "Alcampo"]);
   assert.deepEqual([s.checked, s.present, s.per.Alcampo.present], [1, 1, 0]);
 });
+
+test("plurals of words ending in -e match both ways", () => {
+  assert.ok(titleHasKeyword("Enchufes Inteligentes Tapo P110", "enchufe inteligente"));
+  assert.ok(titleHasKeyword("Enchufe Inteligente Tapo P110", "enchufes inteligentes"));
+  assert.ok(titleHasKeyword("Repetidores WiFi", "repetidor wifi"));
+});
