@@ -140,6 +140,8 @@ def import_links(path: Path, source_label: str = "manual") -> dict:
                     stats["rejected"] += 1
                     continue
                 ret = db.scalars(select(Retailer).where(Retailer.domain == m.domain)).first()
+                if ret is None:      # alias domain (amzn.to, amzn.eu...) of a retailer already stored
+                    ret = db.scalars(select(Retailer).where(Retailer.name == m.name)).first()
                 if ret is None:
                     ret = Retailer(name=m.name, domain=m.domain, is_official_store=m.is_official)
                     db.add(ret)
