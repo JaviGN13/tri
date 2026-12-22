@@ -86,8 +86,8 @@ def _record(db, run_id, account, mp, spec_type, options=None, start=None, end=No
     return r
 
 
-def _run_reports(db, client: SpApiClient, cfg: SpApiConfig, run_id: int, keys: list[str], days: int,
-                 today: date, stats: Counter, asins: set[str]) -> None:
+def _request_reports(db, client: SpApiClient, cfg: SpApiConfig, run_id: int, keys: list[str], days: int,
+                     today: date, stats: Counter) -> list:
     acc = client.account.label
     created: list[tuple[rep.ReportSpec, AmazonReportRequest]] = []
     for key in keys:
@@ -107,6 +107,11 @@ def _run_reports(db, client: SpApiClient, cfg: SpApiConfig, run_id: int, keys: l
             req = _record(db, run_id, acc, cfg.marketplace_id, spec.report_type, body.get("reportOptions"), start, end,
                           key=spec.key, status="IN_QUEUE", report_id=rid, http_status=202)
             created.append((spec, req))
+    return created
+
+
+def _collect_reports(db, client: SpApiClient, cfg: SpApiConfig, created: list, stats: Counter, asins: set[str]) -> None:
+    acc = client.account.label
     if not created:
         return
     done = rep.wait_reports(client, [r.report_id for _, r in created])
@@ -228,6 +233,7 @@ def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = No
     db.commit()
     stats, out, asins = Counter(), {"mode": mode, "marketplace_id": cfg.marketplace_id, "accounts": {}}, set()
     catalog_client = pricing_client = None
+    requested = []
     for account in cfg.accounts:
         if only_accounts and account.label not in only_accounts:
             continue
@@ -245,7 +251,10 @@ def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = No
             pricing_client = pricing_client or client
             continue
         catalog_client = catalog_client or client
-        _run_reports(db, client, cfg, run.id, keys, days, today, stats, asins)
+        requested.append((client, _request_reports(db, client, cfg, run.id, keys, days, today, stats)))
+    # Every account asks first and waits later: Amazon prepares the reports of all of them at the same time.
+    for client, created in requested:
+        _collect_reports(db, client, cfg, created, stats, asins)
     catalog_client = catalog_client or pricing_client
     if catalog and catalog_client:
         all_asins = asins | _wtb_asins(db) | {a for a in db.scalars(select(AmazonVendorMetric.asin).distinct())}
