@@ -151,7 +151,7 @@ const round = (v) => (v == null || Number.isNaN(v) ? "" : Math.round(v));
 
 function radarBlock(cat, products, name, params) {
   const all = sortFindings(radarFindings(cat, products, readConfig()).filter((f) => f.retailer === name));
-  const more = buildHash("radar", { retailer: name, brand: params.brand, section: params.section, category: params.category });
+  const more = buildHash("radar", { tab: "all", retailer: name, brand: params.brand, section: params.section, category: params.category });
   if (!all.length) return emptyState("El Radar no tiene señales para esta tienda con los filtros actuales.");
   const count = (t) => all.filter((f) => f.type === t).length;
   return [

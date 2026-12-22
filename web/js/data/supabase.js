@@ -48,6 +48,18 @@ export async function loadAmazonSupabase(client) {
   return { daily: [], items, access, pages, offers, reviews, history };
 }
 
+/** Changes recorded by the notifications job in the last days (same for every user). */
+export async function loadRecentEvents(client, days) {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const rows = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await client.from("notification_events").select("*").gte("occurred_at", since).order("id").range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...data);
+    if (data.length < PAGE) return rows;
+  }
+}
+
 /** Keyword repository (table `keywords`). Optional: an empty list until the Excel has been imported. */
 export async function loadKeywordsSupabase(client) {
   return optional(fetchAll(client, "keywords", "id"));

@@ -57,6 +57,35 @@ const INDICATOR_EN = {
 };
 
 const EXACT = {
+  "Esta semana": "This week",
+  "Qué ha pasado": "What happened",
+  "Antes → ahora": "Before → now",
+  "Visitas en Amazon": "Amazon views",
+  "Qué corregir": "What to fix",
+  "Exportar Excel": "Export Excel",
+  "Qué ha cambiado en 7 días": "What changed in 7 days",
+  "Fichas que corregir": "Pages to fix",
+  "Se ha agotado": "Sold out",
+  "Buy Box perdida": "Buy Box lost",
+  "Sube de precio": "Price up",
+  "Enlace retirado": "Link removed",
+  "Baja de precio": "Price down",
+  "Cambio de Buy Box": "Buy Box change",
+  "Enlace nuevo": "New link",
+  "Se han agotado": "Sold out",
+  "Cambian de precio": "Price changes",
+  "3 % o más": "3% or more",
+  "Promociones nuevas": "New promotions",
+  "en la semana": "during the week",
+  "fichas": "pages",
+  "fichas de Amazon": "Amazon pages",
+  "según las reglas del Radar": "by the Radar rules",
+  "Primero lo más grave y, dentro de cada tipo, los productos más vistos en Amazon. Cada oferta cuenta una vez: su valor al empezar la semana y el de ahora.": "Most serious first and, within each kind, the products most viewed on Amazon. Each offer counts once: its value at the start of the week and the current one.",
+  "Sin cambios relevantes esta semana con estos filtros.": "No relevant changes this week with these filters.",
+  "Una línea por ficha con todo lo que falla: contenido incompleto, otro idioma o un enlace que parece de otro producto.": "One line per page with everything that is wrong: incomplete content, another language or a link that seems to belong to another product.",
+  "Ninguna ficha que corregir con estos filtros.": "No pages to fix with these filters.",
+  "Los cambios de la semana se ven con sesión iniciada (datos en vivo).": "Weekly changes are shown when signed in (live data).",
+  "No se pudieron cargar los cambios de la semana: ": "Could not load this week's changes: ",
   // Source health
   "Estado de las fuentes": "Source status",
   "Ver el estado de las fuentes": "See source status",
@@ -276,6 +305,8 @@ for (const [dict, labels] of [[EXACT, INDICATOR_EN], [EXACT_ZH, INDICATOR_ZH]]) 
 
 // Texts with numbers or names inside. `$n` = captured group.
 const PATTERNS = [
+  [/^Se muestran (\d+) de (.+)\. El Excel incluye todos\.$/, "Showing $1 of $2. The Excel file includes all."],
+  [/^Otros (.+) cambios fueron pequeños o volvieron a su valor inicial\.$/, "Another $1 changes were small or went back to their initial value."],
   [/^(.+) productos del catálogo aplican a esta tienda$/, "$1 catalogue products apply to this retailer"],
   [/^Abrir (.+) ↗$/, "Open $1 ↗"],
   [/^Nota de cada bloque en (.+), con sus indicadores\.$/, "Score of each block at $1, with its indicators."],

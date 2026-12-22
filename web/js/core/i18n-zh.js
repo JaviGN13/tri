@@ -32,6 +32,35 @@ export const INDICATOR_ZH = {
 };
 
 export const EXACT_ZH = {
+  "Esta semana": "本周",
+  "Qué ha pasado": "发生了什么",
+  "Antes → ahora": "之前 → 现在",
+  "Visitas en Amazon": "亚马逊浏览量",
+  "Qué corregir": "需修正内容",
+  "Exportar Excel": "导出 Excel",
+  "Qué ha cambiado en 7 días": "7 天内的变化",
+  "Fichas que corregir": "需修正的页面",
+  "Se ha agotado": "已售罄",
+  "Buy Box perdida": "失去 Buy Box",
+  "Sube de precio": "涨价",
+  "Enlace retirado": "链接已移除",
+  "Baja de precio": "降价",
+  "Cambio de Buy Box": "Buy Box 变更",
+  "Enlace nuevo": "新链接",
+  "Se han agotado": "已售罄",
+  "Cambian de precio": "价格变动",
+  "3 % o más": "3% 或以上",
+  "Promociones nuevas": "新促销",
+  "en la semana": "本周内",
+  "fichas": "个页面",
+  "fichas de Amazon": "个亚马逊页面",
+  "según las reglas del Radar": "按雷达规则",
+  "Primero lo más grave y, dentro de cada tipo, los productos más vistos en Amazon. Cada oferta cuenta una vez: su valor al empezar la semana y el de ahora.": "最严重的排在最前；同类中按亚马逊浏览量排序。每个报价只计一次：本周初的值与当前值。",
+  "Sin cambios relevantes esta semana con estos filtros.": "在当前筛选条件下，本周没有重要变化。",
+  "Una línea por ficha con todo lo que falla: contenido incompleto, otro idioma o un enlace que parece de otro producto.": "每个页面一行，列出所有问题：内容不完整、语言不符或链接疑似指向其他产品。",
+  "Ninguna ficha que corregir con estos filtros.": "在当前筛选条件下，没有需要修正的页面。",
+  "Los cambios de la semana se ven con sesión iniciada (datos en vivo).": "登录后可查看本周变化（实时数据）。",
+  "No se pudieron cargar los cambios de la semana: ": "无法加载本周变化：",
   // Source health
   "Estado de las fuentes": "数据源状态",
   "Ver el estado de las fuentes": "查看数据源状态",
@@ -249,6 +278,8 @@ export const EXACT_ZH = {
 
 // Texts with numbers or names inside. `$n` = captured group. Same order as the English patterns.
 export const PATTERNS_ZH = [
+  [/^Se muestran (\d+) de (.+)\. El Excel incluye todos\.$/, "显示 $1 / $2。Excel 包含全部内容。"],
+  [/^Otros (.+) cambios fueron pequeños o volvieron a su valor inicial\.$/, "另有 $1 项变化较小或已恢复初始值。"],
   [/^(.+) productos del catálogo aplican a esta tienda$/, "目录中有 $1 个产品适用于此零售商"],
   [/^Abrir (.+) ↗$/, "打开 $1 ↗"],
   [/^Nota de cada bloque en (.+), con sus indicadores\.$/, "$1 各模块评分及其指标。"],

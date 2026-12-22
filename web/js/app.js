@@ -12,6 +12,7 @@ import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
 import { getLang, setLang, watch, LANGS, LANG_LABEL } from "./core/i18n.js";
 import { setUnreadBadge } from "./modules/alerts.js";
+import { stoppedNotice } from "./core/ui.js";
 import { unreadCount } from "./data/notifications.js";
 import { enter, crossFade } from "./core/motion.js";
 
