@@ -45,7 +45,20 @@ export function normaliseAmazon(raw) {
     newest: daily.length ? Math.max(...daily.map((r) => r.dayN)) : null };
 }
 
-/** Per-ASIN figures for the last `days` days (ending on the newest day with data) and the `days` before. */
+/** Accounts whose two periods hold about the same number of days with sales data. Vendor history starts when the
+ *  module was switched on and some daily reports time out: comparing 28 days with 3 gives false jumps. */
+function comparableAccounts(rows, prevFrom, from, to) {
+  const days = new Map();   // account -> [days with sales now, before]
+  for (const r of rows) {
+    if (r.ordered_revenue === null || r.ordered_revenue === undefined || r.dayN < prevFrom || r.dayN > to) continue;
+    if (!days.has(r.account)) days.set(r.account, [new Set(), new Set()]);
+    days.get(r.account)[r.dayN >= from ? 0 : 1].add(r.dayN);
+  }
+  return new Set([...days].filter(([, [a, b]]) => Math.min(a.size, b.size) >= 0.9 * Math.max(a.size, b.size)).map(([k]) => k));
+}
+
+/** Per-ASIN figures for the last `days` days (ending on the newest day with data) and the `days` before.
+ *  `prevRevenue` is null when the previous period is not comparable (see comparableAccounts). */
 export function asinSummary(az, { account = "", days = 28 } = {}) {
   if (!az || az.newest === null) return { rows: [], from: null, to: null };
   const to = az.newest, from = to - days + 1, prevFrom = from - days;
@@ -57,6 +70,7 @@ export function asinSummary(az, { account = "", days = 28 } = {}) {
     if (!by.has(r.asin)) by.set(r.asin, { cur: [], prev: [] });
     by.get(r.asin)[r.dayN >= from ? "cur" : "prev"].push(r);
   }
+  const accounts = comparableAccounts(az.daily, prevFrom, from, to);
   const rows = [];
   for (const [asin, { cur, prev }] of by) {
     const last = [...cur].sort((a, b) => b.dayN - a.dayN);
@@ -64,11 +78,12 @@ export function asinSummary(az, { account = "", days = 28 } = {}) {
     const units = sum(cur.map((r) => r.ordered_units)), gv = sum(cur.map((r) => r.glance_views));
     const ppm = cur.filter((r) => r.net_ppm !== null && r.net_ppm !== undefined);
     const it = items.get(asin) || {};
+    const comparable = [...cur, ...prev].filter((r) => r.ordered_revenue != null).every((r) => accounts.has(r.account));
     rows.push({
-      asin, item: it, model: it.model || null, brand: it.brand || null, title: it.title || null,
+      asin, comparable, item: it, model: it.model || null, brand: it.brand || null, title: it.title || null,
       mapping: it.mapping_method || "unmapped",
       revenue: has(cur.map((r) => r.ordered_revenue)) ? sum(cur.map((r) => r.ordered_revenue)) : null,
-      prevRevenue: has(prev.map((r) => r.ordered_revenue)) ? sum(prev.map((r) => r.ordered_revenue)) : null,
+      prevRevenue: comparable && has(prev.map((r) => r.ordered_revenue)) ? sum(prev.map((r) => r.ordered_revenue)) : null,
       units: has(cur.map((r) => r.ordered_units)) ? units : null,
       shippedUnits: has(cur.map((r) => r.shipped_units)) ? sum(cur.map((r) => r.shipped_units)) : null,
       glanceViews: has(cur.map((r) => r.glance_views)) ? gv : null,
@@ -88,7 +103,7 @@ export function totals(rows) {
   const units = v("units"), gv = v("glanceViews");
   const ppm = rows.filter((r) => r.netPpm !== null && r.revenue);
   const rev = sum(ppm.map((r) => r.revenue));
-  return { revenue: v("revenue"), prevRevenue: v("prevRevenue"), units, glanceViews: gv,
+  return { revenue: v("revenue"), prevRevenue: rows.every((r) => r.comparable !== false) ? v("prevRevenue") : null, units, glanceViews: gv,
     conversion: gv ? units / gv : null, onHand: v("onHand"),
     netPpm: rev ? sum(ppm.map((r) => r.netPpm * r.revenue)) / rev : null };
 }
@@ -117,7 +132,7 @@ export function attachAmazonVendor(listings, az) {
     const o = l.obs;
     const k = String(l.asin).toUpperCase(), it = items.get(k), st = stock.get(k);
     if (!it && !st) continue;
-    if (o && (o.price != null || o.review_count != null || o.title != null)) {
+    if (o && (o.price != null || o.review_count != null || o.title != null || o.availability != null)) {
       // Real page or price data wins; catalog only fills what that source does not have.
       if (it && o.title == null && o.image_count == null && o.description_chars == null) {
         Object.assign(o, { title: it.title ?? null, image_count: it.image_count ?? null,

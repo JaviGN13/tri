@@ -6,7 +6,7 @@
 // approvals. Thresholds are editable in the Radar page and kept in the browser (localStorage).
 
 import { asinSummary } from "./amazon.js";
-import { priceRatio, isAvailable, retailerApplies, titleHasModel, PRICE_OUTLIER_FACTOR } from "./scoring.js";
+import { priceRatio, priceOutlier, priceExclusion, CONTENT_POINTS, isAvailable, retailerApplies, listingNamesModel, pageKey, PRICE_OUTLIER_FACTOR } from "./scoring.js";
 import { RETAILER_ORDER } from "./model.js";
 import { detectLanguage, LANGS } from "./language.js";
 import { keywordHealth } from "./keywords.js";
@@ -24,7 +24,7 @@ export const RULES = [
   { id: "out_of_stock", type: "risk", label: "Agotado en tienda",
     how: "La última lectura de la ficha (o el stock 1P de Amazon Vendor) dice agotado.", params: {} },
   { id: "price_above", type: "risk", label: "Precio por encima de la referencia",
-    how: "Precio actual por encima del precio de referencia de la misma variante (PVPR, tienda oficial o el más bajo en otra tienda).",
+    how: "Precio actual por encima del precio de referencia de la misma variante (PVPR o, si no hay, precio de la tienda oficial). No cuentan vendedores externos, fichas agotadas ni lecturas de más de 7 días.",
     params: { pct: { label: "% por encima", value: 10 } } },
   { id: "price_outlier", type: "risk", label: "Precio fuera de rango: revisar asociación",
     how: `Precio más de ${PRICE_OUTLIER_FACTOR} veces por encima o por debajo de la referencia de la variante. Casi siempre ` +
@@ -36,7 +36,7 @@ export const RULES = [
     params: { rating: { label: "Valoración menor que", value: 4 }, reviews: { label: "Mínimo de opiniones", value: 10 } } },
   { id: "content_gaps", type: "risk", label: "Ficha incompleta",
     how: "Ficha leída con pocas imágenes, descripción corta o un título sin el modelo.",
-    params: { images: { label: "Imágenes mínimas", value: 5 }, chars: { label: "Caracteres mínimos de descripción", value: 300 } } },
+    params: { images: { label: "Imágenes mínimas", value: CONTENT_POINTS.fullImages }, chars: { label: "Caracteres mínimos de descripción", value: CONTENT_POINTS.descriptionFull } } },
   { id: "content_language", type: "risk", label: "Contenido en otro idioma",
     how: "El título de la ficha está claramente en otro idioma (detector local por palabras; títulos dudosos no se marcan).",
     params: {} },
@@ -110,7 +110,7 @@ function finding(rule, { product = null, retailer = null, listing = null, eviden
 function uniquePages(listings) {
   const seen = new Map();
   for (const l of listings) {
-    const k = `${l.retailer}|${pageUrl(l) || l.listing_id}`;
+    const k = pageKey(l);
     if (!seen.has(k)) seen.set(k, l);
   }
   return [...seen.values()];
@@ -149,10 +149,11 @@ export function radarFindings(cat, products, config = defaultConfig()) {
         evidence: o.method === "amazon_vendor" ? "Stock 1P de Amazon = 0 unidades" : "La ficha muestra agotado", source: src }));
     }
     const pr = priceRatio(l);
-    if (pr?.outlier && on("price_outlier")) {
-      out.push(finding("price_outlier", { product: l.product, retailer: l.retailer, listing: l, value: pr.ratio * 100,
-        evidence: `${eur(o.price)} frente a ${eur(pr.ref.value)} (${pr.ref.basis}): índice ${fmt(pr.ratio * 100)}`, source: src }));
-    } else if (pr && on("price_above")) {
+    const odd = priceOutlier(l);
+    if (odd && on("price_outlier")) {
+      out.push(finding("price_outlier", { product: l.product, retailer: l.retailer, listing: l, value: odd.ratio * 100,
+        evidence: `${eur(o.price)} frente a ${eur(odd.ref.value)} (${odd.ref.basis}): índice ${fmt(odd.ratio * 100)}`, source: src }));
+    } else if (pr && !pr.excluded && on("price_above")) {
       const pct = (pr.ratio - 1) * 100;
       if (pct > c("price_above", "pct")) {
         out.push(finding("price_above", { product: l.product, retailer: l.retailer, listing: l, value: pct,
@@ -172,7 +173,7 @@ export function radarFindings(cat, products, config = defaultConfig()) {
       const gaps = [];
       if (isNum(o.image_count) && o.image_count < c("content_gaps", "images")) gaps.push(`${o.image_count} imágenes`);
       if (!o.has_aplus && isNum(o.description_chars) && o.description_chars < c("content_gaps", "chars")) gaps.push(`descripción de ${fmt(o.description_chars)} caracteres`);
-      if (o.title && l.product && !titleHasModel(o.title, l.product.model)) gaps.push("título sin el modelo");
+      if (o.title && l.product && !listingNamesModel(l)) gaps.push("título sin el modelo");
       if (gaps.length) {
         out.push(finding("content_gaps", { product: l.product, retailer: l.retailer, listing: l, value: gaps.length,
           evidence: gaps.join(", "), source: src }));
@@ -188,7 +189,8 @@ export function radarFindings(cat, products, config = defaultConfig()) {
     if (on("buybox_lost") && l.amazon?.dataAt && ["third_party", "none"].includes(l.amazon.buybox)) {
       out.push(finding("buybox_lost", { product: l.product, retailer: l.retailer, listing: l,
         evidence: l.amazon.buybox === "none" ? "Sin Buy Box" : `Buy Box de ${l.amazon.buybox_seller || "un tercero"}`,
-        source: { label: "Ficha Amazon.es", at: l.amazon.data_observed_at }, url: l.amazon.page_url || pageUrl(l) }));
+        source: l.amazon.source === "spapi_pricing" ? { label: "API de precios de Amazon", at: l.amazon.dataAt.toISOString() }
+          : { label: "Ficha Amazon.es", at: l.amazon.data_observed_at }, url: l.amazon.page_url || pageUrl(l) }));
     }
   }
 
@@ -211,7 +213,7 @@ export function radarFindings(cat, products, config = defaultConfig()) {
   if (on("price_spread")) {
     for (const p of products) {
       for (const v of p.variants) {
-        const priced = uniquePages(v.listings).filter((l) => isNum(l.obs?.price) && l.obs.price > 0);
+        const priced = uniquePages(v.listings).filter((l) => isNum(l.obs?.price) && l.obs.price > 0 && !priceExclusion(l) && !priceOutlier(l));
         if (new Set(priced.map((l) => l.retailer)).size < 2) continue;
         const lo = priced.reduce((a, b) => (b.obs.price < a.obs.price ? b : a));
         const hi = priced.reduce((a, b) => (b.obs.price > a.obs.price ? b : a));
@@ -275,11 +277,16 @@ export function radarFindings(cat, products, config = defaultConfig()) {
 const TYPE_ORDER = ["risk", "opportunity", "insight"];
 const RULE_ORDER = RULES.map((r) => r.id);
 
-/** Risks first, then opportunities, then insights; within a rule, the largest value first. */
+/** Rules where a lower value is the more serious case (rating, number of reviews, conversion). */
+const LOWEST_FIRST = new Set(["low_rating", "few_reviews", "traffic_conversion"]);
+const severity = (f) => (LOWEST_FIRST.has(f.rule) ? -(f.value ?? Infinity)
+  : f.rule === "price_outlier" && f.value > 0 ? Math.abs(Math.log(f.value / 100)) : Math.abs(f.value ?? 0));
+
+/** Risks first, then opportunities, then insights; within a rule, the most serious first. */
 export function sortFindings(list) {
   return [...list].sort((a, b) =>
     TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type) ||
     RULE_ORDER.indexOf(a.rule) - RULE_ORDER.indexOf(b.rule) ||
-    Math.abs(b.value ?? 0) - Math.abs(a.value ?? 0) ||
+    severity(b) - severity(a) ||
     String(a.product?.model || "").localeCompare(String(b.product?.model || ""), "es", { numeric: true }));
 }

@@ -13,7 +13,7 @@ import { OBS_STATUS, statusOf, reasonOf } from "../data/coverage.js";
 const eur = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR" });
 const dec1 = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const AVAIL = { in_stock: ["En stock", "ok"], limited: ["Stock limitado", "ok"], in_store_only: ["Solo en tienda física", "warn"],
-  out_of_stock: ["Agotado", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
+  out_of_stock: ["Agotado", "bad"], not_listed: ["Ya no está en la tienda", "bad"], preorder: ["Reserva", "warn"], unknown: ["Desconocido", "neutral"] };
 
 const SECTION_LOOK = { resumen: ["scorecard", 1], tiendas: ["store", 2], fichas: ["promos", 3], enlaces: ["links", 4] };
 
@@ -93,6 +93,8 @@ function buyboxCell(l) {
       a.other_offers_from != null ? ` · desde ${eur.format(a.other_offers_from)}` : ""));
 }
 
+const EXCLUDED = { third_party: "no cuenta: vendedor externo", out_of_stock: "no cuenta: agotado", stale: "no cuenta: lectura de más de 7 días" };
+
 function offers(p) {
   const ls = p.variants.flatMap((v) => v.listings);
   if (!ls.length) return emptyState("Sin enlaces de compra: no hay fichas de tienda que leer.");
@@ -122,7 +124,8 @@ function offers(p) {
         h("td", { class: "small" }, ref ? [eur.format(ref.value), h("div", { class: "muted" }, ref.basis)] : h("span", { class: "muted" }, "sin referencia")),
         h("td", { class: "num ind" }, idx == null ? "—"
           : h("span", { class: `ind-val tint b-${idx <= 100 ? "good" : idx <= 110 ? "mid" : "bad"}`, title: ps != null ? `Nota de precio ${Math.round(ps)}` : "" }, Math.round(idx)),
-          pr?.outlier && h("div", { class: "muted small" }, "fuera de rango: revisar asociación")),
+          pr?.outlier && h("div", { class: "muted small" }, "fuera de rango: revisar asociación"),
+          pr?.excluded && h("div", { class: "muted small", title: "Este precio no cuenta en la nota ni en el índice de precio" }, EXCLUDED[pr.excluded])),
         h("td", {}, av ? chip(av[0], `status ${av[1]}`) : "—"),
         h("td", {}, buyboxCell(l)),
         h("td", { class: "nowrap" }, o.review_count == null ? "—" : o.review_count === 0 ? h("span", { class: "muted small" }, "Sin opiniones")
@@ -134,7 +137,7 @@ function offers(p) {
           o.method === "amazon_pages" && h("div", { class: "muted" }, "lector Amazon.es (PC)"),
           o.method === "pc_browser" && h("div", { class: "muted" }, "lectura desde el PC"),
           o.method === "amazon_vendor" && h("div", { class: "muted" }, "Amazon Vendor (catálogo y stock 1P)"),
-          o.method === "spapi_pricing" && h("div", { class: "muted" }, "API de precios de Amazon (cada hora)")));
+          o.method === "spapi_pricing" && h("div", { class: "muted" }, "API de precios de Amazon (cada 6 horas)")));
     }))));
 }
 

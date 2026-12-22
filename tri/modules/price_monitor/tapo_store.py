@@ -77,7 +77,8 @@ def fetch_offers(http) -> tuple[list[Offer], Optional[str]]:
         except ValueError as e:
             return offers, f"página {page}: JSON no válido ({e})"
         if not batch:
-            return offers, None
+            # An empty first page is a store failure, not evidence that every product was withdrawn.
+            return offers, None if page > 1 else "la tienda devolvió un catálogo vacío"
         offers.extend(batch)
         if len(json.loads(res.text).get("products") or []) < PAGE_SIZE:
             return offers, None

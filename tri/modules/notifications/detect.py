@@ -28,6 +28,8 @@ UNAVAILABLE = {"out_of_stock", "not_listed"}
 BATCH = 2000
 OFFICIAL_STORE = re.compile(r"tp-?link|tapo|mercusys", re.I)   # official brand store on Amazon.es (web: amazonPages.js)
 FAILED_RUN_LOOKBACK = timedelta(days=7)
+DEAD_RUN_AFTER = timedelta(hours=4)      # longer than the longest job (catalogue, about 1 h; Actions limit 2 h)
+CLOUD_MODULES = ("price_monitor", "amazon_vendor", "catalogue_tplink_es", "catalogue_mercusys_es", "retail_pages")
 
 
 def _eur(v) -> str:
@@ -127,7 +129,7 @@ class Detector:
             return
         prev = self.db.scalars(select(PriceObservation).where(
             PriceObservation.retailer_id == r.retailer_id, PriceObservation.offer_key == r.offer_key,
-            PriceObservation.id < r.id).order_by(PriceObservation.id.desc()).limit(1)).first()
+            PriceObservation.source == r.source, PriceObservation.id < r.id).order_by(PriceObservation.id.desc()).limit(1)).first()
         if prev is None:
             return   # first reading of this offer: nothing changed
         c = self.ctx.listing(r.listing_id)
@@ -313,15 +315,22 @@ class Detector:
     # -- failed jobs (scraping_runs) ---------------------------------------------------------------------------
     def failed_runs(self, now: datetime) -> None:
         since = now - FAILED_RUN_LOOKBACK
-        for run in self.db.scalars(select(ScrapingRun).where(ScrapingRun.status == "failed",
-                                                             ScrapingRun.started_at >= since)):
+        # A cloud job killed half-way stays "running" for ever. PC jobs are left out: closing the laptop is normal.
+        dead = (ScrapingRun.status == "running") & (ScrapingRun.started_at < now - DEAD_RUN_AFTER) \
+            & ScrapingRun.module.in_(CLOUD_MODULES)
+        for run in self.db.scalars(select(ScrapingRun).where((ScrapingRun.status == "failed") | dead,
+                                                             ScrapingRun.started_at >= since)
+                                   .order_by(ScrapingRun.id)):
             err = self.db.scalar(select(ExtractionError.message).where(
                 ExtractionError.run_id == run.id, ExtractionError.severity == "error")
                 .order_by(ExtractionError.id.desc()).limit(1))
-            self._emit(topic="job_failed", dedup_key=f"run:{run.id}", severity="critical",
+            self._emit(topic="job_failed", severity="critical",
+                       # one notice per module and day: an hourly job that keeps failing is one problem
+                       dedup_key=f"run:{run.module}:{as_utc(run.started_at):%Y-%m-%d}",
                        occurred_at=run.finished_at or run.started_at,
                        title=f"Ha fallado la extracción «{run.module}»",
-                       body=str(err)[:500] if err else "Revisa el registro de la ejecución.",
+                       body=str(err)[:500] if err else "La ejecución no llegó a terminar." if run.status == "running"
+                       else "Revisa el registro de la ejecución.",
                        source_table="scraping_runs", source_id=run.id)
 
 

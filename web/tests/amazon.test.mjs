@@ -55,7 +55,7 @@ test("vendor catalog + stock fill Amazon listings without page data", async () =
   assert.equal(l1.obs.method, "amazon_vendor"); assert.equal(l1.obs.price, undefined);
   assert.equal(l2.obs.availability, "out_of_stock"); assert.equal(l2.obs.title, null);
   assert.equal(own.obs.method, undefined); assert.equal(other.obs, null);
-  assert.equal(contentScore(l1), 100);
+  assert.equal(contentScore(l1), null);   // Vendor data is not the page
 });
 
 test("hourly Pricing API fills Buy Box; vendor catalog and page reads add the rest", async () => {
@@ -72,7 +72,7 @@ test("hourly Pricing API fills Buy Box; vendor catalog and page reads add the re
   assert.equal(attachAmazonPricing([l1, l2]), 2);
   assert.equal(l1.amazon.buybox, "amazon"); assert.equal(l2.amazon.buybox, "third_party");   // newer than the page read
   assert.equal(l2.obs.rating, 4.5); assert.equal(l2.obs.review_count, 20); assert.equal(l2.obs.price, 24.9);
-  assert.equal(l1.obs.image_count, 6); assert.equal(l1.obs.content_from, "amazon_vendor"); assert.equal(contentScore(l1), 100);
+  assert.equal(l1.obs.image_count, 6); assert.equal(l1.obs.content_from, "amazon_vendor"); assert.equal(contentScore(l1), null);   // Vendor data is not the page
 });
 
 test("Buy Box held by TP-Link España Oficial is the brand's, also in readings stored as third party", async () => {
@@ -86,4 +86,24 @@ test("Buy Box held by TP-Link España Oficial is the brand's, also in readings s
   assert.equal(ls[0].amazon.buybox_seller, "TP-Link España Oficial");
   assert.equal(ls[1].amazon.buybox, "third_party");
   assert.equal(ls[1].amazon.buybox_seller, "AOTHER");
+});
+
+test("no comparison with a previous period that has fewer days of data", () => {
+  const rows = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => ({ account: "es", asin: "B1", day: day(from + i), ordered_revenue: 10 }));
+  const { rows: [r] } = asinSummary(normaliseAmazon({ daily: rows(20, 28) }), { days: 7 });
+  assert.equal(r.revenue, 70); assert.equal(r.prevRevenue, null); assert.equal(totals([r]).prevRevenue, null);
+  assert.equal(asinSummary(normaliseAmazon({ daily: rows(15, 28) }), { days: 7 }).rows[0].prevRevenue, 70);
+});
+
+test("a recent 'no offers' from the Pricing API is not replaced by an older page or by 1P stock", async () => {
+  const { attachAmazonVendor, attachAmazonPricing } = await import("../js/data/amazon.js");
+  const { attachAmazonPages } = await import("../js/data/amazonPages.js");
+  const l = { retailer: "Amazon", asin: "B1", obs: { method: "spapi_pricing", price: null, availability: "out_of_stock",
+    data_observed_at: "2026-12-21T10:00:00Z", extra: { buybox: "none", offers: 0 } } };
+  attachAmazonPages([l], { rows: [{ asin: "B1", dataAt: new Date("2026-12-20T10:00:00Z"), price: 49.99, availability_status: "in_stock",
+    title: "Tapo C200", buybox: "amazon" }] });
+  attachAmazonVendor([l], normaliseAmazon({ daily: [{ account: "es", asin: "B1", day: day(28), sellable_on_hand_units: 5 }] }));
+  attachAmazonPricing([l]);
+  assert.equal(l.obs.price, null); assert.equal(l.obs.availability, "out_of_stock"); assert.equal(l.obs.title, "Tapo C200");
+  assert.equal(l.amazon.buybox, "none");
 });

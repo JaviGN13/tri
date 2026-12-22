@@ -19,11 +19,39 @@ log = logging.getLogger(__name__)
 BATCH = 500
 
 
+# What identifies a row besides its number. The copy matches rows by number, so before writing anything it checks
+# that the same number means the same thing in both databases; otherwise children would hang from the wrong parent.
+NATURAL_KEYS = {"brands": ["name"], "retailers": ["name"], "categories": ["source", "path"],
+                "products": ["source", "product_key"], "product_variants": ["product_id", "variant_key"],
+                "retailer_listings": ["variant_id", "original_url"]}
+
+
+class IncompatibleCopy(RuntimeError):
+    """The target already numbers its rows differently: nothing was copied."""
+
+
+def check_same_ids(src, target_engine, src_tables: set[str]) -> None:
+    for name, keys in NATURAL_KEYS.items():
+        if name not in src_tables:
+            continue
+        table = Base.metadata.tables[name]
+        query = select(table.c.id, *[table.c[k] for k in keys])
+        with src.connect() as s, target_engine.connect() as t:
+            source, target = ({r[0]: tuple(r[1:]) for r in conn.execute(query)} for conn in (s, t))
+        differ = sorted(i for i in source.keys() & target.keys() if source[i] != target[i])
+        ids = {v: k for k, v in target.items()}
+        moved = [i for i, key in source.items() if i not in target and key in ids]
+        if differ or moved:
+            raise IncompatibleCopy(f"{name}: {len(differ) + len(moved)} rows have a different id in the target "
+                                   f"(e.g. id {(differ + moved)[0]}). Nothing was copied.")
+
+
 def copy_database(source_url: str, target_engine) -> dict[str, dict[str, int]]:
     src = create_engine(normalize_db_url(source_url), future=True)
     src_tables = set(inspect(src).get_table_names())
     pg = target_engine.dialect.name == "postgresql"
     stats: dict[str, dict[str, int]] = {}
+    check_same_ids(src, target_engine, src_tables)
     for table in Base.metadata.sorted_tables:
         if table.name not in src_tables:
             stats[table.name] = {"source": 0, "inserted": 0, "already_there": 0}

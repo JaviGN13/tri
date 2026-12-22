@@ -4,7 +4,18 @@
 import { h, clear } from "./core/dom.js";
 import { networkCanvas } from "./core/network.js";
 
-const SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm";
+// Official npm build kept in the repository: the page that handles the session runs no code from other servers.
+const SUPABASE_JS = "js/vendor/supabase-js-2.120.0.js";
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.onload = resolve;
+    el.onerror = () => reject(new Error("No se pudo cargar el módulo de acceso. Recarga la página."));
+    document.head.append(el);
+  });
+}
 
 export async function initAuth() {
   const cfg = window.TRI_CONFIG || {};
@@ -14,15 +25,15 @@ export async function initAuth() {
   const authHash = new URLSearchParams(location.hash.startsWith("#/") ? "" : location.hash.slice(1));
   const mustSetPassword = ["invite", "recovery"].includes(authHash.get("type"));
 
-  const { createClient } = await import(SUPABASE_JS);
+  await loadScript(SUPABASE_JS);
+  const { createClient } = window.supabase;
   const client = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   });
   const { data } = await client.auth.getSession();
   if (authHash.has("access_token") || authHash.has("error")) history.replaceState(null, "", location.pathname + "#/");
-  if (authHash.get("error_description")) {
-    sessionStorage.setItem("tri_auth_error", authHash.get("error_description"));
-  }
+  // Fixed text: anyone can write a link with their own message in the address.
+  if (authHash.has("error")) sessionStorage.setItem("tri_auth_error", "El enlace no es válido o ha caducado. Pide uno nuevo.");
   return { mode: "supabase", client, user: data.session?.user ?? null, mustSetPassword };
 }
 

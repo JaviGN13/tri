@@ -33,10 +33,12 @@ def _values(o) -> tuple:
             sorted(o.promo_labels or []))
 
 
-def latest_by_offer(db, retailer_id: int) -> dict[str, PriceObservation]:
-    """Latest observation of each offer of a retailer (one query)."""
+def latest_by_offer(db, retailer_id: int, source: str) -> dict[str, PriceObservation]:
+    """Latest observation of each offer of a retailer from one source (one query). Each source keeps its own history:
+    an API and a page show different fields, so comparing one with the other would record changes that never happened."""
     sub = (select(PriceObservation.offer_key, func.max(PriceObservation.id).label("mid"))
-           .where(PriceObservation.retailer_id == retailer_id).group_by(PriceObservation.offer_key).subquery())
+           .where(PriceObservation.retailer_id == retailer_id, PriceObservation.source == source)
+           .group_by(PriceObservation.offer_key).subquery())
     rows = db.scalars(select(PriceObservation).join(sub, PriceObservation.id == sub.c.mid)).all()
     return {r.offer_key: r for r in rows}
 
@@ -49,7 +51,7 @@ def record_offers(db, run: ScrapingRun, retailer: Retailer, offers: Iterable, so
         select(RetailerListing).where(RetailerListing.retailer_id == retailer.id,
                                       RetailerListing.active.is_(True),
                                       RetailerListing.retailer_product_id.is_not(None)))}
-    latest = latest_by_offer(db, retailer.id)
+    latest = latest_by_offer(db, retailer.id, source)
     stats = {"offers": 0, "new": 0, "changed": 0, "unchanged": 0, "not_listed": 0, "linked_to_wtb": 0,
              "price_changes": 0, "stock_changes": 0, "promo_changes": 0}
     seen = set()
@@ -122,7 +124,8 @@ def run_monitor(retailers: Optional[list[str]] = None) -> dict:
             from tri.modules.amazon_vendor import pricing
             client, marketplace_id, reason = pricing.seller_client()
             if client is None:
-                report[name] = {"status": "no_source", "reason": reason}
+                report[name] = {"status": "failed", "error": reason}   # it has a source, but it is not configured
+                failed = True
                 continue
             offers, error, extra = pricing.read_amazon(db, run, retailer, client, marketplace_id)
             source = pricing.SOURCE
@@ -134,7 +137,8 @@ def run_monitor(retailers: Optional[list[str]] = None) -> dict:
         failed |= status != "ok"
         report[name] = {"status": status, **({"error": error} if error else {}), **stats, **extra}
         log.info("Price monitor %s: %s", name, report[name])
-    run.status = "partial" if failed else "completed"
+    read = any(r["status"] in ("ok", "partial") for r in report.values())
+    run.status = "completed" if not failed else "partial" if read else "failed"
     run.finished_at, run.stats = utcnow(), report
     db.commit()
     return {"run_id": run.id, "requests": http.requests_made, "retailers": report}

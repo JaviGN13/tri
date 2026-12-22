@@ -153,6 +153,14 @@ def read_page(page, retailer: str, t: dict) -> tuple[str, Optional[object], Opti
     return "ok", offer, None
 
 
+def run_status(stats: dict) -> str:
+    """failed: pages were tried and none gave a price; partial: some shop stopped or gave nothing."""
+    tried = [s for s in stats.values() if s.get("read") or s.get("status") == "error"]
+    if tried and not any(s.get("ok") for s in tried):
+        return "failed"
+    return "partial" if any(s.get("stopped") or not s.get("ok") for s in tried) else "completed"
+
+
 def run_browser_monitor(minutes: float = 45, retailers: Optional[list[str]] = None, headless: bool = True,
                         channel: Optional[str] = None, delay: tuple[float, float] = (8, 20),
                         max_pages: Optional[int] = None, allow_local_db: bool = False) -> dict:
@@ -233,7 +241,7 @@ def run_browser_monitor(minutes: float = 45, retailers: Optional[list[str]] = No
             ctx.close()
     def finish():
         run.finished_at, run.stats = utcnow(), stats
-        run.status = "partial" if any(isinstance(v, dict) and v.get("stopped") for v in stats.values()) else "completed"
+        run.status = run_status(stats)
         db.commit()
     save(db, finish)
-    return {"run_id": run.id, "pages_read": pages_done, "retailers": stats}
+    return {"run_id": run.id, "status": run.status, "pages_read": pages_done, "retailers": stats}

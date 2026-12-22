@@ -7,10 +7,11 @@ marked `unverifiable_blocked` and the original URL from tp-link.com is kept as t
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import Optional
 from urllib.parse import urlsplit
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 
 from tri.core.http import PoliteClient
 from tri.core.retailers import classify_link, extract_asin, extract_retailer_product_id, identify_retailer
@@ -52,7 +53,13 @@ def _status(res) -> tuple[str, Optional[str]]:
     return "error", f"HTTP {res.status}"
 
 
+RECHECK_DAYS = 6       # links that could be read are read again by the weekly run
+READABLE = ("verified", "verified_redirect_generic", "broken")
+
+
 def verify_links(limit: Optional[int] = None, retailer: Optional[str] = None, recheck: bool = False) -> dict:
+    """Check links never checked, those that failed, and those readable before whose last check is old (a page can
+    disappear). Links the retailer refused to answer are only tried again with ``recheck``."""
     init_db()
     db = get_session()
     run = ScrapingRun(module="verify_wtb_links", params={"limit": limit, "retailer": retailer})
@@ -63,7 +70,10 @@ def verify_links(limit: Optional[int] = None, retailer: Optional[str] = None, re
     if retailer:
         q = q.join(Retailer).where(Retailer.name == retailer)
     if not recheck:
-        q = q.where(RetailerListing.verification_status.in_(("not_checked", "error", "unverifiable_network")))
+        old = utcnow() - timedelta(days=RECHECK_DAYS)
+        q = q.where(or_(RetailerListing.verification_status.in_(("not_checked", "error", "unverifiable_network")),
+                        and_(RetailerListing.verification_status.in_(READABLE),
+                             or_(RetailerListing.last_verified_at.is_(None), RetailerListing.last_verified_at < old))))
     rows = db.scalars(q.order_by(RetailerListing.id)).all()
     if limit:
         rows = rows[:limit]
@@ -94,6 +104,10 @@ def verify_links(limit: Optional[int] = None, retailer: Optional[str] = None, re
                 dead_hosts.add(host)
             consecutive_blocks[host] = consecutive_blocks.get(host, 0) + 1 if st == "unverifiable_blocked" else 0
         old_final, old_status = l.final_url, l.verification_status
+        if old_status in READABLE and st not in READABLE:
+            # A refused or failed visit says nothing new about a link that was read before: keep what is known.
+            counts[f"kept_{st}"] = counts.get(f"kept_{st}", 0) + 1
+            continue
         l.verification_status = st
         l.last_verified_at = utcnow()
         if res is not None:

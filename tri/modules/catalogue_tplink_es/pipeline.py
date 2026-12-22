@@ -119,6 +119,7 @@ class CataloguePipeline:
         self.products: "OrderedDict[str, ProductRec]" = OrderedDict()
         self.nav: list[NavLink] = []
         self.listing_pages_done = 0
+        self.incomplete = 0      # menu sections and listing pages that could not be read in this run
         self.run = self._start_run(resume)
 
     # ---- bookkeeping
@@ -161,6 +162,7 @@ class CataloguePipeline:
         for sec in tplink_es.sections.values():
             if sec not in found:
                 self.error("nav", f"Section '{sec}' not found in navigation menu", home)
+                self.incomplete += 1
         for n in self.nav:
             if not n.is_listing:
                 self.error("nav", f"Menu link is not a product listing; skipped ({n.category} > {n.subcategory})",
@@ -190,6 +192,7 @@ class CataloguePipeline:
             res = self.http.get(purl)
             if not res.ok:
                 self.error("listing", f"Listing page failed: {res.error or res.status}", purl)
+                self.incomplete += 1
                 self._checkpoint("listing", purl, "failed")
                 continue
             prods, pages = parse_listing(res.text, purl)
@@ -197,6 +200,7 @@ class CataloguePipeline:
             self._checkpoint("listing", purl, "done")
             if not prods:
                 self.error("listing", "Listing page has no products", purl, severity="warning")
+                self.incomplete += 1
             items.extend(prods)
             todo.extend(p for p in pages if p not in seen_pages)
         return items
@@ -316,19 +320,19 @@ class CataloguePipeline:
                     self.error("detail", f"Detail page shows version '{d.current_version}' instead of "
                                          f"'{v.hardware_version}'; detail WTB ignored, listing WTB kept",
                                v.url, p.model, "warning")
-                    v.detail_ok, v.detail_wtb = True, None
+                    v.detail_ok, v.detail_wtb = False, None   # links seen before are not marked as removed
                     continue
                 active_url = next((u for _, u, act in d.packs if act), None)
                 if not v.pack_label and active_url and "-pack)" in active_url.lower():
                     self.error("detail", "Detail page shows a multi-pack instead of the single unit; detail WTB "
                                          "ignored, listing WTB kept", v.url, p.model, "warning")
-                    v.detail_ok, v.detail_wtb = True, None
+                    v.detail_ok, v.detail_wtb = False, None   # links seen before are not marked as removed
                     continue
                 active = next((lbl for lbl, _, act in d.packs if act), None)
                 if v.pack_label and active and active.lower() != v.pack_label.lower():
                     self.error("detail", f"Detail page shows pack '{active}' instead of '{v.pack_label}'; "
                                          f"detail WTB ignored, listing WTB kept", v.url, p.model, "warning")
-                    v.detail_ok, v.detail_wtb = True, None
+                    v.detail_ok, v.detail_wtb = False, None   # links seen before are not marked as removed
                     continue
                 v.detail_ok, v.detail_wtb = True, d.wtb
                 if p.detail_title is None:
@@ -428,8 +432,12 @@ class CataloguePipeline:
                 for k in stats_l:
                     stats[k] += stats_l[k]
             self.db.commit()
-        # Full runs: products that were in the DB but are no longer listed on the site.
-        if not self.only:
+        # Full runs: products that were in the DB but are no longer listed on the site. Only when every menu section
+        # and listing page was read: a page that failed is not evidence that its products are gone.
+        if not self.only and self.incomplete:
+            self.error("listing", f"{self.incomplete} menu sections or listing pages could not be read; products not "
+                                  f"seen in this run keep their status", severity="warning")
+        elif not self.only:
             gone = self.db.scalars(select(Product).where(Product.source == self.SOURCE,
                                                          Product.last_seen < now,
                                                          Product.status != "not_listed")).all()

@@ -1,6 +1,6 @@
-name: Precios, stock y promos (cada hora)
+name: Precios, stock y promos (cada 6 horas)
 
-# Hourly reading of price, stock and promotions of the monitored retailers (tri/modules/price_monitor).
+# Reading every 6 hours of price, stock and promotions of the monitored retailers (tri/modules/price_monitor).
 # Sources: Tienda Oficial Tapo (Shopify /products.json) and Amazon (Seller Product Pricing API: price and Buy Box
 # of every Where to Buy ASIN). The other retailers are read from the PC (monitor-prices-pc).
 # Data goes only to the database in TRI_DATABASE_URL (Supabase). Nothing is committed back (an hourly
@@ -11,7 +11,9 @@ name: Precios, stock y promos (cada hora)
 
 on:
   schedule:
-    - cron: "17 * * * *"   # every hour at :17 (away from the busy top of the hour)
+    # 4 a day: a private repository on the Free plan has 2,000 minutes a month, and GitHub was already starting the
+    # hourly schedule only 4-5 times a day.
+    - cron: "17 5,11,17,23 * * *"
   workflow_dispatch:
     inputs:
       retailer:

@@ -3,6 +3,7 @@
 
 import { parseDate } from "../core/format.js";
 import { LANGS } from "./language.js";
+import { CONTENT_POINTS } from "./scoring.js";
 
 /** Who holds the featured offer ("Buy Box"). */
 export const BUYBOX_ES = {
@@ -42,7 +43,7 @@ export function buyboxOf(p) {
 }
 
 /** Content checks: what a complete Amazon page should have. Thresholds are TRI defaults, not Amazon rules. */
-export const CONTENT_RULES = { images: 7, bullets: 5 };
+export const CONTENT_RULES = { images: CONTENT_POINTS.fullImages, bullets: 5 };
 
 /** Content blocks whose language is checked (tri/modules/amazon_pages/content_lang.py). */
 export const LANG_SECTIONS = { aplus: "A+", brand_story: "Brand Story", images: "Imágenes" };
@@ -166,10 +167,13 @@ export function attachAmazonPages(listings, pages) {
     l.amazon = p;
     n++;
     const o = l.obs;
-    const hasOwn = o && (o.price != null || o.review_count != null || o.title != null);
+    // "No offers / out of stock" from the Pricing API is data too: an older page read must not replace it.
+    const obsAt = parseDate(o?.data_observed_at);
+    const hasOwn = o && (o.price != null || o.review_count != null || o.title != null ||
+      (o.availability != null && obsAt && !(p.dataAt > obsAt)));
     if (!p.dataAt) continue;
     if (hasOwn) {   // e.g. hourly price from the Pricing API: the page read adds what that source lacks
-      const add = { rating: p.rating, review_count: p.rating_count, title: p.title, image_count: p.image_count,
+      const add = { recommended_price: p.list_price_type === "recommended" ? p.list_price : null, rating: p.rating, review_count: p.rating_count, title: p.title, image_count: p.image_count,
         description_chars: p.description_chars, bullet_count: p.bullet_count, has_video: p.has_video, has_aplus: p.has_aplus, has_brand_story: p.has_brand_story };
       for (const [k, v] of Object.entries(add)) if (o[k] == null && v != null) o[k] = v;
       continue;
