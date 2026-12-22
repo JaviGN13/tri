@@ -177,7 +177,7 @@ def main(argv=None) -> int:
             print(e)
             return 2
         print(json.dumps(stats, indent=2, ensure_ascii=False))
-        return 3 if stats["captcha"] else 0
+        return 3 if stats["captcha"] else 1 if stats["error"] and not stats["ok"] else 0
     elif a.cmd in ("amazon-check", "amazon-sync"):
         from tri.modules.amazon_vendor.config import ConfigError
         from tri.modules.amazon_vendor.pipeline import run as amazon_run
@@ -194,7 +194,9 @@ def main(argv=None) -> int:
             write_config_error(str(exc))
             return 2
         print(json.dumps(res, indent=2, ensure_ascii=False))
-        return 0 if any(v == "auth_ok" for v in res["accounts"].values()) else 1
+        # The check only reports permissions; the sync must be red when an account or every report failed.
+        bad = "auth_failed" in res["accounts"].values() or res["status"] == "failed"
+        return 1 if (bad if a.cmd == "amazon-sync" else "auth_ok" not in res["accounts"].values()) else 0
     elif a.cmd == "scrape-mercusys":
         from tri.modules.catalogue_mercusys_es.pipeline import MercusysPipeline
         only = [x.strip() for x in a.only.split(",")] if a.only else None
@@ -240,7 +242,9 @@ def main(argv=None) -> int:
             print(exc)
             return 2
         print(json.dumps(res, indent=2, ensure_ascii=False))
-        return 3 if any(isinstance(v, dict) and v.get("stopped") for v in res["retailers"].values()) else 0
+        if any(v.get("stopped") for v in res["retailers"].values()):
+            return 3
+        return 1 if res["status"] == "failed" else 0
     elif a.cmd == "notify":
         from tri.modules.notifications.pipeline import run_notifications
         print(json.dumps(run_notifications(backfill_hours=a.backfill_hours, send_email=not a.no_email),

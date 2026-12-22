@@ -126,6 +126,11 @@ def _run_reports(db, client: SpApiClient, cfg: SpApiConfig, run_id: int, keys: l
                 req.error_message = rep.fatal_reason(client, info)
         except SpApiError as exc:
             req.status, req.http_status, req.error_code, req.error_message = "error", exc.status, exc.code, exc.message
+        except Exception as exc:   # one unreadable report never loses the others
+            db.rollback()
+            req.status, req.finished_at = "error", utcnow()
+            req.error_message = f"{type(exc).__name__} al leer el informe"
+            log.warning("[%s] %s: %s", acc, spec.key, type(exc).__name__)
         db.commit()
         log.info("[%s] %s %s..%s: %s, rows=%s", acc, spec.key, req.data_start and req.data_start.date(),
                  req.data_end and req.data_end.date(), req.status, req.rows if req.rows is not None else "-")
@@ -197,6 +202,18 @@ def check_pricing(db, client: SpApiClient, cfg: SpApiConfig, asin: str, run_id: 
     return status
 
 
+def run_status(accounts: dict, stats: dict) -> str:
+    """failed: no account could log in, or no report asked for gave data; partial: an account or a report failed."""
+    if "auth_ok" not in accounts.values():
+        return "failed"
+    results = Counter()
+    for key, n in stats.items():
+        results[key.rsplit(":", 1)[-1]] += n
+    if results and not results["DONE"] and results["error"] + results["unauthorised"]:
+        return "failed"
+    return "partial" if "auth_failed" in accounts.values() or results["error"] or results["unauthorised"] else "completed"
+
+
 def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = None,
         keys: list[str] | None = None, catalog: bool = True, today: date | None = None) -> dict:
     cfg = load_config()
@@ -237,7 +254,8 @@ def run(mode: str = "sync", days: int = 14, only_accounts: list[str] | None = No
             for c in {id(x): x for x in (catalog_client, pricing_client) if x}.values():
                 out.setdefault("pricing_api", {})[c.account.label] = check_pricing(db, c, cfg, sorted(all_asins)[0], run.id)
     run.finished_at = utcnow()
-    run.status = "completed" if any(v == "auth_ok" for v in out["accounts"].values()) else "failed"
+    run.status = run_status(out["accounts"], stats)
+    out["status"] = run.status
     out["reports"] = dict(stats)
     run.stats = out
     db.commit()

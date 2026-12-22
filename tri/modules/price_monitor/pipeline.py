@@ -122,7 +122,8 @@ def run_monitor(retailers: Optional[list[str]] = None) -> dict:
             from tri.modules.amazon_vendor import pricing
             client, marketplace_id, reason = pricing.seller_client()
             if client is None:
-                report[name] = {"status": "no_source", "reason": reason}
+                report[name] = {"status": "failed", "error": reason}   # it has a source, but it is not configured
+                failed = True
                 continue
             offers, error, extra = pricing.read_amazon(db, run, retailer, client, marketplace_id)
             source = pricing.SOURCE
@@ -134,7 +135,8 @@ def run_monitor(retailers: Optional[list[str]] = None) -> dict:
         failed |= status != "ok"
         report[name] = {"status": status, **({"error": error} if error else {}), **stats, **extra}
         log.info("Price monitor %s: %s", name, report[name])
-    run.status = "partial" if failed else "completed"
+    read = any(r["status"] in ("ok", "partial") for r in report.values())
+    run.status = "completed" if not failed else "partial" if read else "failed"
     run.finished_at, run.stats = utcnow(), report
     db.commit()
     return {"run_id": run.id, "requests": http.requests_made, "retailers": report}
