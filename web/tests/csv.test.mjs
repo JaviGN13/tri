@@ -11,7 +11,7 @@ test("text from other sites never becomes an Excel formula", () => {
 });
 
 test("numbers keep their sign", () => {
-  assert.equal(cell(-12.5), "-12.5");
+  assert.equal(cell(-12.5), "-12,5");
   assert.equal(cell("-12,5 %"), "-12,5 %");
   assert.equal(cell("Tapo C200"), "Tapo C200");
 });

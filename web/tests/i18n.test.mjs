@@ -7,7 +7,7 @@ globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v
 globalThis.document = { documentElement: { lang: "es" } };
 const { translate, setLang, getLang, LANGS } = await import("../js/core/i18n.js");
 const { EXACT_ZH } = await import("../js/core/i18n-zh.js");
-const { INDICATORS } = await import("../js/data/scoring.js");
+const { INDICATORS, METHOD_VERSION } = await import("../js/data/scoring.js");
 
 test("the switch offers Spanish, English and Chinese", () => {
   assert.deepEqual(LANGS, ["es", "en", "zh"]);
@@ -36,9 +36,18 @@ test("English still works", () => {
 });
 
 test("every Chinese phrase has an English one (same Spanish key)", async () => {
-  const src = (await import("node:fs")).readFileSync(new URL("../js/core/i18n.js", import.meta.url), "utf8");
+  const { readFileSync } = await import("node:fs");
+  const src = ["i18n.js", "i18n-more.js"].map((f) => readFileSync(new URL(`../js/core/${f}`, import.meta.url), "utf8")).join("\n");
   setLang("en");
   const indicatorTexts = new Set(Object.values(INDICATORS).flatMap((i) => [i.label, i.how]));
   const missing = Object.keys(EXACT_ZH).filter((k) => translate(k) === k && !src.includes(JSON.stringify(k)) && !indicatorTexts.has(k));
   assert.deepEqual(missing, []);
+});
+
+test("counts of retailers do not swallow longer phrases", () => {
+  setLang("en");
+  assert.equal(translate("3 tiendas"), "3 retailers");
+  assert.ok(!translate("411 productos · 480 variantes · puntuación en todas las tiendas").includes("todas"));
+  for (const lang of ["en", "zh"]) { setLang(lang); assert.notEqual(translate(METHOD_VERSION.notes), METHOD_VERSION.notes); }
+  setLang("es");
 });

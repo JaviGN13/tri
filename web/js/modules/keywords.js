@@ -4,11 +4,12 @@
 import { h, select } from "../core/dom.js";
 import { num, pct, fold } from "../core/format.js";
 import { downloadCsv } from "../core/csv.js";
-import { pageHeader, emptyState, chip, kpi } from "../core/ui.js";
+import { pageHeader, emptyState, chip, kpi, searchBox } from "../core/ui.js";
 import { RETAILER_ORDER } from "../data/model.js";
 import { keywordHealth, healthSummary } from "../data/keywords.js";
 
 const MAX_ROWS = 300;
+const FILTERS = ["q", "priority", "subcat", "intent", "retailer", "status"];
 
 function cell(c) {
   if (!c) return h("td", { class: "num muted" }, "—");
@@ -58,14 +59,14 @@ export default {
     return [
       header,
       h("div", { class: "filters" },
-        h("input", { type: "search", class: "search", placeholder: "Buscar keyword…", value: params.q || "", "aria-label": "Buscar keyword",
-          onchange: (e) => set({ q: e.target.value }) }),
+        searchBox(params.q, "Buscar keyword…", set, "Buscar keyword"),
         select("Prioridad", [["A", "Prioridad A"], ["B", "Prioridad B"], ["C", "Prioridad C"]], params.priority, (v) => set({ priority: v })),
         select("Subcategoría", subcats, params.subcat, (v) => set({ subcat: v })),
         select("Intención", intents, params.intent, (v) => set({ intent: v })),
         select("Tienda", RETAILER_ORDER.filter((r) => cat.retailers.includes(r)), params.retailer, (v) => set({ retailer: v })),
         select("Estado", [["missing", "En ningún título"], ["present", "En algún título"], ["unchecked", "Sin títulos que revisar"]],
           params.status, (v) => set({ status: v })),
+        FILTERS.some((k) => params[k]) && h("button", { class: "btn link", onclick: () => set(Object.fromEntries(FILTERS.map((k) => [k, ""]))) }, "Quitar filtros"),
         h("button", { class: "btn", onclick: () => downloadCsv("TRI_salud_keywords.csv", csv, rows) }, "Exportar CSV")),
       h("div", { class: "kpis" },
         kpi("Keywords", sum.keywords, `${num(sum.checked)} con títulos que revisar`),

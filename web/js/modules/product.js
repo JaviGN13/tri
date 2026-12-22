@@ -4,7 +4,7 @@
 import { h, extLink } from "../core/dom.js";
 import { num, dateTime } from "../core/format.js";
 import { buildHash } from "../core/router.js";
-import { productTitle, chip, emptyState, variantLinks, gapHints, retailerLink } from "../core/ui.js";
+import { productTitle, chip, emptyState, variantLinks, gapHints, retailerLink, backLink } from "../core/ui.js";
 import { scoreboard, scoreHead, scoreCells, viewToggle, donut, stars, status, badge, revealDetail } from "../core/scorecard.js";
 import { productScore, retailerApplies, priceRatio, priceScore } from "../data/scoring.js";
 import { BUYBOX_ES } from "../data/amazonPages.js";
@@ -148,13 +148,12 @@ export default {
   description: "Todo sobre un producto en una página.",
   render({ cat, params, set, back }) {
     const p = cat.products.find((x) => String(x.id) === String(params.id));
-    const backLink = h("a", { class: "back", href: back || buildHash("products"),
-      onclick: (e) => { if (back) { e.preventDefault(); history.back(); } } }, "← Volver a la lista");
-    if (!p) return [backLink, emptyState("Este producto no existe o ya no está activo en el catálogo.")];
+    const goBack = backLink(back, "products");
+    if (!p) return [goBack, emptyState("Este producto no existe o ya no está activo en el catálogo.")];
     document.title = `${p.model} · TRI`;
     const s = productScore(p, cat.retailers);
     return [
-      h("div", { class: "page-top" }, backLink, h("div", { class: "actions" }, jumpNav(), viewToggle(params, set))),
+      h("div", { class: "page-top" }, goBack, h("div", { class: "actions" }, jumpNav(), viewToggle(params, set))),
       h("div", { class: "product-layout" },
         factSheet(p, s),
         h("div", { class: "product-main" },

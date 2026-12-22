@@ -1,5 +1,8 @@
 // CSV download (UTF-8 with BOM and ";" separator so Excel in Spanish opens it correctly).
 
+/** Numbers with a decimal comma and at most 4 decimals, so Excel in Spanish reads them as numbers. */
+const cell = (v) => (typeof v === "number" ? (Number.isFinite(v) ? String(Number(v.toFixed(4))).replace(".", ",") : "") : v);
+
 export function toCsv(columns, rows) {
   const esc = (v) => {
     if (v === null || v === undefined) return "";
@@ -9,7 +12,7 @@ export function toCsv(columns, rows) {
     return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [columns.map((c) => esc(c.label)).join(";")];
-  for (const r of rows) lines.push(columns.map((c) => esc(typeof c.value === "function" ? c.value(r) : r[c.key])).join(";"));
+  for (const r of rows) lines.push(columns.map((c) => esc(cell(typeof c.value === "function" ? c.value(r) : r[c.key]))).join(";"));
   return "﻿" + lines.join("\r\n");
 }
 

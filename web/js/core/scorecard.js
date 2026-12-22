@@ -86,13 +86,15 @@ function indicatorCell(id, m, retailer = "") {
   return td;
 }
 
-/** Sortable header: params.sort = "key" or "-key" (descending). */
+const ariaSort = (key, cur = "") => (cur === key ? "ascending" : cur === `-${key}` ? "descending" : null);
+
+/** Sortable header, a button so it also works with the keyboard: params.sort = "key" or "-key" (descending). */
 export function sortHeader(label, key, params, set, cls = "") {
   const cur = params.sort || "";
   const active = cur === key || cur === `-${key}`;
   const next = cur === `-${key}` ? key : `-${key}`;
-  return h("th", { class: `sortable ${cls} ${active ? "sorted" : ""}`, onclick: () => set({ sort: next }), title: "Ordenar" },
-    label, active ? (cur.startsWith("-") ? " ↓" : " ↑") : "");
+  return h("th", { class: `sortable ${cls} ${active ? "sorted" : ""}`, onclick: () => set({ sort: next }), title: "Ordenar", "aria-sort": ariaSort(key, cur) },
+    h("button", { type: "button", class: "th-sort", dataset: { focusKey: `sort-${key}` } }, label, active ? (cur.startsWith("-") ? " ↓" : " ↑") : ""));
 }
 
 export function sortRows(rows, sort, accessors) {
@@ -139,7 +141,8 @@ export function scoreHead(lead, params, set) {
     PILLARS.map((p) => h("th", { class: `grp c-${p.color}`, colspan: d ? 1 + indicatorsOf(p.id, params.retailer).length : 1, title: p.how },
       dot(), h("span", { class: "grp-name" }, p.label),
       p.status !== "live" && h("span", { class: "grp-note" }, "datos parciales"))),
-    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how }, dot(), h("span", { class: "grp-name" }, OVERALL.label)));
+    h("th", { class: `grp c-${OVERALL.color}`, rowspan: 2, title: OVERALL.how, "aria-sort": ariaSort("overall", params.sort) }, dot(),
+      h("button", { type: "button", class: "th-sort grp-name", dataset: { focusKey: "sort-overall" } }, OVERALL.label)));
   const sub = h("tr", { class: "sub-row" },
     PILLARS.map((p) => [
       (() => { const th = sortHeader("Nota", p.id, params, set, `score-h c-${p.color} first`); th.title = p.how; return th; })(),
@@ -307,13 +310,13 @@ const colorOf = (key) => key === "overall" ? OVERALL.color
 
 /**
  * Scrolls to the table behind a block and makes that block's column flash, so the click visibly lands somewhere.
- * `where` = the element holding the table (or a CSS selector inside `root`).
+ * `where` = the element holding the table (or a CSS selector inside `root`). `jump: false` = leave page and focus where they are.
  */
-export function revealDetail(where, key, root = document) {
+export function revealDetail(where, key, root = document, { jump = true } = {}) {
   const box = typeof where === "string" ? root.querySelector(where) : where;
   if (!box) return;
   const smooth = !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  box.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });   // .table-wrap has scroll-margin-top
+  if (jump) box.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });   // .table-wrap has scroll-margin-top
   const cells = [...box.querySelectorAll(`.c-${colorOf(key)}:is(th, td)`)];
   cells.forEach((c) => { c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); });
   setTimeout(() => cells.forEach((c) => c.classList.remove("flash")), 2000);
@@ -325,7 +328,7 @@ export function revealDetail(where, key, root = document) {
     scroller.scrollTo({ left: Math.max(0, sorted.offsetLeft - lead - 16), behavior: smooth ? "smooth" : "auto" });
   }
   // Keyboard users land on the column they asked for (its header), not on the top of the page.
-  if (sorted) { sorted.tabIndex = -1; sorted.focus({ preventScroll: true }); }
+  if (sorted && jump) { sorted.tabIndex = -1; sorted.focus({ preventScroll: true }); }
 }
 
 /**
@@ -370,6 +373,27 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
           h("span", { class: "card-sub" }, "Cada color es lo que aporta un bloque")),
         chart)),
     blocks);
+}
+
+/**
+ * One-line summary for the views whose table comes first: the Índice TRI and each block as a small button that sorts
+ * the table by it (worst first; again, best first). `alert` = optional { text, href } at the end of the line.
+ */
+export function scoreStrip(s, { sort = "", pick, alert = null }) {
+  const item = (p) => {
+    const v = s[p.id], on = sort === p.id || sort === `-${p.id}`;
+    return h("button", { type: "button", class: `strip-item c-${p.color} ${on ? "on" : ""}`, title: p.how, "aria-pressed": String(on),
+      dataset: { focusKey: `strip-${p.id}` }, onclick: () => pick(p.id) },
+      badge(BLOCK_ICON[p.id], 14),
+      h("span", { class: "strip-label" }, p.label),
+      h("strong", {}, isVal(v) ? Math.round(v) : "—"),
+      h("span", { class: `strip-bar ${isVal(v) ? `b-${band(v)}` : ""}`, "aria-hidden": "true" }, h("span", { style: `width:${isVal(v) ? Math.round(v) : 0}%` })),
+      on && h("span", { class: "strip-order" }, sort.startsWith("-") ? "mejores primero" : "peores primero"));
+  };
+  return h("section", { class: "strip", "aria-label": "Resumen del scorecard" },
+    h("div", { class: "strip-items" }, [OVERALL, ...PILLARS].map(item)),
+    h("p", { class: "strip-note" }, h("span", {}, "Pulsa un bloque para ordenar la tabla por su nota."),
+      alert && h("a", { href: alert.href }, alert.text)));
 }
 
 /** Legend explaining each block, its indicators and whether it has data. */
