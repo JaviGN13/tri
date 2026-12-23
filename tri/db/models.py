@@ -8,8 +8,8 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from typing import Optional
 
-from sqlalchemy import (JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
-                        UniqueConstraint, Index, func, true)
+from sqlalchemy import (JSON, Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Integer, Numeric, String, Text,
+                        UniqueConstraint, Index, false, func, text, true)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -702,6 +702,111 @@ class TargetAssortment(Base):
     # Server defaults: these rows are inserted from the web (PostgREST), not only by Python.
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
+
+# --- Retail Marketing ---------------------------------------------------------------------------------------
+# Actions, display roll-outs, product dummies and physical stores. Typed in or imported from Excel in the web by
+# signed-in users (PostgREST), so ids are UUIDs created by the browser and every default is also a server default.
+# Nothing is deleted: a removed row keeps its history with active = false. Status codes: web/js/data/marketing.js.
+# The repository is public: this data lives only in the database, never in the repository or its exports.
+
+class _MarketingRow:
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+
+
+def _unique_active(name: str, *columns) -> Index:
+    """Unique among the rows in use, so something removed can be created again."""
+    return Index(name, *columns, unique=True, sqlite_where=text("active"), postgresql_where=text("active"))
+
+
+class MarketingStore(_MarketingRow, Base):
+    """One physical store of a retailer (not the online shop of `retailers`)."""
+    __tablename__ = "marketing_stores"
+    __table_args__ = (_unique_active("uq_marketing_store", "retailer", "name"),)
+    retailer: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    city: Mapped[Optional[str]] = mapped_column(Text)
+    code: Mapped[Optional[str]] = mapped_column(Text)               # the retailer's own store code
+    display_group: Mapped[Optional[str]] = mapped_column(Text)      # type of display or cluster
+    visit_frequency: Mapped[str] = mapped_column(String(16), default="none", server_default="none")
+    last_visit: Mapped[Optional[date]] = mapped_column(Date)
+    last_inventory: Mapped[Optional[date]] = mapped_column(Date)
+    incident: Mapped[Optional[str]] = mapped_column(Text)           # open incident; empty = none
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+
+class MarketingProject(_MarketingRow, Base):
+    """A display model rolled out in several stores."""
+    __tablename__ = "marketing_projects"
+    __table_args__ = (_unique_active("uq_marketing_project", "name"),)
+    name: Mapped[str] = mapped_column(Text)
+    brand: Mapped[Optional[str]] = mapped_column(String(64))
+    phase: Mapped[str] = mapped_column(String(16), default="design", server_default="design")
+    target_date: Mapped[Optional[date]] = mapped_column(Date)
+    supplier: Mapped[Optional[str]] = mapped_column(Text)
+    owner: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+
+class MarketingDisplay(_MarketingRow, Base):
+    """The display of a project in one store."""
+    __tablename__ = "marketing_displays"
+    __table_args__ = (_unique_active("uq_marketing_display", "project_id", "store_id"),)
+    project_id: Mapped[str] = mapped_column(ForeignKey("marketing_projects.id"))
+    store_id: Mapped[str] = mapped_column(ForeignKey("marketing_stores.id"))
+    status: Mapped[str] = mapped_column(String(16), default="pending", server_default="pending")
+    planned_date: Mapped[Optional[date]] = mapped_column(Date)
+    installed_date: Mapped[Optional[date]] = mapped_column(Date)
+    photo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    photo_url: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+
+class MarketingModel(_MarketingRow, Base):
+    """A product shown as a dummy, and the retailers whose stores show it. Linked to the Product Master by model name
+    in the web (retail TC models lead to their Tapo product)."""
+    __tablename__ = "marketing_models"
+    __table_args__ = (_unique_active("uq_marketing_model", "model"),)
+    model: Mapped[str] = mapped_column(Text)
+    brand: Mapped[Optional[str]] = mapped_column(String(64))
+    category: Mapped[Optional[str]] = mapped_column(Text)
+    retailers: Mapped[list] = mapped_column(JSON, default=list, server_default="[]")
+
+
+class MarketingDummy(_MarketingRow, Base):
+    """Loose units of a model in one place (store_id NULL = our warehouse) and condition. A 2-pack is 2 units."""
+    __tablename__ = "marketing_dummies"
+    __table_args__ = (
+        _unique_active("uq_marketing_dummy", "model_id", text("coalesce(store_id, '')"), "status"),
+        CheckConstraint("units >= 0", name="ck_marketing_dummy_units"))
+    model_id: Mapped[str] = mapped_column(ForeignKey("marketing_models.id"))
+    store_id: Mapped[Optional[str]] = mapped_column(ForeignKey("marketing_stores.id"))
+    units: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16), default="ok", server_default="ok")
+    moved_on: Mapped[Optional[date]] = mapped_column(Date)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+
+class MarketingAction(_MarketingRow, Base):
+    """A campaign or action with one retailer."""
+    __tablename__ = "marketing_actions"
+    name: Mapped[str] = mapped_column(Text)
+    retailer: Mapped[str] = mapped_column(Text)
+    type: Mapped[Optional[str]] = mapped_column(String(32))
+    brand: Mapped[Optional[str]] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="idea", server_default="idea")
+    owner: Mapped[Optional[str]] = mapped_column(Text)
+    start_date: Mapped[Optional[date]] = mapped_column(Date)
+    end_date: Mapped[Optional[date]] = mapped_column(Date)
+    products: Mapped[Optional[str]] = mapped_column(Text)
+    url: Mapped[Optional[str]] = mapped_column(Text)
+    next_step: Mapped[Optional[str]] = mapped_column(Text)
+    next_step_date: Mapped[Optional[date]] = mapped_column(Date)
+    result: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
 
 
 class Keyword(Base):

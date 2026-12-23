@@ -84,6 +84,9 @@ export async function loadTargetsSupabase(client) {
   return optional(fetchAll(client, "target_assortment", ["product_id", "retailer"]));
 }
 
+/** Every row of a table of Retail Marketing (few hundred rows). Errors are for the caller: an empty list would look like "no data". */
+export const fetchMarketing = (client) => (table) => fetchAll(client, table, "id");
+
 /** Products chosen by the team for ASINs that TRI could not link (table `amazon_asin_links`). */
 export async function loadAsinLinksSupabase(client) {
   return optional(fetchAll(client, "amazon_asin_links", "asin"));

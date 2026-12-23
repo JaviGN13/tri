@@ -61,3 +61,12 @@ La web lee estas vistas en vivo (Supabase) o su copia `web/data/catalogue.json` 
 cualquier usuario con sesión puede leer, añadir y cambiar filas, y nadie puede borrarlas. Las reglas están en el último
 bloque de `supabase/web_access.sql`. `amazon_search_terms` guarda los 3 productos con más clics de cada búsqueda, solo para
 nuestras keywords, y la escribe la sincronización de Amazon.
+
+**Retail Marketing** (`marketing_stores`, `marketing_projects`, `marketing_displays`, `marketing_models`, `marketing_dummies`,
+`marketing_actions`): acciones, displays, dummies y tiendas físicas que el equipo rellena en la web, con las mismas reglas.
+- Los `id` son UUID que crea el navegador. Eliminar es `active = false`: la fila se conserva y se puede recuperar.
+- La unicidad (tienda por cuenta, display por proyecto y tienda, una línea de dummies por modelo, lugar y estado) solo
+  cuenta entre filas activas. `marketing_dummies.store_id` nulo = almacén; `units` son unidades sueltas (un pack de 2 son 2).
+- Los estados se guardan como códigos (`installed`, `ok`, `running`…); sus nombres están en `web/js/data/marketing.js`.
+- `marketing_models` se une al Product Master por el nombre del modelo, también desde los modelos retail (TC).
+- El repositorio es público: estos datos solo están en la base de datos, nunca en el repositorio ni en sus exportaciones.

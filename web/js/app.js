@@ -136,7 +136,7 @@ let previousHash = "";   // last in-app address, so the product page can go back
 const NO_RETAILER_FILTER = new Set(["retailers"]);
 
 /** Sections whose search box looks for something else (ASIN, keywords): it is not carried to the scorecard. */
-const OWN_SEARCH = new Set(["amazon", "amazon-pages", "keywords"]);
+const OWN_SEARCH = new Set(["amazon", "amazon-pages", "keywords", "mkt", "mkt-actions", "mkt-displays", "mkt-dummies", "mkt-stores"]);
 
 function render(main, cat) {
   let { route, params } = parseHash();

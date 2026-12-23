@@ -25,7 +25,8 @@ begin
       execute format('alter table public.%I enable row level security', t);
     end if;
     execute format('revoke all on public.%I from anon', t);
-    if t not in ('target_assortment', 'amazon_asin_links') then   -- written from the web, see the last block
+    if t not in ('target_assortment', 'amazon_asin_links', 'marketing_stores', 'marketing_projects', 'marketing_displays',
+                 'marketing_models', 'marketing_dummies', 'marketing_actions') then   -- written from the web, see the last block
       execute format('revoke insert, update, delete, truncate on public.%I from authenticated', t);
     end if;
     execute format('grant select on public.%I to authenticated', t);
@@ -101,12 +102,13 @@ begin
   end loop;
 end $$;
 
--- Team tables: one copy shared by everybody (target assortment; product chosen for an ASIN). Every signed-in user reads
--- them (rule above) and can add or change rows; nobody can delete them.
+-- Team tables: one copy shared by everybody (target assortment; product chosen for an ASIN; Retail Marketing). Every signed-in user reads
+-- them (rule above) and can add or change rows; nobody can delete them (the web marks a removed row as inactive).
 do $$
 declare t text;
 begin
-  foreach t in array array['target_assortment', 'amazon_asin_links']
+  foreach t in array array['target_assortment', 'amazon_asin_links', 'marketing_stores', 'marketing_projects', 'marketing_displays',
+                 'marketing_models', 'marketing_dummies', 'marketing_actions']
   loop
     continue when to_regclass(format('public.%I', t)) is null;
     execute format('revoke delete, truncate on public.%I from authenticated', t);

@@ -2,11 +2,12 @@
 
 import { buildCatalogue } from "./model.js";
 import { loadLocal } from "./local.js";
-import { loadSupabase, loadAmazonSupabase, loadAmazonDailySupabase, loadKeywordsSupabase, loadTargetsSupabase, loadSearchTermsSupabase, loadAsinLinksSupabase } from "./supabase.js";
+import { loadSupabase, loadAmazonSupabase, loadAmazonDailySupabase, loadKeywordsSupabase, loadTargetsSupabase, loadSearchTermsSupabase, loadAsinLinksSupabase, fetchMarketing } from "./supabase.js";
 import { normaliseKeywords } from "./keywords.js";
 import { normaliseSearchTerms, ourAsins } from "./searchTerms.js";
 import { applyAsinLinks } from "./asinLinks.js";
 import { normaliseTargets } from "./assortment.js";
+import { loadMarketing } from "./marketing.js";
 import { setScoringKeywords, setScoringCatalogue, setScoringSearch } from "./scoring.js";
 import { normaliseAmazon, attachAmazonVendor, attachAmazonPricing } from "./amazon.js";
 import { normalisePages, attachAmazonPages } from "./amazonPages.js";
@@ -57,7 +58,7 @@ export async function loadCatalogue(auth) {
   const dailyRows = auth.mode === "supabase"
     ? loadAmazonDailySupabase(auth.client).catch((err) => { console.warn("Amazon Vendor:", err.message || err); return null; })
     : null;
-  const [raw, thumbs, amazon, keywords, targets, searchRows, asinLinks] = await Promise.all([
+  const [raw, thumbs, amazon, keywords, targets, searchRows, asinLinks, marketing] = await Promise.all([
     auth.mode === "supabase" ? loadSupabase(auth.client) : loadLocal(),
     loadThumbnails(),
     loadAmazon(auth),
@@ -66,11 +67,13 @@ export async function loadCatalogue(auth) {
     auth.mode === "supabase" ? loadTargetsSupabase(auth.client) : Promise.resolve([]),
     auth.mode === "supabase" ? loadSearchTermsSupabase(auth.client) : Promise.resolve([]),
     auth.mode === "supabase" ? loadAsinLinksSupabase(auth.client) : Promise.resolve([]),
+    auth.mode === "supabase" ? loadMarketing(fetchMarketing(auth.client)) : null,
   ]);
   const cat = applyThumbnails(buildCatalogue(raw), thumbs);
   cat.mode = auth.mode;
   cat.keywords = normaliseKeywords(keywords);
   cat.targets = normaliseTargets(targets);
+  cat.marketing = marketing;
   setScoringKeywords(cat.keywords);
   setScoringCatalogue(cat.products);
   applyAsinLinks(amazon?.items, asinLinks, cat.products);   // until the next Amazon sync stores them
@@ -88,4 +91,9 @@ export async function loadCatalogue(auth) {
     attachAmazonVendor(cat.listings, cat.amazon);
   });
   return cat;
+}
+
+/** Retail Marketing changes while people work: its pages read it again before and after saving. */
+export async function reloadMarketing(cat) {
+  cat.marketing = await loadMarketing(fetchMarketing(cat.auth.client));
 }

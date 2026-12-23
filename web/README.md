@@ -61,6 +61,10 @@ web/
   js/modules/products.js    puntuación por producto (con filtro de tienda, puntúa solo en esa tienda)
   js/modules/categories.js  puntuación por categoría
   js/modules/product.js     página propia de cada producto (#/product?id=…)
+  js/modules/marketing.js   Retail Marketing: Resumen, Acciones, Displays, Dummies y Tiendas físicas (solo con Supabase)
+  js/modules/marketingForms.js  sus diálogos: cada cambio relee los datos, planifica, guarda y repinta
+  js/data/marketing.js      reglas, filtros y cambios planificados; marketingImport.js lee las filas pegadas de Excel
+  js/core/i18n-marketing.js sus textos en inglés y chino
   js/modules/wtb.js         enlaces de compra (cobertura y lista)
   js/data/coverage.js       qué fichas de tienda tienen datos por pilar y por qué faltan
   js/modules/coverage.js    Cobertura de datos: tracking de lo que falta para el scorecard
