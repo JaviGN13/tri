@@ -61,6 +61,12 @@ web/
   js/modules/products.js    puntuación por producto (con filtro de tienda, puntúa solo en esa tienda)
   js/modules/categories.js  puntuación por categoría
   js/modules/product.js     página propia de cada producto (#/product?id=…)
+  js/modules/home.js        menú principal: un botón por sección (registry.js › SECTIONS)
+  js/modules/access.js      Accesos: qué sección abre cada cuenta (solo administradores); js/data/access.js
+  js/modules/marketing.js   Retail Marketing: Resumen, Acciones, Displays, Dummies y Tiendas físicas (solo con Supabase)
+  js/modules/marketingForms.js  sus diálogos: cada cambio relee los datos, planifica, guarda y repinta
+  js/data/marketing.js      reglas, filtros y cambios planificados; marketingImport.js lee las filas pegadas de Excel
+  js/core/i18n-marketing.js sus textos en inglés y chino
   js/modules/wtb.js         enlaces de compra (cobertura y lista)
   js/data/coverage.js       qué fichas de tienda tienen datos por pilar y por qué faltan
   js/modules/coverage.js    Cobertura de datos: tracking de lo que falta para el scorecard
@@ -169,3 +175,16 @@ Desde ese momento las tareas programadas (catálogo semanal, Amazon) escriben en
 secreto `TRI_DATABASE_URL`.
 
 Nunca poner en `config.js` ni en el repositorio la clave `service_role` ni la contraseña de la base de datos.
+
+## Secciones y accesos
+
+El menú principal tiene un botón por sección (Retail Intelligence, Amazon, Retail Marketing) y cada una lleva su propio
+menú lateral. Cada cuenta ve solo las secciones que un administrador le abre en **Accesos**, para consulta o para edición.
+La base de datos aplica la misma regla (`supabase/web_access.sql`): sin acceso, no devuelve los datos.
+
+- **Primera vez:** las cuentas que ya existen conservan todo lo que tenían. Si solo hay una, pasa a ser administradora. Si
+  hay varias, el propietario nombra a la primera desde el SQL Editor de Supabase:
+  `select public.tri_make_admin('email@de.la.cuenta');`
+- **Cuentas nuevas:** se invitan en Supabase y no ven nada hasta que se les da acceso.
+- **Compartido:** el catálogo (productos, fotos, categorías) lo leen todas las secciones. Las lecturas públicas de tiendas y
+  de Amazon.es las comparten Retail Intelligence y Amazon. Ventas, tráfico, stock y margen Vendor son solo de Amazon.

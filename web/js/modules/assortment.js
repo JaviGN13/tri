@@ -1,6 +1,7 @@
 // Surtido objetivo: the key products each retailer should list and which are missing. The list is shared by the team
 // (data/assortment.js); until somebody saves one, the page shows a draft made by TRI to correct and save.
 
+import { can } from "../data/access.js";
 import { h } from "../core/dom.js";
 import { num, pct } from "../core/format.js";
 import { downloadXlsx } from "../core/xlsx.js";
@@ -29,7 +30,7 @@ export default {
   render({ cat, set }) {
     const saved = cat.targets || new Map();
     const isDraft = !saved.size;
-    const live = cat.auth?.mode === "supabase" && cat.auth.user;
+    const live = cat.auth?.mode === "supabase" && cat.auth.user && can(cat.access, "intelligence", "edit");
     const list = edit || (isDraft ? draftTargets(cat) : saved);
     const byId = new Map(cat.products.map((p) => [p.id, p]));
     const products = [...list.keys()].map((id) => byId.get(id)).filter(Boolean);

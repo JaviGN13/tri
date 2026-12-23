@@ -331,6 +331,13 @@ export function revealDetail(where, key, root = document, { jump = true } = {}) 
   if (sorted && jump) { sorted.tabIndex = -1; sorted.focus({ preventScroll: true }); }
 }
 
+/** Row of figure cards, each in the next palette colour: [{ label, value, hint, icon, href, alert }]. */
+export const kpiCards = (kpis) => h("div", { class: "sb-kpis" }, kpis.map((k, i) =>
+  h(k.href ? "a" : "div", { class: `kpi-card t-${(i % 5) + 1} ${k.alert ? "alert" : ""}`, href: k.href || undefined },
+    badge(k.icon, 18),
+    h("div", { class: "kpi-card-body" }, h("span", { class: "kpi-card-label" }, k.label),
+      h("strong", { class: "kpi-card-value" }, k.value), k.hint && h("span", { class: "kpi-card-hint" }, k.hint)))));
+
 /**
  * Scoreboard. With `main` (the scorecard views): a top row with the Índice TRI donut and small stats, and a chart
  * of the Índice TRI by retailer (`bars` = retailerScores rows), then one card per block with its score, the distance
@@ -352,11 +359,7 @@ export function scoreboard(s, { scope = "", extra = [], kpis = [], main = true, 
   if (!main) return h("section", { class: "scoreboard no-main", "aria-label": "Resumen del scorecard" }, blocks);
   const chart = bars && retailerBars(bars, current);
   return h("section", { class: "scoreboard", "aria-label": "Resumen del scorecard" },
-    kpis.length > 0 && h("div", { class: "sb-kpis" }, kpis.map((k, i) =>
-      h(k.href ? "a" : "div", { class: `kpi-card t-${(i % 5) + 1} ${k.alert ? "alert" : ""}`, href: k.href || undefined },
-        badge(k.icon, 18),
-        h("div", { class: "kpi-card-body" }, h("span", { class: "kpi-card-label" }, k.label),
-          h("strong", { class: "kpi-card-value" }, k.value), k.hint && h("span", { class: "kpi-card-hint" }, k.hint))))),
+    kpis.length > 0 && kpiCards(kpis),
     h("div", { class: "sb-top" },
       h("div", { class: "sb-card sb-index c-overall", title: OVERALL.how, ...clickable(pick, "overall") },
         h("div", { class: "card-head" }, h("h2", {}, badge("scorecard"), OVERALL.label), h("span", { class: "card-sub" }, scope, pick && goCue(pick, "overall", OVERALL.label))),

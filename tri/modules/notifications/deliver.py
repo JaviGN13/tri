@@ -17,7 +17,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from tri.db.models import (NotificationCursor, NotificationDelivery, NotificationEvent, NotificationSettings,
-                           NotificationSubscription, utcnow)
+                           NotificationSubscription, UserAccess, utcnow)
 from tri.modules.notifications.schedule import as_utc, due_at
 from tri.modules.notifications.topics import TOPIC_BY_ID, TOPICS
 
@@ -43,6 +43,14 @@ def matches(sub: NotificationSubscription, ev: NotificationEvent) -> bool:
     return True
 
 
+def _allowed_users(db: Session) -> set[str] | None:
+    """Users who may read the notices (section Retail Intelligence, or administrators). None = no access control in
+    this database (SQLite, tests). On Supabase the rows are the ones the web rules use (supabase/web_access.sql)."""
+    if db.bind.dialect.name != "postgresql" and not db.scalar(select(UserAccess.user_id).limit(1)):
+        return None
+    return set(db.scalars(select(UserAccess.user_id).where(UserAccess.section.in_(("intelligence", "admin")))))
+
+
 def fan_out(db: Session) -> dict:
     cur = db.get(NotificationCursor, "fan_out")
     if cur is None:
@@ -54,11 +62,13 @@ def fan_out(db: Session) -> dict:
     if not events:
         db.commit()
         return {"events": 0, "app": 0, "email": 0}
+    allowed = _allowed_users(db)
     subs_by_topic: dict[str, list] = defaultdict(list)
     for sub, st in db.execute(select(NotificationSubscription, NotificationSettings)
                               .join(NotificationSettings, NotificationSettings.user_id == NotificationSubscription.user_id)
                               .where(NotificationSubscription.enabled.is_(True), NotificationSettings.paused.is_(False))):
-        subs_by_topic[sub.topic].append((sub, st))
+        if allowed is None or sub.user_id in allowed:
+            subs_by_topic[sub.topic].append((sub, st))
     counts = {"events": len(events), "app": 0, "email": 0}
     for ev in events:
         for sub, st in subs_by_topic.get(ev.topic, []):
@@ -162,10 +172,14 @@ def send_due_emails(db: Session, mailer_factory=None, now: datetime | None = Non
         db.commit()
         log.warning("notifications: %d email(s) due but SMTP is not configured", stats["waiting"])
         return stats
-    logins = _login_emails(db)
+    logins, allowed = _login_emails(db), _allowed_users(db)
     settings = {s.user_id: s for s in db.scalars(select(NotificationSettings))}
     groups: dict[tuple[str, str], list] = defaultdict(list)
     for d in due:
+        if allowed is not None and d.user_id not in allowed:   # access removed after the notice was queued
+            d.status, d.error = "expired", "el usuario ya no tiene acceso a esta sección"
+            stats["expired"] += 1
+            continue
         if as_utc(d.due_at) < now - EMAIL_EXPIRY:
             d.status, d.error = "expired", "demasiado antigua para enviarla"
             stats["expired"] += 1

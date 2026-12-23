@@ -728,3 +728,70 @@ button.go-cue:focus-visible { opacity: 1; }
   .source.supabase::before { animation: tri-live 2.4s ease-in-out infinite; }
   @keyframes tri-live { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent); } 60% { box-shadow: 0 0 0 5px transparent; } }
 }
+
+/* ---------- Retail Marketing ---------- */
+.mk-ok { --k: var(--good); } .mk-info { --k: var(--s-1); } .mk-warn { --k: var(--mid); } .mk-bad { --k: var(--bad); } .mk-done { --k: var(--s-3); } .mk-idle { --k: var(--muted); }
+.chip[class*="mk-"] { border-color: color-mix(in srgb, var(--k) 55%, transparent); color: var(--text); font-weight: 600; }
+.mk-bad-text { color: var(--bad-text); } .mk-warn-text { color: var(--mid-text); }
+.mk-count { margin: 0 0 8px; } .mk-gap { margin-top: 28px; }
+.mk-open { all: unset; cursor: pointer; font-weight: 700; overflow-wrap: anywhere; } .mk-open:hover { text-decoration: underline; }
+.mk-open:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 3px; }
+.mk-table td { vertical-align: middle; } .mk-table .prod-cell { align-items: center; }
+.mk-status { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-left: 4px solid var(--k); border-radius: 8px; padding: 6px 8px; }
+.mk-two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.mk-project { display: block; color: inherit; padding: 12px 0; border-top: 1px solid var(--line-soft); } a.mk-project:hover { text-decoration: none; } a.mk-project:hover strong { text-decoration: underline; }
+h2 + .mk-project, .card > .mk-project:first-child { border-top: 0; padding-top: 0; }
+.mk-project-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin-bottom: 7px; }
+.mk-bar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; background: var(--line); } .mk-bar > span { background: var(--k); }
+.mk-legend { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font-size: 12px; color: var(--muted); }
+.mk-legend > span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; background: var(--k); }
+.mk-todo { display: flex; gap: 12px; align-items: center; padding: 10px 0; color: inherit; border-top: 1px solid var(--line-soft); } h2 + .mk-todo { border-top: 0; padding-top: 0; }
+.mk-todo > span > span { display: block; }
+.mk-n { min-width: 42px; padding: 3px 8px; border-radius: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.mk-n.bad { color: var(--bad-text); background: color-mix(in srgb, var(--bad) 15%, transparent); } .mk-n.warn { color: var(--mid-text); background: color-mix(in srgb, var(--mid) 15%, transparent); }
+.mk-steps { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; } .mk-steps h3 { margin: 0; } .mk-steps p { margin: 4px 0 12px; }
+.mk-restore { margin: 24px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.mk-bulk { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius); background: var(--brand-soft); }
+.mk-bulk select, .mk-dialog :is(input:not([type=checkbox]), select, textarea) { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-height: 36px; }
+.mk-table input[type=checkbox], .mk-dialog input[type=checkbox] { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--brand-text); }
+.mk-cal-row { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: center; width: 100%; padding: 8px 0; text-align: left; font: inherit; color: inherit; background: none; border: 0; border-top: 1px solid var(--line-soft); }
+button.mk-cal-row { cursor: pointer; } button.mk-cal-row:hover strong { text-decoration: underline; }
+.mk-cal-head { border: 0; padding: 0; } .mk-cal-head > div { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); font-size: 12px; color: var(--muted); } .mk-cal-head > div > span { padding: 4px 6px; border-left: 1px solid var(--line); }
+.mk-cal-track { position: relative; height: 24px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc(100% / 6)); }
+.mk-cal-track > span { position: absolute; top: 4px; bottom: 4px; min-width: 5px; border-radius: 4px; background: var(--k); } .mk-now { position: absolute; top: -9px; bottom: -9px; width: 2px; background: var(--text); opacity: .55; }
+.mk-dialog { width: min(700px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); padding: 0; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.mk-dialog::backdrop { background: rgba(0, 0, 0, .55); } .mk-dialog form { padding: 20px; }
+.mk-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; } .mk-dialog-head h2 { margin: 0; font-size: 20px; }
+.mk-dialog label > span { font-size: 13px; color: var(--muted); } .mk-dialog label > :is(input:not([type=checkbox]), select, textarea) { display: block; width: 100%; margin-top: 4px; }
+.mk-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 12px; } .mk-fields .wide { grid-column: 1 / -1; }
+.mk-dialog .mk-check { display: flex; gap: 10px; align-items: center; min-height: 36px; cursor: pointer; } .mk-dialog .mk-check > span { color: var(--text); font-size: 14px; }
+.mk-dialog fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 4px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; } .mk-dialog legend { padding: 0 6px; font-size: 13px; color: var(--muted); }
+.mk-dialog-foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; } .mk-space { flex: 1; } .mk-error { margin: 12px 0 0; color: var(--bad-text); } .mk-error:empty { display: none; }
+.mk-pick { max-height: 300px; overflow: auto; padding: 4px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.mk-contents { margin-top: 18px; padding-top: 2px; border-top: 1px solid var(--line); } .mk-contents ul { margin: 0; padding-left: 20px; } .mk-contents p { margin: 0 0 10px; }
+.mk-paste { white-space: pre; overflow-x: auto; margin-bottom: 12px; } .mk-dialog .notice p { margin: 0 0 4px; }
+.mk-inventory td:not(:first-child) { width: 96px; } .mk-inventory input { width: 84px; }
+.mk-toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 60; display: flex; gap: 14px; align-items: center; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 8px; background: var(--text); color: var(--bg); }
+.mk-toast button { all: unset; cursor: pointer; font-weight: 700; text-decoration: underline; }
+@media (max-width: 1000px) { .mk-two { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+@media (max-width: 720px) {
+  .mk-now { top: 0; bottom: 0; }
+  .mk-fields { grid-template-columns: minmax(0, 1fr); } .mk-cal-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .mk-cal-head > span { display: none; }
+  .mk-dialog :is(input:not([type=checkbox]), select, textarea) { min-height: 44px; font-size: 16px; } .mk-dialog .btn { min-height: 44px; }
+}
+
+/* ---------- Main menu ---------- */
+.at-home .side, .at-home .menu-btn { display: none; }
+.at-home .topbar .side-brand { display: flex; padding: 0; border: 0; margin: 0; }
+.home { max-width: 1080px; margin: 0 auto; padding-top: 12px; }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.home-card { padding: 26px 24px; gap: 20px; min-height: 148px; }
+.home-card .badge { width: 60px; height: 60px; }
+.home-text { display: grid; gap: 6px; justify-items: start; } .home-text strong { font-size: 20px; letter-spacing: -.01em; }
+.home-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line-soft); } .home-foot br { display: none; }
+.home-empty { max-width: 560px; margin: 40px auto; }
+.side-home { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); position: relative; z-index: 1; }
+.side-home:hover { background: var(--hover); text-decoration: none; }
+.ac-table .chip { margin-left: 8px; } .ac-level { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.ac-none { color: var(--muted); } .ac-help { padding-left: 18px; display: grid; gap: 4px; }
+@media (max-width: 720px) { .home-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .home-card { min-height: 0; padding: 18px 16px; gap: 16px; } .home-card .badge { width: 48px; height: 48px; } }

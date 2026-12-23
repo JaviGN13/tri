@@ -37,7 +37,7 @@ test("English still works", () => {
 
 test("every Chinese phrase has an English one (same Spanish key)", async () => {
   const { readFileSync } = await import("node:fs");
-  const src = ["i18n.js", "i18n-more.js"].map((f) => readFileSync(new URL(`../js/core/${f}`, import.meta.url), "utf8")).join("\n");
+  const src = ["i18n.js", "i18n-more.js", "i18n-marketing.js"].map((f) => readFileSync(new URL(`../js/core/${f}`, import.meta.url), "utf8")).join("\n");
   setLang("en");
   const indicatorTexts = new Set(Object.values(INDICATORS).flatMap((i) => [i.label, i.how]));
   const missing = Object.keys(EXACT_ZH).filter((k) => translate(k) === k && !src.includes(JSON.stringify(k)) && !indicatorTexts.has(k));

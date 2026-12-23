@@ -6,6 +6,7 @@
 
 import { PILLARS, INDICATORS } from "../data/scoring.js";
 import { MORE, MORE_PATTERNS } from "./i18n-more.js";
+import { MARKETING, MARKETING_PATTERNS } from "./i18n-marketing.js";
 import { EXACT_ZH, PATTERNS_ZH, PILLAR_HOW_ZH, INDICATOR_ZH } from "./i18n-zh.js";
 
 const KEY = "tri.lang";
@@ -460,12 +461,12 @@ PATTERNS_ZH.push([/^(.+) · TRI$/, (m, t) => `${EXACT_ZH[t] || t} · TRI`]);
 PATTERNS.push([/^Ver detalle: (.+)$/, (m, t) => `View details: ${EXACT[t] || t}`]);
 PATTERNS_ZH.push([/^Ver detalle: (.+)$/, (m, t) => `查看详情：${EXACT_ZH[t] || t}`]);
 
-for (const [es, en, zh] of MORE) {
+for (const [es, en, zh] of [...MORE, ...MARKETING]) {
   EXACT[es] ??= en;
   EXACT_ZH[es] ??= zh;
 }
 /** Text with its variable parts: the part is a string with $1… or a function (translate, match, groups…). */
-const more = (i) => MORE_PATTERNS.map((row) => [row[0], typeof row[i] === "string" ? row[i]
+const more = (i) => [...MORE_PATTERNS, ...MARKETING_PATTERNS].map((row) => [row[0], typeof row[i] === "string" ? row[i]
   : (...m) => row[i](translate, ...m.slice(0, -2))]);
 PATTERNS.unshift(...more(1));
 PATTERNS_ZH.unshift(...more(2));

@@ -27,6 +27,8 @@ los principios del proyecto.
 | Salud de keywords: % de títulos de nuestras fichas que llevan cada keyword del repositorio (Excel), por tienda, ponderado por demanda y con las de marca aparte; regla del Radar para keywords A ausentes | ✅ (keywords solo en Supabase: `import-keywords`) | `tri/imports/keywords.py` · `web/js/data/keywords.js` · web: *Salud de keywords* |
 | Buscador de Amazon: keywords en las que tenemos un producto entre los 3 con más clics (Brand Analytics, informe semanal dentro de `amazon-sync`) | pendiente de confirmar que Amazon da datos de España | `tri/modules/amazon_vendor/search_terms.py` · `web/js/data/searchTerms.js` · web: *Salud de keywords* |
 | ASIN sin producto: lista por ventas con sugerencias que se confirman en la web | ✅ (tabla `amazon_asin_links`) | `web/js/data/asinLinks.js` · web: *Amazon Vendor* |
+| Menú principal por secciones y accesos por usuario (consulta o edición), aplicados en la base de datos | ✅ | `supabase/web_access.sql` · [guía](web/README.md#secciones-y-accesos) |
+| Retail Marketing: acciones con calendario, implantación de displays, dummies con inventario por tienda y tiendas físicas; importación desde Excel y copia de los datos | ✅ (tablas `marketing_*`, solo en Supabase) | `web/js/modules/marketing.js`, `web/js/data/marketing.js` · web: *Retail Marketing* |
 | Analytics | pendiente (huecos en la web) | — |
 
 Componentes reutilizables para los siguientes módulos: `tri/core/http.py` (cliente HTTP con ritmo humano,
