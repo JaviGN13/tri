@@ -7,7 +7,7 @@ import { fold } from "../core/format.js";
 
 export const TABLES = {
   stores: "marketing_stores", models: "marketing_models", projects: "marketing_projects",
-  displays: "marketing_displays", dummies: "marketing_dummies", actions: "marketing_actions",
+  displays: "marketing_displays", dummies: "marketing_dummies", actions: "marketing_actions", movements: "marketing_movements",
 };
 export const KINDS = Object.keys(TABLES);   // parents first: a restored copy is saved in this order
 
@@ -183,11 +183,12 @@ const COLUMNS = {
   projects: ["name", "brand", "phase", "target_date", "supplier", "owner", "notes"],
   displays: ["project_id", "store_id", "status", "planned_date", "installed_date", "photo", "photo_url", "notes"],
   dummies: ["model_id", "store_id", "units", "status", "moved_on", "notes"],
+  movements: ["model_id", "units", "recipient", "moved_on", "notes"],
   actions: ["name", "retailer", "type", "brand", "status", "owner", "start_date", "end_date", "products", "url", "next_step", "next_step_date", "result", "notes"],
 };
 const DEFAULTS = {
   stores: { visit_frequency: "none" }, models: { retailers: [] }, projects: { phase: "design" }, displays: { status: "pending", photo: false },
-  dummies: { status: "ok" }, actions: { status: "idea" },
+  dummies: { status: "ok" }, actions: { status: "idea" }, movements: {},
 };
 /** A whole row ready to save: known columns only, empty text as null. */
 export function fullRow(kind, row) {
@@ -271,6 +272,10 @@ function dummyLines(m) {
       const d = touch(lines.find((x) => x.id === id));
       if (units >= d.units) d.active = false; else d.units -= units;
     },
+    /** Takes good units out of a place; the caller has checked there are enough. */
+    drain(modelId, storeId, units) {
+      for (const d of at(modelId, storeId, "ok")) { const n = Math.min(units, d.units); if (n > 0) this.take(d.id, n); units -= n; }
+    },
     // Lines that leave go first: the database checks "one line per model, place and status" row by row.
     ops: () => (changed.size ? [op("dummies", [...changed].sort((a, b) => (a.active !== false) - (b.active !== false)))] : []),
   };
@@ -298,7 +303,52 @@ export function planUnits(m, values, now = today()) {
     lines.take(old.id, old.units);
   }
   lines.add(model.id, values.store_id, values.status || "ok", units, values.moved_on || now, values.notes);
+  if (!values.id && !m.noMovements) ops.push(movement({ model_id: model.id, units, recipient: values.store_id ? storeLabel(storeOf(m, values.store_id)) : null, moved_on: values.moved_on || now, notes: values.notes }));
   return { ops: [...ops, ...lines.ops()] };
+}
+
+// ---------- Units that come in and go out of the warehouse ----------
+
+export const storeLabel = (s) => (s ? [s.retailer, s.name, s.city].filter(Boolean).join(" · ") : "");
+/** The note of the movement is saved before the stock, and taken back if the stock cannot be saved (applyOps). */
+const movement = (row) => ({ ...op("movements", [row]), takeBack: true });
+export const inWarehouse = (m, modelId) => sum(m.dummies.filter((d) => d.model_id === modelId && !d.store_id && d.status === "ok"));
+
+/** Suggestions for "who are they for": stores, accounts and whoever has received units before. */
+export function recipients(m) {
+  const known = [...m.stores.map(storeLabel).sort(compare), ...accounts(m)];
+  return [...known, ...[...new Set(m.movements.filter((x) => x.units < 0).map((x) => x.recipient))].filter((r) => r && !known.includes(r)).sort(compare)];
+}
+
+/**
+ * Adds units to the warehouse (`out` false) or takes them out for somebody. When that is one of our stores the units are
+ * now there; anybody else keeps them and they leave the stock. `undo(m)` plans the opposite on the data of that moment.
+ */
+export function planStock(m, { model_id, out, units, recipient, moved_on, notes }, now = today()) {
+  if (!byId(m.models, model_id)) return { error: "Esa línea ya no existe. Vuelve a intentarlo con los datos actuales." };
+  if (!wholeUnits(units)) return { error: "Las unidades tienen que ser un número entero mayor que cero." };
+  const who = String(recipient ?? "").trim(), date = moved_on || now, store = out && m.stores.find((s) => same(storeLabel(s), who));
+  const lines = dummyLines(m), row = fullRow("movements", { model_id, units: out ? -units : units, recipient: out ? (store ? storeLabel(store) : who) : null, moved_on: date, notes });
+  if (out) {
+    if (!who) return { error: "Indica a quién se destinan." };
+    const have = inWarehouse(m, model_id);
+    if (units > have) return { error: `En almacén hay ${have} unidades.` };
+    lines.drain(model_id, null, units);
+    if (store) lines.add(model_id, store.id, "ok", units, date);
+  } else lines.add(model_id, null, "ok", units, date);
+  const undo = (then) => {
+    const back = dummyLines(then), from = out ? store?.id : null;
+    if ((!out || store) && sum(back.at(model_id, from, "ok")) < units) return { error: "Las unidades ya se han movido: corrígelo a mano." };
+    if (!out || store) back.drain(model_id, from, units);
+    if (out) back.add(model_id, null, "ok", units, date);
+    return { ops: [...back.ops(), op("movements", [{ ...row, active: false }])] };
+  };
+  return { ops: [movement(row), ...lines.ops()], undo };
+}
+
+export function filterMovements(m, { q = "" }) {
+  return m.movements.filter((x) => hit(q, modelOf(m, x.model_id)?.model, x.recipient, x.notes))
+    .sort((a, b) => compare(b.moved_on, a.moved_on) || compare(b.created_at, a.created_at));
 }
 
 export function planMove(m, id, { units, store_id, status, moved_on }) {
@@ -355,6 +405,7 @@ export const dataCopy = (m, now = new Date().toISOString()) => ({ format: COPY_F
 export function planRestore(m, text) {
   let copy;
   try { copy = JSON.parse(text); } catch { return { error: "El archivo no es una copia de Retail Marketing." }; }
+  if (copy && typeof copy === "object") copy.movements ??= [];   // copies made before this table existed
   if (copy?.format !== COPY_FORMAT || copy.version !== 1 || KINDS.some((k) => !Array.isArray(copy[k]))) return { error: "El archivo no es una copia de Retail Marketing." };
   if (KINDS.some((k) => m[k].length)) return { error: "Ya hay datos guardados: la copia solo se carga en un apartado vacío." };
   const ops = KINDS.filter((k) => copy[k].length).map((k) => op(k, copy[k]));
@@ -363,23 +414,32 @@ export function planRestore(m, text) {
 
 // ---------- Database ----------
 
+const MISSING = /could not find the table|does not exist/i;
+
 /** Rows in use of every table, or `error`: "missing" while the tables have not been created, else the message. */
 export async function loadMarketing(fetchTable) {
   try {
-    const rows = await Promise.all(KINDS.map((k) => fetchTable(TABLES[k])));
-    return { ...Object.fromEntries(KINDS.map((k, i) => [k, rows[i].filter((r) => r.active)])), loadedAt: Date.now() };
+    let noMovements = false;   // the newest table: until the next automatic job creates it, the rest works without it
+    const rows = await Promise.all(KINDS.map((k) => fetchTable(TABLES[k]).catch((err) => {
+      if (k !== "movements" || !MISSING.test(err.message || "")) throw err;
+      noMovements = true;
+      return [];
+    })));
+    return { noMovements, ...Object.fromEntries(KINDS.map((k, i) => [k, rows[i].filter((r) => r.active)])), loadedAt: Date.now() };
   } catch (err) {
-    const missing = /could not find the table|does not exist/i.test(err.message || "");
+    const missing = MISSING.test(err.message || "");
     if (!missing) console.warn("Retail Marketing:", err.message || err);
     return { ...emptyMarketing(), error: missing ? "missing" : err.message || String(err), loadedAt: Date.now() };
   }
 }
 
 export async function applyOps(client, ops) {
-  for (const { table, rows } of ops) {
+  const takeBack = [];
+  for (const { table, rows, takeBack: temporary } of ops) {
     const now = new Date().toISOString();
     const { error } = await client.from(TABLES[table]).upsert(rows.map((r) => ({ ...r, updated_at: now })), { onConflict: "id" });
-    if (!error) continue;
+    if (!error) { if (temporary) takeBack.push({ table, rows }); continue; }
+    for (const t of takeBack) await client.from(TABLES[t.table]).upsert(t.rows.map((r) => ({ ...r, active: false, updated_at: now })), { onConflict: "id" });
     throw new Error(error.code === "23505" ? "Alguien ha guardado lo mismo mientras tanto. Los datos se han actualizado: revísalos y vuelve a intentarlo." : error.message);
   }
 }

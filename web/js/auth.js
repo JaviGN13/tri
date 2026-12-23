@@ -17,11 +17,15 @@ function loadScript(src) {
   });
 }
 
+/** Token of an invitation link made in Accesos ("#invite=…"), or null. */
+export const inviteToken = (hash) => (hash.startsWith("#invite=") ? new URLSearchParams(hash.slice(1)).get("invite") : null);
+
 export async function initAuth() {
   const cfg = window.TRI_CONFIG || {};
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return { mode: "local", user: null };
 
   // Invitation and recovery links arrive as "#access_token=…&type=invite|recovery".
+  const invite = inviteToken(location.hash);
   const authHash = new URLSearchParams(location.hash.startsWith("#/") ? "" : location.hash.slice(1));
   const mustSetPassword = ["invite", "recovery"].includes(authHash.get("type"));
 
@@ -34,7 +38,7 @@ export async function initAuth() {
   if (authHash.has("access_token") || authHash.has("error")) history.replaceState(null, "", location.pathname + "#/");
   // Fixed text: anyone can write a link with their own message in the address.
   if (authHash.has("error")) sessionStorage.setItem("tri_auth_error", "El enlace no es válido o ha caducado. Pide uno nuevo.");
-  return { mode: "supabase", client, user: data.session?.user ?? null, mustSetPassword };
+  return { mode: "supabase", client, user: data.session?.user ?? null, mustSetPassword, invite };
 }
 
 export function signOut(auth) {
@@ -100,28 +104,40 @@ export function showLogin(root, auth) {
   });
 }
 
-/** After an invitation or recovery link: the user is signed in and chooses a password. */
+/** After an invitation or recovery link: the user chooses a password. With an invitation made in Accesos the token is
+ *  spent only when the form is sent: opening the link (or a mail scanner doing it) does not use it up. */
 export function showSetPassword(root, auth) {
   return new Promise((resolve) => {
     const msg = h("div");
     const p1 = h("input", { type: "password", autocomplete: "new-password", required: true, minlength: 8 });
     const p2 = h("input", { type: "password", autocomplete: "new-password", required: true, minlength: 8 });
+    const submit = h("button", { type: "submit", class: "btn primary" }, "Guardar y entrar");
     const form = h("form", {
       class: "auth-form",
       onsubmit: async (e) => {
         e.preventDefault();
         if (p1.value.length < 8) return message(msg, "Usa al menos 8 caracteres.");
         if (p1.value !== p2.value) return message(msg, "Las contraseñas no coinciden.");
-        const { error } = await auth.client.auth.updateUser({ password: p1.value });
-        if (error) return message(msg, error.message);
+        submit.disabled = true;
+        try {
+          if (auth.invite) {
+            const { data, error } = await auth.client.auth.verifyOtp({ token_hash: auth.invite, type: "invite" });
+            if (error) return message(msg, "La invitación ha caducado o ya se ha usado. Pide otra al administrador de TRI.");
+            auth.user = data.user;
+            auth.invite = null;   // spent: if the password is refused, only that part is tried again
+            history.replaceState(null, "", `${location.pathname}#/`);
+          }
+          const { error } = await auth.client.auth.updateUser({ password: p1.value });
+          if (error) return message(msg, error.message);
+        } finally { submit.disabled = false; }
         auth.mustSetPassword = false;
         resolve(auth);
       },
     },
     h("label", {}, "Contraseña nueva", p1),
     h("label", {}, "Repite la contraseña", p2),
-    msg, h("button", { type: "submit", class: "btn primary" }, "Guardar y entrar"));
-    clear(root).append(authCard("Crea tu contraseña", auth.user?.email, form));
+    msg, submit);
+    clear(root).append(authCard("Crea tu contraseña", auth.invite ? "Te han invitado a TRI. Tu usuario es el email al que te enviaron el enlace." : auth.user?.email, form));
     p1.focus();
   });
 }

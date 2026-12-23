@@ -138,6 +138,7 @@ create temporary table section_of on commit drop as
     ('marketing_stores', '{marketing}', 'marketing'), ('marketing_projects', '{marketing}', 'marketing'),
     ('marketing_displays', '{marketing}', 'marketing'), ('marketing_models', '{marketing}', 'marketing'),
     ('marketing_dummies', '{marketing}', 'marketing'), ('marketing_actions', '{marketing}', 'marketing'),
+    ('marketing_movements', '{marketing}', 'marketing'),
     -- Internal: administrators only (the web changes user_access through tri_set_access).
     ('user_access', '{admin}', null), ('page_checkpoints', '{admin}', null), ('extraction_errors', '{admin}', null),
     ('notification_cursors', '{admin}', null)
