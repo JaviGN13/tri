@@ -58,7 +58,7 @@ La web lee estas vistas en vivo (Supabase) o su copia `web/data/catalogue.json` 
 ## Tablas que se escriben desde la web
 
 `target_assortment` (surtido objetivo) y `amazon_asin_links` (producto elegido para un ASIN) son comunes a todo el equipo:
-cualquier usuario con sesión puede leer, añadir y cambiar filas, y nadie puede borrarlas. Las reglas están en el último
+los usuarios con edición en su sección pueden añadir y cambiar filas, y nadie puede borrarlas. Las reglas están en el
 bloque de `supabase/web_access.sql`. `amazon_search_terms` guarda los 3 productos con más clics de cada búsqueda, solo para
 nuestras keywords, y la escribe la sincronización de Amazon.
 
@@ -70,3 +70,8 @@ nuestras keywords, y la escribe la sincronización de Amazon.
 - Los estados se guardan como códigos (`installed`, `ok`, `running`…); sus nombres están en `web/js/data/marketing.js`.
 - `marketing_models` se une al Product Master por el nombre del modelo, también desde los modelos retail (TC).
 - El repositorio es público: estos datos solo están en la base de datos, nunca en el repositorio ni en sus exportaciones.
+
+**Accesos** (`user_access`): una fila por cuenta y sección (`intelligence`, `amazon`, `marketing`, `admin`) con nivel `view` o
+`edit`. Sin fila no hay acceso; `admin` lo abre todo. `supabase/web_access.sql` reparte las tablas por sección (lista
+`section_of`) y lo aplica en cada lectura y escritura con RLS. Una tabla nueva que no esté en la lista solo la leen los
+administradores. La web la consulta y la cambia con las funciones `tri_my_access`, `tri_users` y `tri_set_access`.

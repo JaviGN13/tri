@@ -1,4 +1,4 @@
-// Retail Marketing phrases in English and Chinese: [Spanish, English, Chinese]. Same rules as i18n-more.js.
+// Phrases of Retail Marketing, the main menu and Accesos in English and Chinese: [Spanish, English, Chinese]. Same rules as i18n-more.js.
 
 export const MARKETING = [
   ["Resumen de marketing", "Marketing overview", "营销概览"], ["Cómo va retail marketing y qué hay que atender primero.", "How retail marketing is going and what to deal with first.", "零售营销进展以及需要优先处理的事项。"],
@@ -66,6 +66,36 @@ export const MARKETING = [
   ["El archivo no es una copia de Retail Marketing.", "The file is not a Retail Marketing copy.", "该文件不是零售营销备份。"], ["Ya hay datos guardados: la copia solo se carga en un apartado vacío.", "There is saved data already: a copy only loads into an empty section.", "已有保存的数据：备份只能加载到空白部分。"], ["La copia está vacía.", "The copy is empty.", "备份为空。"],
   ["Pega al menos la cabecera y una fila.", "Paste at least the header and one row.", "请至少粘贴表头和一行。"], ["No hay ninguna fila que se pueda importar.", "There is no row that can be imported.", "没有可导入的行。"], ["No hay conexión con los datos.", "No connection to the data.", "无法连接数据。"],
   ["Alguien ha guardado lo mismo mientras tanto. Los datos se han actualizado: revísalos y vuelve a intentarlo.", "Somebody saved the same thing meanwhile. The data has been refreshed: check it and try again.", "其他人刚保存了相同内容。数据已刷新：请检查后重试。"],
+  // Main menu and Accesos
+  ["Menú principal", "Main menu", "主菜单"],
+  ["Elige una sección para empezar.", "Choose a section to start.", "请选择一个版块开始。"],
+  ["Precio, stock, contenido y enlaces de nuestro catálogo en cada tienda online.", "Price, stock, content and links of our catalogue at every online retailer.", "我们产品在各线上零售商的价格、库存、内容和链接。"],
+  ["Ventas, tráfico, stock y margen de las cuentas Vendor, y las fichas de Amazon.es.", "Sales, traffic, stock and margin of the Vendor accounts, and the Amazon.es pages.", "Vendor 账户的销售、流量、库存和利润，以及 Amazon.es 商品页面。"],
+  ["Acciones, displays, dummies y tiendas físicas.", "Actions, displays, dummies and physical stores.", "活动、陈列架、样机模型和实体门店。"],
+  ["Accesos", "Access", "访问权限"],
+  ["Administración", "Administration", "管理"],
+  ["Quién entra en cada sección y qué puede cambiar.", "Who can open each section and what they can change.", "谁可以进入各版块以及可以更改什么。"],
+  ["Solo consulta", "View only", "仅查看"],
+  ["Consulta", "View", "查看"],
+  ["Edición", "Edit", "编辑"],
+  ["Sin acceso", "No access", "无权限"],
+  ["Administrador", "Administrator", "管理员"],
+  ["Cuenta de usuario", "User account", "用户账户"],
+  ["Tú", "You", "您"],
+  ["Último acceso:", "Last sign-in:", "最近登录："],
+  ["Todavía no ha entrado", "Has not signed in yet", "尚未登录"],
+  ["Consulta: ve los datos y los exporta. Edición: además puede cambiarlos.", "View: sees the data and exports it. Edit: can also change it.", "查看：可查看并导出数据。编辑：还可更改数据。"],
+  ["Una cuenta nueva no ve nada hasta que le des acceso aquí. Las cuentas se crean por invitación en Supabase.", "A new account sees nothing until you give it access here. Accounts are created by invitation in Supabase.", "新账户在您于此授权之前看不到任何内容。账户通过 Supabase 邀请创建。"],
+  ["Un administrador entra en todo y puede cambiar esta página.", "An administrator can open everything and change this page.", "管理员可进入所有版块并更改此页面。"],
+  ["El cambio se aplica al momento en los datos y en el menú cuando la persona vuelve a cargar TRI.", "The change applies to the data at once, and to the menu when the person reloads TRI.", "更改对数据立即生效，菜单在该用户重新加载 TRI 后更新。"],
+  ["Tu cuenta aún no tiene acceso a ninguna sección", "Your account has no access to any section yet", "您的账户尚无任何版块的访问权限"],
+  ["Pide a un administrador de TRI que te lo dé y vuelve a entrar.", "Ask a TRI administrator for it and sign in again.", "请向 TRI 管理员申请后重新登录。"],
+  ["No tienes acceso a esta sección", "You do not have access to this section", "您无权访问此版块"],
+  ["Si la necesitas, pídesela a un administrador de TRI.", "If you need it, ask a TRI administrator.", "如有需要，请联系 TRI 管理员。"],
+  ["Ir al menú principal", "Go to the main menu", "前往主菜单"],
+  ["Solo un administrador puede ver los accesos.", "Only an administrator can see this.", "仅管理员可查看。"],
+  ["Solo un administrador puede cambiar los accesos.", "Only an administrator can change this.", "仅管理员可更改。"],
+  ["No puedes quitarte el permiso de administrador a ti mismo.", "You cannot remove your own administrator permission.", "您不能取消自己的管理员权限。"],
 ];
 
 const re = (s) => new RegExp(`^${s}$`);

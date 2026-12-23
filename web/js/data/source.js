@@ -8,6 +8,7 @@ import { normaliseSearchTerms, ourAsins } from "./searchTerms.js";
 import { applyAsinLinks } from "./asinLinks.js";
 import { normaliseTargets } from "./assortment.js";
 import { loadMarketing } from "./marketing.js";
+import { can } from "./access.js";
 import { setScoringKeywords, setScoringCatalogue, setScoringSearch } from "./scoring.js";
 import { normaliseAmazon, attachAmazonVendor, attachAmazonPricing } from "./amazon.js";
 import { normalisePages, attachAmazonPages } from "./amazonPages.js";
@@ -53,24 +54,28 @@ async function loadAmazon(auth) {
 /**
  * The catalogue, ready to show. With Supabase the daily Vendor figures are still on their way: `cat.amazonDaily`
  * is a promise that adds them to `cat` (Amazon Vendor, Radar, 1P stock); it never rejects.
+ * `access` = sections of the user: data of the others is not asked for (the database would return no rows).
  */
-export async function loadCatalogue(auth) {
-  const dailyRows = auth.mode === "supabase"
+export async function loadCatalogue(auth, access) {
+  const live = auth.mode === "supabase", shop = can(access, "intelligence") || can(access, "amazon"), vendor = can(access, "amazon");
+  const dailyRows = live && vendor
     ? loadAmazonDailySupabase(auth.client).catch((err) => { console.warn("Amazon Vendor:", err.message || err); return null; })
     : null;
   const [raw, thumbs, amazon, keywords, targets, searchRows, asinLinks, marketing] = await Promise.all([
     auth.mode === "supabase" ? loadSupabase(auth.client) : loadLocal(),
     loadThumbnails(),
-    loadAmazon(auth),
+    shop ? loadAmazon(auth) : null,
     // The keyword repository lives only in Supabase (the repository is public): nothing in local mode.
-    auth.mode === "supabase" ? loadKeywordsSupabase(auth.client) : Promise.resolve([]),
-    auth.mode === "supabase" ? loadTargetsSupabase(auth.client) : Promise.resolve([]),
-    auth.mode === "supabase" ? loadSearchTermsSupabase(auth.client) : Promise.resolve([]),
-    auth.mode === "supabase" ? loadAsinLinksSupabase(auth.client) : Promise.resolve([]),
-    auth.mode === "supabase" ? loadMarketing(fetchMarketing(auth.client)) : null,
+    live && shop ? loadKeywordsSupabase(auth.client) : [],
+    live && shop ? loadTargetsSupabase(auth.client) : [],
+    live && shop ? loadSearchTermsSupabase(auth.client) : [],
+    live && shop ? loadAsinLinksSupabase(auth.client) : [],
+    live && can(access, "marketing") ? loadMarketing(fetchMarketing(auth.client)) : null,
   ]);
   const cat = applyThumbnails(buildCatalogue(raw), thumbs);
   cat.mode = auth.mode;
+  cat.access = access;
+  if (!vendor) cat.sources = (cat.sources || []).filter((s) => s.source_id !== "amazon_vendor");   // its date cannot be read: not "never read"
   cat.keywords = normaliseKeywords(keywords);
   cat.targets = normaliseTargets(targets);
   cat.marketing = marketing;

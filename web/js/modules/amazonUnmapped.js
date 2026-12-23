@@ -1,6 +1,7 @@
 // Amazon Vendor > ASIN sin producto: the ASINs that TRI could not link, best sellers first, with a suggestion to
 // confirm, another product to choose or "not in our catalogue" (data/asinLinks.js).
 
+import { can } from "../data/access.js";
 import { h, extLink } from "../core/dom.js";
 import { num, pct } from "../core/format.js";
 import { downloadXlsx } from "../core/xlsx.js";
@@ -13,7 +14,7 @@ let last = null, error = null;      // last decision, to be able to correct it
 
 export function unmappedView(cat, params, set) {
   const { rows, revenue, share } = unmappedAsins(cat);
-  const live = cat.auth?.mode === "supabase" && cat.auth.user;
+  const live = cat.auth?.mode === "supabase" && cat.auth.user && can(cat.access, "amazon", "edit");
   const list = params.sug ? rows.filter((r) => r.suggestion) : rows;
   const shown = list.slice(0, SHOW);
   const byModel = new Map(cat.products.map((p) => [p.model.toLowerCase(), p]));

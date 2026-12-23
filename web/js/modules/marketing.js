@@ -2,6 +2,7 @@
 // físicas. The dialogs that change something are in marketingForms.js. Filters live in the URL, under their own names,
 // so they never mix with the scorecard ones.
 
+import { can } from "../data/access.js";
 import { h, select, extLink } from "../core/dom.js";
 import { num, pct } from "../core/format.js";
 import { buildHash } from "../core/router.js";
@@ -37,11 +38,12 @@ function statusCell(ctx, kind, row, labels) {
 function page(def) {
   return { status: "ready", ...def, render(ctx) {
     const m = ctx.cat.marketing;
-    const live = ctx.cat.auth?.mode === "supabase" && !!ctx.cat.auth.user && !m?.error;
+    const loaded = ctx.cat.auth?.mode === "supabase" && !!ctx.cat.auth.user && !!m && !m.error;
+    const live = loaded && can(ctx.cat.access, "marketing", "edit");   // may change the data; otherwise only look and export
     const full = { ...ctx, m, live, now: today() };
     use(full);
-    if (live) refreshIfOld();
-    const head = pageHeader(def.title, def.description, live && def.buttons(full));
+    if (loaded) refreshIfOld();
+    const head = pageHeader(def.title, def.description, loaded && [def.buttons(full)].flat().filter((b) => b && (live || b.classList.contains("mk-view"))));
     if (ctx.cat.auth?.mode !== "supabase") return [head, h("p", { class: "notice info" }, "Esta sección guarda sus datos en la base de datos: ábrela en la plataforma publicada, con tu usuario.")];
     if (m?.error === "missing") return [head, h("p", { class: "notice info" }, "Las tablas de Retail Marketing todavía no están creadas. Se crean solas con la próxima tarea automática de TRI.")];
     if (!m || m.error) return [head, h("p", { class: "notice warn", role: "status" }, "No se han podido cargar los datos de Retail Marketing."), button("Reintentar", retry)];
@@ -80,7 +82,7 @@ const summary = page({
     document.body.append(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
-  }),
+  }, "mk-view"),
   body(ctx) {
     const { m, now, live } = ctx;
     if (!m.models.length && !m.stores.length && !m.actions.length && !m.projects.length) return firstSteps(ctx);
@@ -110,7 +112,7 @@ const summary = page({
       h("section", {}, h("h2", {}, "Por cuenta"),
         table(["Cuenta", "#Acciones en marcha", "#Tiendas físicas", "#Con display instalado", "#Dummies en tienda", "#Visitas vencidas"], accounts(m).map((r) => {
           const ss = m.stores.filter((s) => s.retailer === r), here = new Set(ss.map((s) => s.id));
-          return h("tr", {}, h("td", {}, ctx.cat.retailers.includes(r) ? retailerLink(r) : h("strong", {}, raw(r))),
+          return h("tr", {}, h("td", {}, ctx.cat.retailers.includes(r) && can(ctx.cat.access, "intelligence") ? retailerLink(r) : h("strong", {}, raw(r))),
             [m.actions.filter((a) => a.retailer === r && a.status === "running").length, ss.length,
               new Set(m.displays.filter((d) => d.status === "installed" && here.has(d.store_id)).map((d) => d.store_id)).size,
               sum(m.dummies.filter((d) => here.has(d.store_id))), ss.filter((s) => visitDue(s, now)).length].map((n) => h("td", { class: "num" }, num(n))));
@@ -147,7 +149,7 @@ function calendar({ m, params, set, now }, rows) {
     undated > 0 && h("p", { class: "muted small" }, `Acciones sin fecha de inicio: ${num(undated)}`));
 }
 
-const excel = (name, columns, rows) => button("Exportar Excel", () => downloadXlsx(`TRI_${name}_${today()}.xlsx`, [{ name, columns, rows }]));
+const excel = (name, columns, rows) => button("Exportar Excel", () => downloadXlsx(`TRI_${name}_${today()}.xlsx`, [{ name, columns, rows }]), "mk-view");
 
 const actions = page({
   id: "mkt-actions", title: "Acciones", icon: "calendar", description: "Qué se hace con cada retailer, cuándo y cuál es el siguiente paso.",
@@ -167,7 +169,7 @@ const actions = page({
       calendar(ctx, rows),
       rows.length ? [counted(rows.length, "acción", "acciones"), table(["Acción", "Cuenta", "Estado", "Fechas", "Próximo paso", "Resultado"], rows.map((a) => h("tr", {},
         h("td", {}, opener(a.name, () => editForm("actions", a.id)), h("div", { class: "muted small" }, ACTION_TYPES[a.type], a.type && (a.brand || a.products) && " · ", raw([a.brand, a.products].filter(Boolean).join(" · ")))),
-        h("td", {}, ctx.cat.retailers.includes(a.retailer) ? retailerLink(a.retailer) : raw(a.retailer)),
+        h("td", {}, ctx.cat.retailers.includes(a.retailer) && can(ctx.cat.access, "intelligence") ? retailerLink(a.retailer) : raw(a.retailer)),
         h("td", {}, statusCell(ctx, "actions", a, ACTION_STATUS)),
         h("td", { class: `nowrap ${actionOverdue(a, now) ? "mk-bad-text" : ""}` }, a.start_date || a.end_date ? `${dayText(a.start_date) || "…"} – ${dayText(a.end_date) || "…"}` : "—"),
         h("td", {}, raw(a.next_step || ""), a.next_step_date && h("div", { class: `small ${a.next_step_date < now && !["done", "cancelled"].includes(a.status) ? "mk-bad-text" : "muted"}` }, dayText(a.next_step_date)),
@@ -231,7 +233,7 @@ const dummies = page({
         select("Estado", [...Object.entries(DUMMY_STATUS), ["replace", "Por reponer"]], params.state, (v) => set({ state: v }))),
       stock.length > 0 && [counted(stock.length, "modelo", "modelos"), table(["Modelo", "Se expone en", "#Total", "#En almacén", "#En tienda", "#En camino", "#Por reponer"], stock.map((r) => {
         const p = productOf(cat, r.model.model);
-        return h("tr", {}, h("td", {}, h("div", { class: "prod-cell" }, p ? h("a", { href: productHref(p), "aria-label": `Ver ficha de ${p.model}`, title: `Ver ficha de ${p.model}` }, thumb(p.imageUrl)) : thumb(""),
+        return h("tr", {}, h("td", {}, h("div", { class: "prod-cell" }, p && can(cat.access, "intelligence") ? h("a", { href: productHref(p), "aria-label": `Ver ficha de ${p.model}`, title: `Ver ficha de ${p.model}` }, thumb(p.imageUrl)) : thumb(p?.imageUrl || ""),
           h("div", {}, opener(r.model.model, () => editForm("models", r.model.id)), small(r.model.brand, r.model.category)))),
         h("td", {}, r.model.retailers.length ? r.model.retailers.map((x) => chip(x)) : h("span", { class: "muted" }, "—")),
         h("td", { class: "num" }, h("strong", {}, num(r.total))), [r.warehouse, r.stores, r.transit].map((n) => h("td", { class: "num" }, num(n))), h("td", { class: `num ${r.replace ? "mk-bad-text" : ""}` }, num(r.replace)));

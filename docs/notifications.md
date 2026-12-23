@@ -42,8 +42,8 @@ La bandeja de la plataforma muestra las entregas `app` cuyo `due_at` ya pasó; l
 
 `supabase/web_access.sql`: `notification_settings` y `notification_subscriptions` las lee y escribe **solo su
 dueño** (`user_id = auth.uid()`); de `notification_deliveries` el usuario solo ve las suyas y solo puede cambiar
-`read_at` (marcar como leído). `notification_events` es de lectura para cualquier usuario con sesión, como el resto de
-datos. Probado en PostgreSQL 16 con roles y `auth.uid()` como en Supabase: un usuario no ve ni puede escribir las
+`read_at` (marcar como leído). `notification_events` lo leen los usuarios con acceso a Retail Intelligence, y solo a ellos se les reparten
+avisos y emails. Probado en PostgreSQL 16 con roles y `auth.uid()` como en Supabase: un usuario no ve ni puede escribir las
 preferencias de otro, ni borrar o cambiar el estado de sus entregas.
 
 ## Email (pendiente de elegir cuenta)

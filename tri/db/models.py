@@ -608,6 +608,19 @@ class NotificationSettings(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
 
 
+class UserAccess(Base):
+    """Section a user can open in the web, and whether they can change its data. No row = no access. Section
+    ``admin`` = administrator: everything, and the Accesos page. The rules live in supabase/web_access.sql."""
+    __tablename__ = "user_access"
+    __table_args__ = (CheckConstraint("section IN ('intelligence', 'amazon', 'marketing', 'admin')", name="ck_user_access_section"),
+                      CheckConstraint("level IN ('view', 'edit')", name="ck_user_access_level"))
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)    # Supabase auth.users.id
+    section: Mapped[str] = mapped_column(String(32), primary_key=True)
+    level: Mapped[str] = mapped_column(String(8), default="view")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, server_default=func.now())
+    updated_by: Mapped[Optional[str]] = mapped_column(String(64))         # NULL = set by the setup script
+
+
 class NotificationSubscription(Base):
     """What a user wants to hear about (topic + optional filters), when (frequency) and where (channels)."""
     __tablename__ = "notification_subscriptions"

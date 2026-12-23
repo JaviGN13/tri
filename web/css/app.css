@@ -779,3 +779,19 @@ button.mk-cal-row { cursor: pointer; } button.mk-cal-row:hover strong { text-dec
   .mk-fields { grid-template-columns: minmax(0, 1fr); } .mk-cal-row { grid-template-columns: minmax(0, 1fr); gap: 4px; } .mk-cal-head > span { display: none; }
   .mk-dialog :is(input:not([type=checkbox]), select, textarea) { min-height: 44px; font-size: 16px; } .mk-dialog .btn { min-height: 44px; }
 }
+
+/* ---------- Main menu ---------- */
+.at-home .side, .at-home .menu-btn { display: none; }
+.at-home .topbar .side-brand { display: flex; padding: 0; border: 0; margin: 0; }
+.home { max-width: 1080px; margin: 0 auto; padding-top: 12px; }
+.home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.home-card { padding: 26px 24px; gap: 20px; min-height: 148px; }
+.home-card .badge { width: 60px; height: 60px; }
+.home-text { display: grid; gap: 6px; justify-items: start; } .home-text strong { font-size: 20px; letter-spacing: -.01em; }
+.home-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line-soft); } .home-foot br { display: none; }
+.home-empty { max-width: 560px; margin: 40px auto; }
+.side-home { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); position: relative; z-index: 1; }
+.side-home:hover { background: var(--hover); text-decoration: none; }
+.ac-table .chip { margin-left: 8px; } .ac-level { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.ac-none { color: var(--muted); } .ac-help { padding-left: 18px; display: grid; gap: 4px; }
+@media (max-width: 720px) { .home-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .home-card { min-height: 0; padding: 18px 16px; gap: 16px; } .home-card .badge { width: 48px; height: 48px; } }

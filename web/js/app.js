@@ -6,7 +6,9 @@ import { parseHash, buildHash, setParams } from "./core/router.js";
 import { scoreboard, scoreStrip, revealDetail, pickSort } from "./core/scorecard.js";
 import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
-import { moduleById, DEFAULT_MODULE, NAV } from "./modules/registry.js";
+import { moduleById, sectionById, DEFAULT_MODULE, SECTIONS } from "./modules/registry.js";
+import { homeView, noAccess } from "./modules/home.js";
+import { loadAccess, can } from "./data/access.js";
 import { summaryScores, retailerScores } from "./data/scoring.js";
 import { filterProducts } from "./data/model.js";
 import { icon } from "./core/icons.js";
@@ -43,21 +45,38 @@ function toggleMenu(open = !document.body.classList.contains("nav-open")) {
   document.querySelector(".menu-btn")?.setAttribute("aria-expanded", String(open));
 }
 
-/** Labelled sidebar: sections by group, data status and session at the bottom. */
-function sidebar(auth, cat) {
+/** Sections of the main menu the user can open. */
+const openSections = (cat) => SECTIONS.filter((s) => can(cat.access, s.id));
+
+/** Data status and session: bottom of the sidebar, and of the main menu. */
+const foot = (auth, cat) => [
+  h("div", { class: `source ${cat.mode}` }, cat.mode === "supabase" ? "Datos en vivo" : "Copia local de datos"),
+  cat.lastRun && h("div", { class: "muted small" }, "Última extracción", " ", h("br"), dateTime(cat.lastRun.finished)),
+  auth.mode === "supabase" && h("button", { class: "btn small ghost", onclick: () => signOut(auth) }, icon("logout", 15), "Cerrar sesión"),
+  auth.user && h("div", { class: "muted small clip" }, auth.user.email)];
+
+/** Pages of one section, with the way back to the main menu when there is more than one section. */
+function drawNav(cat, section) {
+  const side = document.getElementById("side");
+  if (side.dataset.section === section.id) return;
+  side.dataset.section = section.id;
   let tone = 0;   // each menu icon takes the next palette colour
-  return h("aside", { class: "side", id: "side", "aria-label": "Secciones", onclick: (e) => { if (e.target.closest("a")) toggleMenu(false); } },
-    h("a", { class: "side-brand", href: "#/" }, LOGO(), h("span", { class: "side-product" }, "Retail Intelligence")),
-    h("nav", { class: "side-nav" }, h("span", { class: "side-glider", "aria-hidden": "true" }), NAV.map((g) => h("div", { class: "side-group" },
-      h("div", { class: "side-label" }, g.label),
+  side.querySelector(".side-product").textContent = section.title;
+  side.querySelector(".side-nav").replaceWith(h("nav", { class: "side-nav", "aria-label": section.title }, h("span", { class: "side-glider", "aria-hidden": "true" }),
+    openSections(cat).length > 1 && h("a", { class: "side-home", href: "#/" }, icon("back", 16), "Menú principal"),
+    section.groups.map((g) => h("div", { class: "side-group" },
+      g.label !== section.title && h("div", { class: "side-label" }, g.label),
       g.items.map((m) => h("a", { href: buildHash(m.id), class: `side-link t-${(tone++ % 5) + 1} ${m.status === "planned" ? "planned" : ""}`,
-        dataset: { id: m.id, keep: g.keep || m.keep ? "1" : "" } }, h("span", { class: "ico" }, icon(m.icon || "scorecard", 16)), h("span", {}, m.title)))))),
-    h("div", { class: "side-foot" },
-      h("div", { class: `source ${cat.mode}` }, cat.mode === "supabase" ? "Datos en vivo" : "Copia local de datos"),
-      h("div", { class: "muted small" }, "Última extracción", h("br"), cat.lastRun ? dateTime(cat.lastRun.finished) : "—"),
-      auth.mode === "supabase" && h("button", { class: "btn small ghost", onclick: () => signOut(auth) }, icon("logout", 15),
-        "Cerrar sesión"),
-      auth.user && h("div", { class: "muted small clip" }, auth.user.email)));
+        dataset: { id: m.id, keep: g.keep || m.keep ? "1" : "" } }, h("span", { class: "ico" }, icon(m.icon || "scorecard", 16)), h("span", {}, m.title)))))));
+  setUnreadBadge(cat.unread || 0);
+}
+
+/** Sidebar of the current section (its pages are drawn by drawNav), data status and session at the bottom. */
+function sidebar(auth, cat) {
+  return h("aside", { class: "side", id: "side", "aria-label": "Secciones", onclick: (e) => { if (e.target.closest("a")) toggleMenu(false); } },
+    h("a", { class: "side-brand", href: "#/" }, LOGO(), h("span", { class: "side-product" })),
+    h("nav", { class: "side-nav" }),
+    h("div", { class: "side-foot" }, foot(auth, cat)));
 }
 
 const theme = () => document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
@@ -141,7 +160,18 @@ const OWN_SEARCH = new Set(["amazon", "amazon-pages", "keywords", "mkt", "mkt-ac
 function render(main, cat) {
   let { route, params } = parseHash();
   if (NO_RETAILER_FILTER.has(route) && params.retailer) params = setParams({ retailer: "" });
-  const mod = moduleById(route) || moduleById(DEFAULT_MODULE);
+  const sections = openSections(cat);
+  const only = sections.length === 1 && sections[0];   // a single section opens directly: a menu with one button is a wasted click
+  const mod = moduleById(route) || (!route && Object.keys(params).length ? moduleById(DEFAULT_MODULE) : only && moduleById(only.home));
+  document.body.classList.toggle("at-home", !mod || !can(cat.access, mod.section));
+  if (!mod || !can(cat.access, mod.section)) {
+    toggleMenu(false);
+    document.title = translate(mod ? "Sin acceso · TRI" : "Menú principal · TRI");
+    clear(main).append(mod ? noAccess() : homeView(sections, cat.access, h("div", { class: "home-foot" }, foot(cat.auth, cat))));
+    enter(main, mod ? "no-access" : "home", null);
+    return;
+  }
+  drawNav(cat, sectionById(mod.section));
   const navId = mod.parent || mod.id;
   toggleMenu(false);
   document.querySelectorAll(".side-link").forEach((a) => {
@@ -185,12 +215,13 @@ async function boot() {
       sessionStorage.removeItem(MUST_SET);
     }
     loading("Cargando catálogo…");
-    const cat = await loadCatalogue(auth);
+    const access = await loadAccess(auth);
+    const cat = await loadCatalogue(auth, access);
     cat.auth = auth;   // the Alertas section reads and saves the signed-in user's own notification rows
     let main;
     const badge = () => {
-      if (auth.mode !== "supabase" || !auth.user) return;
-      unreadCount(auth.client).then(setUnreadBadge).catch((err) => console.warn("Avisos:", err.message || err));
+      if (auth.mode !== "supabase" || !auth.user || !can(access, "intelligence")) return;
+      unreadCount(auth.client).then((n) => { cat.unread = n; setUnreadBadge(n); }).catch((err) => console.warn("Avisos:", err.message || err));
     };
     const mount = () => { keepFocus(root, () => { main = shell(auth, cat, mount); watch(root); render(main, cat); }); badge(); };
     mount();
