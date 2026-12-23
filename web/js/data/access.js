@@ -35,3 +35,21 @@ export async function setAccess(client, userId, section, level) {
   const { error } = await client.rpc("tri_set_access", { target: userId, target_section: section, new_level: level || null });
   if (error) throw new Error(error.message);
 }
+
+const INVITE_ERROR = {
+  not_admin: "Solo un administrador puede invitar.",
+  email: "Escribe un email válido.",
+  exists: "Esa persona ya tiene cuenta. Cambia su acceso en la tabla.",
+};
+
+/** Creates the account (or a new link for one that has not been used). Returns { id, email, token }. */
+export async function invite(client, email) {
+  const { data, error } = await client.functions.invoke("invite", { body: { email } });
+  if (!error) return data;
+  const body = await error.context?.json?.().catch(() => null);
+  throw new Error(INVITE_ERROR[body?.error] || (body?.error ? "Supabase no ha podido crear la invitación. Vuelve a intentarlo."
+    : "No responde la función de invitaciones. Comprueba que está activada en Supabase."));
+}
+
+/** The token goes after "#": browsers do not send that part to any server, so it stays out of their logs. */
+export const inviteLink = (token, here = location) => `${here.origin}${here.pathname}#invite=${encodeURIComponent(token)}`;

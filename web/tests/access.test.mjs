@@ -1,7 +1,7 @@
 // Run: node --test web/tests/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { accessFrom, can, loadAccess, ACCESS_SECTIONS } from "../js/data/access.js";
+import { accessFrom, can, invite, inviteLink, loadAccess, ACCESS_SECTIONS } from "../js/data/access.js";
 
 globalThis.localStorage = { getItem: () => null, setItem: () => {} };
 globalThis.document = { documentElement: { lang: "es" } };
@@ -36,4 +36,21 @@ test("every page belongs to a section, and every section opens on one of its own
     assert.equal(moduleById(s.home).section, s.id);
     for (const g of s.groups) for (const m of g.items) assert.equal(moduleById(m.id).section, s.id, m.id);
   }
+});
+
+test("the invitation link opens TRI with its token, and only that link counts as one", async () => {
+  const { inviteToken } = await import("../js/auth.js");
+  const link = inviteLink("a+b/c=", { origin: "https://x.test", pathname: "/tri/" });
+  assert.ok(link.startsWith("https://x.test/tri/#invite="));
+  assert.equal(inviteToken(new URL(link).hash), "a+b/c=");
+  assert.equal(inviteToken("#/products?q=invite"), null);
+  assert.equal(inviteToken(""), null);
+});
+
+test("inviting: known refusals are explained, a function that is not installed says so", async () => {
+  const client = (error) => ({ functions: { invoke: async () => ({ data: null, error }) } });
+  const http = (body) => ({ context: { json: async () => body } });
+  await assert.rejects(invite(client(http({ error: "exists" })), "a@b.es"), /ya tiene cuenta/);
+  await assert.rejects(invite(client(http({ code: "NOT_FOUND" })), "a@b.es"), /activada en Supabase/);
+  await assert.rejects(invite(client(new Error("Failed to fetch")), "a@b.es"), /activada en Supabase/);
 });

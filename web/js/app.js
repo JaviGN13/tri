@@ -4,7 +4,7 @@ import { h, clear, keepFocus } from "./core/dom.js";
 import { dateTime, num } from "./core/format.js";
 import { parseHash, buildHash, setParams } from "./core/router.js";
 import { scoreboard, scoreStrip, revealDetail, pickSort } from "./core/scorecard.js";
-import { initAuth, showLogin, showSetPassword, signOut } from "./auth.js";
+import { initAuth, inviteToken, showLogin, showSetPassword, signOut } from "./auth.js";
 import { loadCatalogue } from "./data/source.js";
 import { moduleById, sectionById, DEFAULT_MODULE, SECTIONS } from "./modules/registry.js";
 import { homeView, noAccess } from "./modules/home.js";
@@ -203,12 +203,14 @@ function pendingPassword(auth) {
 }
 
 async function boot() {
+  window.addEventListener("hashchange", () => { if (inviteToken(location.hash)) location.reload(); });   // invitation opened in a tab with TRI
   watch(root);
   spotlight();
   loading("Cargando…");
   try {
     const auth = await initAuth();
     if (auth.mode === "supabase") {
+      if (auth.invite) await showSetPassword(root, auth);   // also when somebody else is signed in on this browser
       pendingPassword(auth);
       if (!auth.user) await showLogin(root, auth);
       if (auth.mustSetPassword) await showSetPassword(root, auth);

@@ -63,7 +63,7 @@ bloque de `supabase/web_access.sql`. `amazon_search_terms` guarda los 3 producto
 nuestras keywords, y la escribe la sincronización de Amazon.
 
 **Retail Marketing** (`marketing_stores`, `marketing_projects`, `marketing_displays`, `marketing_models`, `marketing_dummies`,
-`marketing_actions`): acciones, displays, dummies y tiendas físicas que el equipo rellena en la web, con las mismas reglas.
+`marketing_actions`, `marketing_movements`): acciones, displays, dummies con sus entradas y salidas, y tiendas físicas que el equipo rellena en la web, con las mismas reglas.
 - Los `id` son UUID que crea el navegador. Eliminar es `active = false`: la fila se conserva y se puede recuperar.
 - La unicidad (tienda por cuenta, display por proyecto y tienda, una línea de dummies por modelo, lugar y estado) solo
   cuenta entre filas activas. `marketing_dummies.store_id` nulo = almacén; `units` son unidades sueltas (un pack de 2 son 2).

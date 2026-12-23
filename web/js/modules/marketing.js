@@ -11,8 +11,8 @@ import { downloadXlsx } from "../core/xlsx.js";
 import { kpiCards } from "../core/scorecard.js";
 import { chip, emptyState, pageHeader, productHref, retailerLink, searchBox, thumb } from "../core/ui.js";
 import { ACTION_STATUS, ACTION_TYPES, DISPLAY_STATUS, DUMMY_STATUS, FREQUENCY, PHASES, accounts, actionOverdue, addDays, attention, compare, dataCopy, dayText,
-  filterActions, filterDisplays, filterDummies, filterStores, isLate, missingModels, modelOf, modelStock, placeName, productOf, projectOf, storeOf, sum, toReplace, today, visitDue } from "../data/marketing.js";
-import { assignForm, bulkStatus, changeStatus, editForm, importForm, inventoryForm, moveForm, refreshIfOld, restoreForm, retry, selected, unitsForm, use } from "./marketingForms.js";
+  filterActions, filterDisplays, filterDummies, filterMovements, filterStores, isLate, missingModels, modelOf, modelStock, placeName, productOf, projectOf, storeOf, sum, toReplace, today, visitDue } from "../data/marketing.js";
+import { assignForm, bulkStatus, changeStatus, editForm, importForm, inventoryForm, moveForm, refreshIfOld, restoreForm, retry, selected, stockForm, unitsForm, use } from "./marketingForms.js";
 
 const TONE = { installed: "ok", sent: "info", production: "warn", pending: "idle", incident: "bad", ok: "ok", transit: "info", damaged: "bad", lost: "warn",
   running: "ok", planned: "info", idea: "idle", done: "done", cancelled: "bad" };
@@ -217,6 +217,7 @@ const displays = page({
 
 // ---------- Dummies ----------
 
+const SHOWN = 50;
 const dummies = page({
   id: "mkt-dummies", title: "Dummies", icon: "box", description: "Cuántas maquetas hay de cada modelo y dónde están. Se cuentan en unidades sueltas: un pack de 2 son 2.",
   buttons: ({ m, params }) => [button("Hacer inventario", () => inventoryForm(), "primary"), button("Añadir unidades", () => unitsForm()), button("Nuevo modelo", () => editForm("models")), button("Importar", () => importForm("dummies")),
@@ -226,17 +227,20 @@ const dummies = page({
   body(ctx) {
     const { m, params, set, live, cat } = ctx;
     if (!m.models.length) return emptyState("Sin dummies registrados. Añade los modelos que se exponen en cada cuenta y luego haz el inventario.");
-    const stock = params.state ? [] : modelStock(m, params), lines = filterDummies(m, params);
+    const stock = params.state ? [] : modelStock(m, params), lines = filterDummies(m, params), moves = filterMovements(m, params);
+    const editable = live && !m.noMovements;
     return [
       h("div", { class: "filters" }, searchBox(params.q, "Buscar modelo, tienda o nota…", set),
         select("Ubicación", [["warehouse", "Almacén"], ...accounts(m)], params.account, (v) => set({ account: v })),
         select("Estado", [...Object.entries(DUMMY_STATUS), ["replace", "Por reponer"]], params.state, (v) => set({ state: v }))),
-      stock.length > 0 && [counted(stock.length, "modelo", "modelos"), table(["Modelo", "Se expone en", "#Total", "#En almacén", "#En tienda", "#En camino", "#Por reponer"], stock.map((r) => {
+      stock.length > 0 && [counted(stock.length, "modelo", "modelos"), table(["Modelo", "Se expone en", "#Total", "#En almacén", "#En tienda", "#En camino", "#Por reponer", ...(editable ? [""] : [])], stock.map((r) => {
         const p = productOf(cat, r.model.model);
         return h("tr", {}, h("td", {}, h("div", { class: "prod-cell" }, p && can(cat.access, "intelligence") ? h("a", { href: productHref(p), "aria-label": `Ver ficha de ${p.model}`, title: `Ver ficha de ${p.model}` }, thumb(p.imageUrl)) : thumb(p?.imageUrl || ""),
           h("div", {}, opener(r.model.model, () => editForm("models", r.model.id)), small(r.model.brand, r.model.category)))),
         h("td", {}, r.model.retailers.length ? r.model.retailers.map((x) => chip(x)) : h("span", { class: "muted" }, "—")),
-        h("td", { class: "num" }, h("strong", {}, num(r.total))), [r.warehouse, r.stores, r.transit].map((n) => h("td", { class: "num" }, num(n))), h("td", { class: `num ${r.replace ? "mk-bad-text" : ""}` }, num(r.replace)));
+        h("td", { class: "num" }, h("strong", {}, num(r.total))), [r.warehouse, r.stores, r.transit].map((n) => h("td", { class: "num" }, num(n))), h("td", { class: `num ${r.replace ? "mk-bad-text" : ""}` }, num(r.replace)),
+          editable && h("td", { class: "nowrap mk-plus" }, h("button", { class: "btn small", "aria-label": `Añadir unidades de ${r.model.model}`, title: "Añadir unidades", onclick: () => stockForm(r.model.id, false) }, "+"),
+            h("button", { class: "btn small", "aria-label": `Quitar unidades de ${r.model.model}`, title: "Quitar unidades", disabled: !r.warehouse, onclick: () => stockForm(r.model.id, true) }, "−")));
       }))],
       m.dummies.length > 0 && h("h2", { class: "mk-gap" }, "Dónde está cada uno"),
       lines.length ? [h("p", { class: "muted small mk-count" }, `${num(sum(lines))} unidades`), table(["Modelo", "Ubicación", "#Unidades", "Estado", "Último movimiento", "Notas", ""], lines.map((d) => h("tr", {},
@@ -244,6 +248,12 @@ const dummies = page({
         h("td", { class: "num" }, num(d.units)), h("td", {}, chip(DUMMY_STATUS[d.status], `mk-${TONE[d.status]}`)), h("td", {}, dayText(d.moved_on) || "—"), h("td", { class: "small" }, raw(d.notes || "")),
         h("td", {}, live && button("Mover", () => moveForm(d.id), "small")))))]
         : m.dummies.length ? noMatch(set, ["q", "account", "state"]) : h("p", { class: "muted" }, "Todavía no hay unidades contadas. Empieza con «Hacer inventario»."),
+      m.movements.length > 0 && [h("div", { class: "panel-head mk-gap" }, h("h2", {}, "Entradas y salidas"), excel("Dummies_movimientos", [{ label: "Fecha", value: (x) => dayText(x.moved_on) }, { label: "Modelo", value: (x) => modelOf(m, x.model_id)?.model, width: 24 },
+        { label: "Unidades", key: "units", width: 10 }, { label: "Destino", key: "recipient", width: 34 }, { label: "Notas", key: "notes", width: 34 }], moves)),
+        moves.length > SHOWN && h("p", { class: "muted small" }, `Se muestran ${SHOWN} de ${num(moves.length)}. El Excel incluye todos.`),
+        moves.length ? table(["Fecha", "Modelo", "#Unidades", "Destino", "Notas"], moves.slice(0, SHOWN).map((x) => h("tr", {}, h("td", { class: "nowrap" }, dayText(x.moved_on) || "—"), h("td", {}, raw(modelOf(m, x.model_id)?.model || "—")),
+          h("td", { class: "num" }, h("strong", {}, `${x.units > 0 ? "+" : "−"}${num(Math.abs(x.units))}`)), h("td", {}, x.recipient ? raw(x.recipient) : "Almacén"), h("td", { class: "small" }, raw(x.notes || "")))))
+          : h("p", { class: "muted" }, "Ningún movimiento coincide con la búsqueda.")],
     ];
   },
 });

@@ -795,3 +795,6 @@ button.mk-cal-row { cursor: pointer; } button.mk-cal-row:hover strong { text-dec
 .ac-table .chip { margin-left: 8px; } .ac-level { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
 .ac-none { color: var(--muted); } .ac-help { padding-left: 18px; display: grid; gap: 4px; }
 @media (max-width: 720px) { .home-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; } .home-card { min-height: 0; padding: 18px 16px; gap: 16px; } .home-card .badge { width: 48px; height: 48px; } }
+.ac-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; } .ac-row label > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; } .ac-email { flex: 1 1 240px; }
+.ac-row input { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%; } .ac-link { margin-top: 16px; } .ac-link p { margin: 0 0 10px; } .ac-link input { flex: 1 1 260px; width: auto; }
+.mk-plus .btn { min-width: 34px; font-size: 16px; line-height: 1; } .mk-plus .btn + .btn { margin-left: 6px; }

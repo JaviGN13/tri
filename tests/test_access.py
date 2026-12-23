@@ -26,7 +26,7 @@ def test_sensitive_tables_stay_in_their_section():
     assert ROWS["amazon_vendor_metrics"][0] == ROWS["amazon_report_requests"][0] == {"amazon"}
     assert ROWS["user_access"] == ({"admin"}, "null")
     marketing = [v for t, v in ROWS.items() if t.startswith("marketing_")]
-    assert len(marketing) == 6 and all(v == ({"marketing"}, "'marketing'") for v in marketing)
+    assert len(marketing) == 7 and all(v == ({"marketing"}, "'marketing'") for v in marketing)
 
 
 def test_no_rule_opens_a_table_to_every_signed_in_user():

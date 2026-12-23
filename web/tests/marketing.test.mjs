@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { KINDS, applyOps, attention, dataCopy, emptyMarketing, filterDisplays, filterStores, fullRow, loadMarketing, missingModels, modelStock, planAssign, planDisplayStatus, planInventory, planMove, planRemove, planRestore, planSave,
-  planUnits, productOf, sum } from "../js/data/marketing.js";
+  planStock, planUnits, productOf, sum } from "../js/data/marketing.js";
 import { cells, planImport, readDate } from "../js/data/marketingImport.js";
 
 const NOW = "2026-12-23";
@@ -47,7 +47,7 @@ test("packs are counted in loose units and the same model is never created twice
   m = apply(m, planUnits(m, { model: "deco x55 (2 Pack)", units: "3", status: "ok", store_id: "" }, NOW).ops);
   assert.deepEqual(lines(m), [["m1", null, "ok", 16]]);
   const plan = planUnits(m, { model: "Tapo L630", brand: "Tapo", units: "2", status: "ok", store_id: "" }, NOW);
-  assert.deepEqual(plan.ops.map((o) => o.table), ["models", "dummies"]);
+  assert.deepEqual(plan.ops.map((o) => o.table), ["models", "movements", "dummies"]);
   m = apply(m, plan.ops);
   assert.equal(m.models.at(-1).model, "Tapo L630");
   assert.ok(planUnits(m, { model: "C260", units: "1,5" }).error);
@@ -160,4 +160,44 @@ test("loading tells missing tables from an error, and saving sends every column"
   assert.equal(sent[0][1][0].city, null);
   assert.ok(sent[0][1][0].updated_at);
   await assert.rejects(applyOps(client({ code: "23505", message: "duplicate" }), [{ table: "stores", rows: [] }]), /Alguien ha guardado/);
+});
+
+test("units out: need a recipient, leave the warehouse, are noted, and undo gives them back", () => {
+  let m = base();
+  assert.match(planStock(m, { model_id: "m1", out: true, units: 3, recipient: " " }).error, /a quién/);
+  assert.match(planStock(m, { model_id: "m1", out: true, units: 11, recipient: "Evento" }).error, /10 unidades/);
+  assert.match(planStock(m, { model_id: "m1", out: true, units: 0, recipient: "Evento" }).error, /entero/);
+  const p = planStock(m, { model_id: "m1", out: true, units: 3, recipient: "Evento Barcelona" }, NOW);
+  m = apply(m, p.ops);
+  assert.deepEqual(lines(m), [["m1", null, "ok", 7]]);
+  assert.deepEqual(m.movements.map((x) => [x.model_id, x.units, x.recipient, x.moved_on]), [["m1", -3, "Evento Barcelona", NOW]]);
+  m = apply(m, planStock(m, { model_id: "m1", out: false, units: 5 }, NOW).ops);   // somebody adds units before the undo
+  m = apply(m, p.undo(m).ops);
+  assert.deepEqual(lines(m), [["m1", null, "ok", 15]]);
+  assert.deepEqual(m.movements.map((x) => x.units), [5]);
+});
+
+test("units out for one of our stores are now in that store", () => {
+  let m = base();
+  const p = planStock(m, { model_id: "m1", out: true, units: 10, recipient: "el corte inglés · castellana · madrid" }, NOW);
+  m = apply(m, p.ops);
+  assert.deepEqual(lines(m), [["m1", "s1", "ok", 10]]);
+  assert.equal(m.movements[0].recipient, "El Corte Inglés · Castellana · Madrid");
+  assert.match(p.undo(apply(m, planMove(m, m.dummies[0].id, { units: 5, store_id: "s2", status: "ok", moved_on: NOW }).ops)).error, /a mano/);
+  assert.deepEqual(lines(apply(m, p.undo(m).ops)), [["m1", null, "ok", 10]]);
+});
+
+test("the note of a movement is taken back when the stock cannot be saved", async () => {
+  const saved = [];
+  const client = { from: (t) => ({ upsert: async (rows) => { if (t === "marketing_dummies") return { error: { message: "x" } }; saved.push([t, rows[0].active]); return {}; } }) };
+  await assert.rejects(applyOps(client, planStock(base(), { model_id: "m1", out: true, units: 1, recipient: "Ana" }).ops));
+  assert.deepEqual(saved, [["marketing_movements", true], ["marketing_movements", false]]);
+});
+
+test("without the movements table yet the rest loads, and copies made before it still load", async () => {
+  const m = await loadMarketing(async (t) => { if (t === "marketing_movements") throw new Error("Could not find the table 'public.marketing_movements'"); return []; });
+  assert.ok(!m.error && m.noMovements);
+  const old = dataCopy(base());
+  delete old.movements;
+  assert.equal(planRestore(emptyMarketing(), JSON.stringify(old)).error, undefined);
 });

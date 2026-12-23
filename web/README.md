@@ -185,6 +185,18 @@ La base de datos aplica la misma regla (`supabase/web_access.sql`): sin acceso, 
 - **Primera vez:** las cuentas que ya existen conservan todo lo que tenían. Si solo hay una, pasa a ser administradora. Si
   hay varias, el propietario nombra a la primera desde el SQL Editor de Supabase:
   `select public.tri_make_admin('email@de.la.cuenta');`
-- **Cuentas nuevas:** se invitan en Supabase y no ven nada hasta que se les da acceso.
+- **Cuentas nuevas:** se invitan desde Accesos (abajo) y no ven nada hasta que se les da acceso.
 - **Compartido:** el catálogo (productos, fotos, categorías) lo leen todas las secciones. Las lecturas públicas de tiendas y
   de Amazon.es las comparten Retail Intelligence y Amazon. Ventas, tráfico, stock y margen Vendor son solo de Amazon.
+
+### Invitar desde Accesos
+
+La web no puede crear cuentas: hace falta la clave de servicio, que no debe salir de Supabase. Lo hace la función
+`supabase/functions/invite/index.ts`, que comprueba antes que quien la llama es administrador. No envía correo: devuelve un
+enlace de un solo uso que el administrador manda a la persona. El registro público sigue cerrado.
+
+**Activarla (una vez):** Supabase → *Edge Functions* → *Deploy a new function* → *Via Editor*, nombre **`invite`**, pegar el
+archivo y *Deploy function*. No hay que copiar ninguna clave ni cambiar *Verify JWT*. Si el archivo cambia, se vuelve a pegar.
+
+El enlace dura lo que marque *Email OTP Expiration* en Supabase → Authentication → Email. Si caduca, *Nuevo enlace* en la
+fila de esa cuenta crea otro.

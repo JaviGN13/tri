@@ -4,8 +4,8 @@
 import { h, clear } from "../core/dom.js";
 import { num } from "../core/format.js";
 import { parseHash } from "../core/router.js";
-import { ACTION_STATUS, ACTION_TYPES, BRANDS, DISPLAY_STATUS, DUMMY_STATUS, FREQUENCY, PHASES, accounts, applyOps, compare, findModel, inventoryModels, missingModels, modelOf, placeName,
-  planAssign, planDisplayStatus, planInventory, planMove, planRemove, planRestore, planSave, planUnits, projectOf, storeOf, sum, today } from "../data/marketing.js";
+import { ACTION_STATUS, ACTION_TYPES, BRANDS, DISPLAY_STATUS, DUMMY_STATUS, FREQUENCY, PHASES, accounts, applyOps, compare, findModel, inWarehouse, inventoryModels, missingModels, modelOf, placeName,
+  planAssign, planDisplayStatus, planInventory, planMove, planRemove, planRestore, planSave, planStock, planUnits, projectOf, recipients, storeLabel, storeOf, sum, today } from "../data/marketing.js";
 import { IMPORT_COLUMNS, planImport } from "../data/marketingImport.js";
 import { reloadMarketing } from "../data/source.js";
 
@@ -41,7 +41,7 @@ let toastTimer;
 function toast(text, undo) {
   document.querySelector(".mk-toast")?.remove();
   clearTimeout(toastTimer);
-  const el = h("div", { class: "mk-toast", role: "status" }, h("span", {}, text), undo && h("button", { onclick: () => { el.remove(); commit(() => ({ ops: undo }), "Recuperado"); } }, "Deshacer"));
+  const el = h("div", { class: "mk-toast", role: "status" }, h("span", {}, text), undo && h("button", { onclick: () => { el.remove(); commit((m) => (typeof undo === "function" ? undo(m) : { ops: undo }), "Recuperado"); } }, "Deshacer"));
   document.getElementById("app").append(el);
   toastTimer = setTimeout(() => el.remove(), undo ? 10000 : 4500);
 }
@@ -122,7 +122,7 @@ function read(form, defs) {
   }));
 }
 
-const storeOptions = (m) => [...m.stores].sort((a, b) => compare(a.retailer, b.retailer) || compare(a.name, b.name)).map((s) => [s.id, [s.retailer, s.name, s.city].filter(Boolean).join(" · ")]);
+const storeOptions = (m) => [...m.stores].sort((a, b) => compare(a.retailer, b.retailer) || compare(a.name, b.name)).map((s) => [s.id, storeLabel(s)]);
 const places = (m) => [["", "Almacén"], ...storeOptions(m)];
 const groups = (m) => [...new Set(m.stores.map((s) => s.display_group).filter(Boolean))].sort(compare);
 
@@ -183,6 +183,17 @@ export function unitsForm(id = null) {
   const sync = () => { const x = findModel(m, name.value); brand.disabled = !!x || !ctx.live; if (x) brand.value = x.brand || ""; };
   name.addEventListener("input", sync);
   sync();
+}
+
+/** Quick change of the warehouse stock of one model: units that arrive, or that go out for somebody. */
+export function stockForm(modelId, out) {
+  const { m } = ctx;
+  const defs = [["units", "Unidades *", "number"], ["moved_on", "Fecha", "date"], ...(out ? [["recipient", "A quién se destinan *", "suggest", recipients(m)]] : []), ["notes", "Notas", "area"]];
+  const form = openDialog(out ? "Quitar unidades" : "Añadir unidades", [
+    h("p", { class: "muted" }, h("strong", { dataset: { noI18n: "" } }, modelOf(m, modelId)?.model), " · ", h("span", {}, `En almacén: ${num(inWarehouse(m, modelId))}`)), fields(defs, { moved_on: today() }),
+    out && h("p", { class: "muted small" }, "Una tienda, un evento, una persona… Si eliges una tienda dada de alta, las unidades pasan a ella.")], {
+    label: out ? "Quitar" : "Añadir", submit: (f) => commit((now) => { const v = read(f, defs); return planStock(now, { ...v, model_id: modelId, out, units: Number(v.units) }); }, out ? "Unidades retiradas" : "Unidades añadidas") });
+  form.querySelector("[name=units]").focus();
 }
 
 export function moveForm(id) {

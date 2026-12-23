@@ -803,6 +803,18 @@ class MarketingDummy(_MarketingRow, Base):
     notes: Mapped[Optional[str]] = mapped_column(Text)
 
 
+class MarketingMovement(_MarketingRow, Base):
+    """Dummy units that came in (positive) or went out (negative) and, when they went out, who they were for: a store
+    or anybody else, as text. The stock itself is in MarketingDummy."""
+    __tablename__ = "marketing_movements"
+    __table_args__ = (CheckConstraint("units <> 0", name="ck_marketing_movement_units"),)
+    model_id: Mapped[str] = mapped_column(ForeignKey("marketing_models.id"))
+    units: Mapped[int] = mapped_column(Integer)
+    recipient: Mapped[Optional[str]] = mapped_column(Text)
+    moved_on: Mapped[Optional[date]] = mapped_column(Date)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+
 class MarketingAction(_MarketingRow, Base):
     """A campaign or action with one retailer."""
     __tablename__ = "marketing_actions"
