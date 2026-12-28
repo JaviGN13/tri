@@ -1,7 +1,7 @@
 # Informe de extracción y validación · TP-Link España
 
-- Ejecución del catálogo: #151, estado **completed**, inicio 2026-12-22 10:09 UTC, fin 2026-12-22 10:48 UTC
-- Verificación de enlaces: #153, 2026-12-22 10:58 UTC
+- Ejecución del catálogo: #211, estado **completed**, inicio 2026-12-28 13:47 UTC, fin 2026-12-28 14:23 UTC
+- Verificación de enlaces: #214, 2026-12-28 14:33 UTC
 - Estadísticas de la ejecución: `{"products": 371, "variants": 422, "listings": 833, "new_listings": 0, "removed_listings": 0, "eol_flagged": 0, "no_longer_listed": 0, "equivalences_linked": 18, "canonical_missing": [], "unmapped_candidates": [], "listing_pages": 40, "http_requests": 498, "nav_links": 58}`
 
 ## Método
@@ -57,8 +57,8 @@ Incidencias registradas: 0 errores, 10 avisos, 66 notas.
 - Archer TX50E (not_listed) https://www.tp-link.com/es/home-networking/pci-adapter/archer-tx50e/v3/
 - Archer TX3000E (not_listed) https://www.tp-link.com/es/home-networking/pci-adapter/archer-tx3000e/v3/
 - Archer TX20E (not_listed) https://www.tp-link.com/es/home-networking/pci-adapter/archer-tx20e/v1/
-- KE100 (out_of_scope) https://www.tp-link.com/es/home-networking/smart-thermostat/ke100/
 - KE100 KIT (out_of_scope) https://www.tp-link.com/es/home-networking/smart-thermostat/ke100-kit/
+- KE100 (out_of_scope) https://www.tp-link.com/es/home-networking/smart-thermostat/ke100/
 
 ## Modelos retail equivalentes
 
