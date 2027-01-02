@@ -1,25 +1,25 @@
 # Amazon SP-API: acceso por cuenta
 
-Generado: 2027-01-01T15:29:29+00:00 UTC · marketplace A1RKKUPIHCS9HS · región eu
+Generado: 2027-01-02T14:25:43+00:00 UTC · marketplace A1RKKUPIHCS9HS · región eu
 
 Solo nombres de informe, estado y número de filas. Ningún dato comercial ni credencial.
 
 | Cuenta | Informe / API | Tipo | Estado | Filas | Detalle |
 |---|---|---|---|---|---|
-| es | Ventas (manufacturing) | `GET_VENDOR_SALES_REPORT` MANUFACTURING | ✅ autorizado, con datos | 3556 | — |
-| es | Ventas (sourcing) | `GET_VENDOR_SALES_REPORT` SOURCING | ✅ autorizado, con datos | 5124 | — |
-| es | Tráfico (glance views) | `GET_VENDOR_TRAFFIC_REPORT` | ✅ autorizado, con datos | 6076 | — |
-| es | Inventario (manufacturing) | `GET_VENDOR_INVENTORY_REPORT` MANUFACTURING | ✅ autorizado, con datos | 4676 | — |
-| es | Inventario (sourcing) | `GET_VENDOR_INVENTORY_REPORT` SOURCING | ✅ autorizado, con datos | 6580 | — |
-| es | Net PPM | `GET_VENDOR_NET_PURE_PRODUCT_MARGIN_REPORT` | ✅ autorizado, con datos | 3066 | — |
+| es | Ventas (manufacturing) | `GET_VENDOR_SALES_REPORT` MANUFACTURING | ✅ autorizado, con datos | 3528 | — |
+| es | Ventas (sourcing) | `GET_VENDOR_SALES_REPORT` SOURCING | ✅ autorizado, con datos | 5110 | — |
+| es | Tráfico (glance views) | `GET_VENDOR_TRAFFIC_REPORT` | ✅ autorizado, con datos | 6090 | — |
+| es | Inventario (manufacturing) | `GET_VENDOR_INVENTORY_REPORT` MANUFACTURING | ✅ autorizado, con datos | 4704 | — |
+| es | Inventario (sourcing) | `GET_VENDOR_INVENTORY_REPORT` SOURCING | ✅ autorizado, con datos | 6636 | — |
+| es | Net PPM | `GET_VENDOR_NET_PURE_PRODUCT_MARGIN_REPORT` | ✅ autorizado, con datos | 3052 | — |
 | es | Previsión de demanda | `GET_VENDOR_FORECASTING_REPORT` | ✅ autorizado, con datos | 16128 | — |
-| es | Ventas en tiempo real (por hora) | `GET_VENDOR_REAL_TIME_SALES_REPORT` | ✅ autorizado, con datos | 354 | — |
-| es | Catalog Items API | `API:searchCatalogItems` | ✅ autorizado, con datos | 1446 | — |
-| spain | Ventas (manufacturing) | `GET_VENDOR_SALES_REPORT` MANUFACTURING | ✅ autorizado, con datos | 4368 | — |
+| es | Ventas en tiempo real (por hora) | `GET_VENDOR_REAL_TIME_SALES_REPORT` | ✅ autorizado, con datos | 509 | — |
+| es | Catalog Items API | `API:searchCatalogItems` | ✅ autorizado, con datos | 1457 | — |
+| spain | Ventas (manufacturing) | `GET_VENDOR_SALES_REPORT` MANUFACTURING | ✅ autorizado, con datos | 4340 | — |
 | spain | Ventas (sourcing) | `GET_VENDOR_SALES_REPORT` SOURCING | ✅ autorizado, con datos | 126 | — |
-| spain | Tráfico (glance views) | `GET_VENDOR_TRAFFIC_REPORT` | ✅ autorizado, con datos | 11760 | — |
-| spain | Inventario (manufacturing) | `GET_VENDOR_INVENTORY_REPORT` MANUFACTURING | ✅ autorizado, con datos | 6384 | — |
+| spain | Tráfico (glance views) | `GET_VENDOR_TRAFFIC_REPORT` | ✅ autorizado, con datos | 11858 | — |
+| spain | Inventario (manufacturing) | `GET_VENDOR_INVENTORY_REPORT` MANUFACTURING | ✅ autorizado, con datos | 6398 | — |
 | spain | Inventario (sourcing) | `GET_VENDOR_INVENTORY_REPORT` SOURCING | ✅ autorizado, con datos | 602 | — |
-| spain | Net PPM | `GET_VENDOR_NET_PURE_PRODUCT_MARGIN_REPORT` | ✅ autorizado, con datos | 3822 | — |
+| spain | Net PPM | `GET_VENDOR_NET_PURE_PRODUCT_MARGIN_REPORT` | ✅ autorizado, con datos | 3836 | — |
 | spain | Previsión de demanda | `GET_VENDOR_FORECASTING_REPORT` | ✅ autorizado, con datos | 24768 | — |
-| spain | Ventas en tiempo real (por hora) | `GET_VENDOR_REAL_TIME_SALES_REPORT` | ✅ autorizado, con datos | 880 | — |
+| spain | Ventas en tiempo real (por hora) | `GET_VENDOR_REAL_TIME_SALES_REPORT` | ✅ autorizado, con datos | 1208 | — |
